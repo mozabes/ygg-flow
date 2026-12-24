@@ -41,13 +41,14 @@ const MATCHES: Record<string, Record<string, Match>> = {
   },
   SOP: {
     Circle: ['partly', 'shapes', 'A flat cylinder'], Sphere: ['yes', 'shapes'], Torus: ['yes', 'shapes', 'Ring'], Grid: ['yes', 'shapes', 'Sheet, or the Grid node for points'], Box: ['yes', 'shapes'], Tube: ['yes', 'shapes', 'Cylinder and Cone'], Rectangle: ['yes', 'shapes', 'Sheet'], Noise: ['yes', 'deform'], Twist: ['yes', 'deform'],
-    Copy: ['yes', 'copies'], Sprinkle: ['yes', 'scatter'], Particle: ['partly', 'push', 'A fixed number of points, which don’t die'], Force: ['partly', 'push'], 'File In': ['partly', 'model', 'glTF only'], Trail: ['yes', 'trails', 'For points, with Tube for a mesh'], Transform: ['yes', 'moveMesh'], Switch: ['yes', 'switch', 'Up to 4'], Merge: ['yes', 'joinMeshes'],
-    'DAT to': ['yes', 'pointsFromTable'], 'CHOP to': ['partly', 'grid', 'Raised by a signal'], Null: ['yes', EDITOR], In: ['yes', EDITOR], Out: ['yes', EDITOR], Select: ['yes', EDITOR], 'Object Merge': ['partly', 'render', 'Two meshes'], Material: ['partly', 'render', 'One look for both meshes'], Subdivide: ['partly', 'shapes', 'Detail'],
+    Copy: ['yes', 'copies'], Sprinkle: ['yes', 'scatter'], Particle: ['yes', 'emit'], Force: ['partly', 'push'], 'File In': ['partly', 'model', 'glTF only'], Trail: ['yes', 'trails', 'For points, with Tube for a mesh'], Transform: ['yes', 'moveMesh'], Switch: ['yes', 'switch', 'Up to 4'], Merge: ['yes', 'joinMeshes'],
+    'DAT to': ['yes', 'pointsFromTable'], 'CHOP to': ['partly', 'grid', 'Raised by a signal'], Null: ['yes', EDITOR], In: ['yes', EDITOR], Out: ['yes', EDITOR], Select: ['yes', EDITOR], 'Object Merge': ['partly', 'render', 'Two meshes'], Material: ['partly', 'wrap', 'An image, and one shine for all'], Subdivide: ['partly', 'shapes', 'Detail'],
     Sweep: ['partly', 'tube', 'A round tube along points'],
     Wireframe: ['yes', 'wireframe'],
+    Texture: ['partly', 'wrap', 'With the shape’s own way of laying it on'],
   },
   POP: {
-    Box: ['yes', 'scatter'], Sphere: ['yes', 'scatter'], Circle: ['yes', 'scatter', 'Disc'], Grid: ['yes', 'grid'], Plane: ['yes', 'grid'], 'Point Generator': ['yes', 'scatter'], Sprinkle: ['yes', 'scatter', 'On a mesh'], Particle: ['partly', 'push', 'A fixed number of points, which don’t die'], 'Force Radial': ['partly', 'push', 'Pull home, Swirl and Burst'],
+    Box: ['yes', 'scatter'], Sphere: ['yes', 'scatter'], Circle: ['yes', 'scatter', 'Disc'], Grid: ['yes', 'grid'], Plane: ['yes', 'grid'], 'Point Generator': ['yes', 'scatter'], Sprinkle: ['yes', 'scatter', 'On a mesh'], Particle: ['yes', 'emit'], 'Force Radial': ['partly', 'push', 'Pull home, Swirl and Burst'],
     Noise: ['partly', 'push', 'Wander'], Trail: ['yes', 'trails'], Copy: ['yes', 'copies'], 'DAT to': ['yes', 'pointsFromTable'], 'TOP to': ['yes', 'pointsFromImage'], 'CHOP to': ['partly', 'grid', 'Raised by a signal'], 'Point File In': ['partly', 'pointsFromTable', 'From a CSV'], Switch: ['yes', 'switch', 'Up to 4'], Null: ['yes', EDITOR], In: ['yes', EDITOR], Out: ['yes', EDITOR], Select: ['yes', EDITOR],
     Random: ['partly', 'scatter', 'Vary the size'], Feedback: ['partly', 'push', 'It remembers where points were'], Pattern: ['partly', 'grid'], 'Lookup Texture': ['partly', 'pointsFromImage'],
     Transform: ['yes', 'movePoints'],
@@ -68,7 +69,7 @@ const MATCHES: Record<string, Record<string, Match>> = {
     Annotate: ['yes', 'note'],
   },
   MAT: {
-    Phong: ['yes', 'render'], Constant: ['partly', 'render', 'Light in shadows at 1'], 'Point Sprite': ['yes', 'render', 'Points'], PBR: ['partly', 'render', 'Shine only'], GLSL: ['partly', 'shader', 'On the image, not on a mesh'],
+    Phong: ['yes', 'render'], Constant: ['partly', 'render', 'Light in shadows at 1'], 'Point Sprite': ['yes', 'render', 'Points'], PBR: ['partly', 'wrap', 'An image and shine'], GLSL: ['partly', 'shader', 'On the image, not on a mesh'],
     Wireframe: ['yes', 'wireframe', 'As a mesh'],
   },
 };

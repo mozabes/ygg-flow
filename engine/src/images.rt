@@ -330,3 +330,50 @@ fn color(uv: vec2f) -> vec4f {
         _ => "fn color(uv: vec2f) -> vec4f { return a(uv); }",
     }
 }
+
+// Fluid keeps its water in one small texture: the speed in red and green, the pressure in blue, and
+// how much more flows out than in, in alpha. A speed is in heights of the image a second.
+/// Moves the water along with itself, and adds what pushes it. `b` is the ink.
+/// n: dt, kept, rise, swirl, the stir's place, its speed, its width.
+pub const FLUID_MOVE: &str = "
+fn turn(uv: vec2f) -> f32 {
+  let e = 1.0 / size;
+  return (a(uv + vec2f(e.x, 0.0)).g - a(uv - vec2f(e.x, 0.0)).g) - (a(uv + vec2f(0.0, e.y)).r - a(uv - vec2f(0.0, e.y)).r);
+}
+fn color(uv: vec2f) -> vec4f {
+  let e = 1.0 / size; let dt = n(0);
+  let here = a(uv).rg;
+  var flow = a(uv - here * vec2f(1.0 / aspect, 1.0) * dt).rg * n(1);
+  let slope = vec2f(abs(turn(uv + vec2f(e.x, 0.0))) - abs(turn(uv - vec2f(e.x, 0.0))), abs(turn(uv + vec2f(0.0, e.y))) - abs(turn(uv - vec2f(0.0, e.y))));
+  let way = slope / (length(slope) + 1e-4);
+  flow += n(3) * dt * 30.0 * turn(uv) * vec2f(way.y, -way.x);
+  flow.y -= dot(b(uv).rgb, vec3f(0.33)) * n(2) * dt;
+  let far = (uv - vec2f(n(4), n(5))) * vec2f(aspect, 1.0) / n(8);
+  flow = mix(flow, vec2f(n(6), n(7)), exp(-dot(far, far)) * min(length(vec2f(n(6), n(7))) * 4.0, 1.0));
+  let edge = min(min(uv.x, 1.0 - uv.x) * aspect, min(uv.y, 1.0 - uv.y));
+  flow = clamp(flow, vec2f(-4.0), vec2f(4.0)) * smoothstep(0.0, 0.03, edge);
+  return vec4f(flow, a(uv).b, 0.0);
+}";
+pub const FLUID_MEASURE: &str = "
+fn color(uv: vec2f) -> vec4f {
+  let e = 1.0 / size; let it = a(uv);
+  let out = a(uv + vec2f(e.x, 0.0)).r - a(uv - vec2f(e.x, 0.0)).r + a(uv + vec2f(0.0, e.y)).g - a(uv - vec2f(0.0, e.y)).g;
+  return vec4f(it.rg, it.b, out * 0.5);
+}";
+pub const FLUID_PRESS: &str = "
+fn color(uv: vec2f) -> vec4f {
+  let e = 1.0 / size; let it = a(uv);
+  let around = a(uv + vec2f(e.x, 0.0)).b + a(uv - vec2f(e.x, 0.0)).b + a(uv + vec2f(0.0, e.y)).b + a(uv - vec2f(0.0, e.y)).b;
+  return vec4f(it.rg, (around - it.a) * 0.25, it.a);
+}";
+pub const FLUID_LEVEL: &str = "
+fn color(uv: vec2f) -> vec4f {
+  let e = 1.0 / size; let it = a(uv);
+  let slope = vec2f(a(uv + vec2f(e.x, 0.0)).b - a(uv - vec2f(e.x, 0.0)).b, a(uv + vec2f(0.0, e.y)).b - a(uv - vec2f(0.0, e.y)).b);
+  return vec4f(it.rg - slope * 0.5, it.b, 0.0);
+}";
+/// The ink goes with the water, which is `b`.
+pub const FLUID_CARRY: &str = "
+fn color(uv: vec2f) -> vec4f { return a(uv - b(uv).rg * vec2f(1.0 / aspect, 1.0) * n(0)) * n(1); }";
+pub const FLUID_INK: &str = "
+fn color(uv: vec2f) -> vec4f { let it = b(uv); return max(a(uv), mix(a(uv), it, n(0) * clamp(max(it.a, max(it.r, max(it.g, it.b))), 0.0, 1.0))); }";

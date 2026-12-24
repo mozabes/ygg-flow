@@ -448,6 +448,50 @@ steps.push(['messages, a gamepad, the clock and a window', async () => {
   }
 }]);
 
+steps.push(['a node dropped on a wire goes into it', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let it = emptyFlow();
+    for (const [kind, x, y] of [['noise', 0, 0], ['screen', 700, 0], ['blur', 300, 400]] as const) [it] = edits.add(it, kind, x, y);
+    store.open(edits.connect(it, { node: 1, output: 0 }, 2, 0));
+  });
+  await wait(200);
+  const [a, b] = [await port(1, 'output', 0), await port(2, 'input', 0)], middle: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const wiresNow = async () => (await flow()).nodes.map((it: any) => it.inputs);
+  await drag(await middleOf('[data-node="3"] header'), middle);
+  assert.deepEqual(await wiresNow(), [{}, { 0: { node: 3, output: 0 } }, { 0: { node: 1, output: 0 } }]);
+  await press('Control', 'z');
+  assert.deepEqual((await wiresNow())[1], { 0: { node: 1, output: 0 } });
+  await page.evaluate(([x, y]) => {
+    const data = new DataTransfer();
+    data.setData('text/x-flow-node', 'color');
+    document.elementFromPoint(x, y)!.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, clientX: x, clientY: y }));
+  }, middle);
+  await wait(100);
+  const all = (await flow()).nodes, color = all.find((it: any) => it.kind === 'color');
+  assert.deepEqual(all[1].inputs, { 0: { node: color.id, output: 0 } });
+  assert.deepEqual(color.inputs, { 0: { node: 1, output: 0 } });
+}]);
+steps.push(['every example opens from its picture, and runs without a problem', async () => {
+  const titles = (await page.evaluate(async () => (await fetch('/examples/list.json')).json())) as { name: string; picture?: string; file: string }[];
+  await page.evaluate(() => (window as any).flow.store.isSaved = true);
+  await button('Examples');
+  await wait(300);
+  assert.equal((await page.$$('dialog[open] [data-slot="media-tile"]')).length, titles.length);
+  const broken = await page.$$eval('dialog[open] img', (all) => all.filter((it) => it.complete && !it.naturalWidth).length);
+  assert.equal(broken, 0);
+  await page.keyboard.press('Escape');
+  for (const it of titles) {
+    const found = await page.evaluate(async (file) => {
+      const { store, engine } = (window as any).flow, { openExample } = await import('/src/ui/files.ts' as string);
+      store.open(await openExample(file));
+      await new Promise((done) => setTimeout(done, 500));
+      return [...engine.problems.values()];
+    }, it.file);
+    assert.deepEqual(found, [], it.name);
+  }
+}]);
+
 let failed = 0;
 for (const [name, step] of steps) {
   const from = performance.now();

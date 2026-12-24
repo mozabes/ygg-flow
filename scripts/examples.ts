@@ -1,5 +1,5 @@
 /** Writes the example projects. Each one is built with the editor's own edits, so it can't have a wire that doesn't fit. */
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { KINDS, rgb } from '../nodes/catalog.ts';
 import * as edits from '../src/flow/edits.ts';
 import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
@@ -50,11 +50,11 @@ const height = (flow: Flow) => {
     return edits.HEADER + edits.previewOf(node) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
   };
 };
-const list: { file: string; name: string; about: string }[] = [];
+const list: { file: string; name: string; about: string; picture?: string }[] = [];
 function write(file: string, about: string, it: Build) {
   const flow = edits.tidy(it.flow, undefined, height(it.flow));
   writeFileSync(`public/examples/${file}.yggf`, `${JSON.stringify(flow, null, 1)}\n`);
-  list.push({ file: `${file}.yggf`, name: flow.name, about });
+  list.push({ file: `${file}.yggf`, name: flow.name, about, ...(existsSync(`public/examples/${file}.webp`) && { picture: `${file}.webp` }) });
 }
 const MUSIC = './examples/night-loop.ogg';
 mkdirSync('public/examples', { recursive: true });
@@ -346,6 +346,64 @@ mkdirSync('public/examples', { recursive: true });
   it.drive(looks, 'which', which, 1);
   it.add('screen', {}, [looks]);
   write('camera', 'Four looks at you, one after the other. It asks for your camera.', it);
+}
+{
+  const it = new Build('Ink', 60);
+  it.add('note', { text: 'Move the mouse over the output to stir it.' });
+  const time = it.add('time');
+  const drops = it.add('formula', { code: 'x = sin(t * 0.7) * 0.9\ny = sin(t * 1.1) * 0.45\nx2 = sin(t * 0.5 + 2) * 1.1\ny2 = cos(t * 0.9) * 0.4' }, [time], 'Where the ink falls');
+  const one = it.add('flat', { shape: 'Circle', size: 0.07, soft: 0.4, color: '#ff4d6d' }, [], 'Red ink');
+  it.drive(one, 'x', drops, 1, 0);
+  it.drive(one, 'y', drops, 1, 1);
+  const two = it.add('flat', { shape: 'Circle', size: 0.07, soft: 0.4, color: '#2fb8ff' }, [], 'Blue ink');
+  it.drive(two, 'x', drops, 1, 2);
+  it.drive(two, 'y', drops, 1, 3);
+  const both = it.add('blend', { mode: 'Screen' }, [one, two]);
+  const fluid = it.add('fluid', { ink: 0.6, stays: 0.997, rise: 0.9, swirl: 0.55, calm: 0.25, reach: 0.1 }, [both, it.add('mouse')]);
+  const light = it.add('color', { contrast: 1.15, saturation: 1.25, brightness: 1.25 }, [fluid]);
+  it.add('screen', {}, [light]);
+  write('ink', 'Two inks in water. Stir them with your mouse.', it);
+}
+{
+  const it = new Build('Fireworks', 60);
+  const time = it.add('time', { tempo: 70 });
+  const press = it.add('button', {}, [], 'One more');
+  const when = it.add('either', {}, [[time, 1], [press, 1]]);
+  const count = it.add('count', {}, [when], 'Which one');
+  // The place of each comes from its number, so that a recording is always the same.
+  const place = it.add('formula', { code: 'x = sin(a1 * 12.9) * 1.7\ny = 0.9 + sin(a1 * 7.3) * 0.5' }, [count], 'Where');
+  const seed = it.add('scatter', { count: 1, width: 0 }, [], 'One point');
+  const start = it.add('movePoints', {}, [seed], 'Put it there');
+  it.drive(start, 'x', place, 1, 0);
+  it.drive(start, 'y', place, 1, 1);
+  const sparks = it.add('emit', { rate: 0, burst: 900, life: 2.6, speed: 2.1, spread: 1, gravity: 0.7, wander: 0.15, drag: 1.1, width: 0.05, size: 0.8, young: '#fff3c4', old: '#ff2e7e' }, [start, when], 'Sparks');
+  const fountain = it.add('emit', { rate: 700, life: 1.8, speed: 3, spread: 0.2, gravity: 2.4, wander: 0.3, drag: 0.4, size: 0.5, young: '#c9f2ff', old: '#3d5bff' }, [], 'Fountain');
+  const low = it.add('movePoints', { y: -1.3 }, [fountain], 'On the ground');
+  const all = it.add('joinPoints', {}, [sparks, low]);
+  const film = it.add('render', { around: 0, above: 2, distance: 4.6, points: 1.3, back: '#04040d' }, [null, null, all]);
+  const before = it.add('feedback', { keep: 0.88, zoom: 1 });
+  const both = it.add('blend', { mode: 'Lighter' }, [before, film], 'With trails');
+  it.wire(both, before, 0);
+  it.add('screen', {}, [it.add('blur', { size: 0.02, glow: 0.8 }, [both], 'Glow')]);
+  write('fireworks', 'Sparks that are born on the beat, or when you press the button.', it);
+}
+{
+  const it = new Build('Planet', 60);
+  const ground = it.add('noise', { scale: 3.2, speed: 0.02, detail: 6, contrast: 1.5 }, [], 'Heights');
+  const land = it.add('recolor', { one: '#0a1f5c', two: '#1c6fb8', three: '#3f9b57', four: '#f4efe0' }, [ground], 'Sea, land and snow');
+  const ball = it.add('shapes', { shape: 'Ball', width: 2, height: 2, depth: 2, detail: 64 });
+  const planet = it.add('wrap', {}, [ball, land], 'The map on the ball');
+  const time = it.add('time');
+  const turned = it.add('moveMesh', { turnZ: 18 }, [planet], 'Turn it');
+  it.drive(turned, 'turnY', time, 9);
+  const ring = it.add('shapes', { shape: 'Ring', width: 3.5, height: 0.02, depth: 3.5, thick: 0.18, detail: 96 }, [], 'Ring');
+  const stripes = it.add('pattern', { shape: 'Stripes', size: 0.08, share: 0.5, speed: 0.1, back: '#3a2f55', front: '#e9c9a0' });
+  const rings = it.add('moveMesh', { turnZ: 18, turnX: 8 }, [it.add('wrap', {}, [ring, stripes], 'Stripes on the ring')], 'Tilt it');
+  const stars = it.add('scatter', { count: 1500, shape: 'Sphere', width: 30, size: 4, vary: 0.8, from: '#ffffff', to: '#9db8ff' }, [], 'Stars');
+  const film = it.add('render', { distance: 4.6, above: 16, light: 50, shade: 0.06, shine: 0.25, points: 1, back: '#02030a' }, [turned, rings, stars]);
+  it.keys(film, 'around', [[0, -20], [30, 25], [60, -20]]);
+  it.add('screen', {}, [it.add('blur', { size: 0.02, glow: 0.3 }, [film], 'Glow')]);
+  write('planet', 'A map made of noise, wrapped on a ball.', it);
 }
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);

@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 pub fn mesh_of(geometry: Geometry) -> Mesh {
-    Mesh { parts: vec![Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]) }] }
+    Mesh { parts: vec![Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]), image: 0 }] }
 }
 
 /// A sheet of `across` by `up` squares, whose corners this puts somewhere.
@@ -159,7 +159,7 @@ pub fn deform(now: &[f32], mesh: &Mesh, time: f32) -> Mesh {
         let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: bent(v.at), ..*v }).collect();
         let mut it = Geometry::new(vertices, part.geometry.indices.clone());
         straighten(&mut it);
-        Part { geometry: Rc::new(it), copies: part.copies.clone() }
+        Part { geometry: Rc::new(it), copies: part.copies.clone(), image: part.image }
     }).collect();
     Mesh { parts }
 }
@@ -175,7 +175,7 @@ pub fn copies(now: &[f32], mesh: &Mesh, points: &[Point], time: f32) -> Mesh {
         Copy1 { at: [it.at[0], y, it.at[2]], turn, scale: [s, tall, s], own: 1.0, color: it.color }
     }).collect();
     let all = Rc::new(all);
-    Mesh { parts: mesh.parts.iter().map(|it| Part { geometry: it.geometry.clone(), copies: all.clone() }).collect() }
+    Mesh { parts: mesh.parts.iter().map(|it| Part { geometry: it.geometry.clone(), copies: all.clone(), image: it.image }).collect() }
 }
 
 pub fn moved(now: &[f32], mesh: &Mesh) -> Mesh {
@@ -184,10 +184,10 @@ pub fn moved(now: &[f32], mesh: &Mesh) -> Mesh {
         // One mesh is turned itself. Of many copies, their places are, as each one can only turn around.
         if part.copies.len() == 1 && part.copies[0].at == [0.0; 3] && part.copies[0].turn == 0.0 && part.copies[0].scale == [1.0; 3] {
             let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: place.at(v.at), normal: place.turned(v.normal), uv: v.uv }).collect();
-            Part { geometry: Rc::new(Geometry::new(vertices, part.geometry.indices.clone())), copies: part.copies.clone() }
+            Part { geometry: Rc::new(Geometry::new(vertices, part.geometry.indices.clone())), copies: part.copies.clone(), image: part.image }
         } else {
             let copies = part.copies.iter().map(|c| Copy1 { at: place.at(c.at), turn: c.turn + place.around, scale: c.scale.map(|x| x * place.scale), ..*c }).collect();
-            Part { geometry: part.geometry.clone(), copies: Rc::new(copies) }
+            Part { geometry: part.geometry.clone(), copies: Rc::new(copies), image: part.image }
         }
     }).collect();
     Mesh { parts }
@@ -240,7 +240,7 @@ pub fn links(now: &[f32], points: &[Point]) -> Mesh {
         }
     }
     let color = [now[links::COLOR], now[links::COLOR + 1], now[links::COLOR + 2], 1.0];
-    Mesh { parts: vec![Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: Rc::new(vec![Copy1 { own: 1.0, color, ..ONE }]) }] }
+    Mesh { parts: vec![Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: Rc::new(vec![Copy1 { own: 1.0, color, ..ONE }]), image: 0 }] }
 }
 
 pub fn wireframe(now: &[f32], mesh: &Mesh) -> Mesh {
@@ -253,7 +253,7 @@ pub fn wireframe(now: &[f32], mesh: &Mesh) -> Mesh {
                 }
             }
         }
-        Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: part.copies.clone() }
+        Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: part.copies.clone(), image: part.image }
     }).collect();
     Mesh { parts }
 }
@@ -306,7 +306,12 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
             }
         }
         let c = path[0].color;
-        parts.push(Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: Rc::new(vec![Copy1 { own: 1.0, color: [c[0], c[1], c[2], 1.0], ..ONE }]) });
+        parts.push(Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: Rc::new(vec![Copy1 { own: 1.0, color: [c[0], c[1], c[2], 1.0], ..ONE }]), image: 0 });
     }
     Mesh { parts }
+}
+
+/// The same mesh with an image on it.
+pub fn wrapped(mesh: &Mesh, image: u32) -> Mesh {
+    Mesh { parts: mesh.parts.iter().map(|it| Part { image, ..it.clone() }).collect() }
 }

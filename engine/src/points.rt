@@ -459,3 +459,68 @@ pub fn joined(all: &[Rc<Vec<Point>>], list: &mut Vec<Point>) {
         list.extend_from_slice(&it[..it.len().min(MOST - list.len())]);
     }
 }
+
+/// `ages` has the age and the life of each point that is alive, and `born` counts them all.
+pub fn emit(now: &[f32], starts: Option<&[Point]>, bursts: &[f32], time: f32, dt: f32, moved: &mut Vec<Point>, ages: &mut Vec<f32>, born: &mut Vec<f32>, list: &mut Vec<Point>) {
+    born.resize(2, 0.0);
+    let kept = (-now[emit::DRAG] * dt).exp();
+    let (gravity, wander) = (now[emit::GRAVITY], now[emit::WANDER]);
+    let t = time * 0.7;
+    let mut i = 0;
+    while i < moved.len() {
+        ages[2 * i] += dt;
+        if ages[2 * i] >= ages[2 * i + 1] {
+            // The last one takes the place of the one that is gone.
+            moved.swap_remove(i);
+            let last = ages.len() - 2;
+            (ages[2 * i], ages[2 * i + 1]) = (ages[last], ages[last + 1]);
+            ages.truncate(last);
+            continue;
+        }
+        let it = &mut moved[i];
+        let [x, y, z] = it.at;
+        let field = [
+            maths::sin(y * 2.3 + t + it.random * 2.0) + maths::cos(z * 2.9 - t),
+            maths::sin(z * 2.5 + t * 1.3) + maths::cos(x * 2.7 - t * 0.9),
+            maths::sin(x * 2.1 + t * 1.1) + maths::cos(y * 3.1 - t * 1.5 + it.random * 2.0),
+        ];
+        for k in 0..3 {
+            let down = if k == 1 { gravity } else { 0.0 };
+            it.speed[k] = (it.speed[k] + dt * (field[k] * wander - down)) * kept;
+            it.at[k] += it.speed[k] * dt;
+        }
+        i += 1;
+    }
+    let mut new = 0;
+    if dt > 0.0 {
+        born[0] += now[emit::RATE].max(0.0) * dt;
+        new = born[0] as usize;
+        born[0] -= new as f32;
+        new += (bursts.iter().sum::<f32>() * now[emit::BURST].max(0.0)) as usize;
+    }
+    let tilt = now[emit::TURN] * TURN / 360.0;
+    for _ in 0..new.min(MOST - moved.len().min(MOST)) {
+        // A whole number in an f32 stays exact up to 16 million, and then it starts again.
+        born[1] = if born[1] >= 16_000_000.0 { 0.0 } else { born[1] + 1.0 };
+        let r = |k: u32| random(born[1] as u32, k + 60);
+        let around = maths::unit([r(0) - 0.5, r(1) - 0.5, r(2) - 0.5]);
+        let up = [-maths::sin(tilt), maths::cos(tilt), 0.0];
+        let way = maths::unit([0, 1, 2].map(|k| mix(up[k], around[k], now[emit::SPREAD])));
+        let fast = now[emit::SPEED] * mix(0.6, 1.0, r(3));
+        let half = now[emit::WIDTH] * 0.5 * r(5).sqrt();
+        let start = starts.filter(|it| !it.is_empty()).map(|it| it[(r(4) * it.len() as f32) as usize % it.len()].at).unwrap_or([0.0; 3]);
+        // Those of one frame start at different moments of it.
+        let early = r(6) * dt;
+        let at = [0, 1, 2].map(|k| start[k] + around[k] * half + way[k] * fast * early);
+        moved.push(Point { at, size: 1.0, color: [1.0; 4], speed: way.map(|x| x * fast), random: r(7) });
+        ages.push(early);
+        ages.push(now[emit::LIFE].max(0.01) * mix(0.5, 1.0, r(8)));
+    }
+    list.clear();
+    for (it, age) in moved.iter().zip(ages.chunks(2)) {
+        let t = (age[0] / age[1]).max(0.0).min(1.0);
+        let left = (1.0 - t) * (t * 12.0).min(1.0);
+        let c = color(&now[emit::YOUNG..], &now[emit::OLD..], t);
+        list.push(Point { size: now[emit::SIZE] * mix(0.35, 1.0, left), color: [c[0], c[1], c[2], left], ..*it });
+    }
+}

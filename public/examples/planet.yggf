@@ -1,0 +1,370 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Planet",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "noise",
+   "x": 0,
+   "y": 89,
+   "settings": {
+    "scale": 3.2,
+    "speed": 0.02,
+    "detail": 6,
+    "contrast": 1.5,
+    "low": 0,
+    "high": 1,
+    "channels": 1,
+    "seed": 1,
+    "color": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Heights"
+  },
+  {
+   "id": 2,
+   "kind": "recolor",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "one": [
+     0.0392156862745098,
+     0.12156862745098039,
+     0.3607843137254902
+    ],
+    "two": [
+     0.10980392156862745,
+     0.43529411764705883,
+     0.7215686274509804
+    ],
+    "three": [
+     0.24705882352941178,
+     0.6078431372549019,
+     0.3411764705882353
+    ],
+    "four": [
+     0.9568627450980393,
+     0.9372549019607843,
+     0.8784313725490196
+    ],
+    "offset": 0,
+    "repeat": 1,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Sea, land and snow"
+  },
+  {
+   "id": 3,
+   "kind": "shapes",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "shape": 1,
+    "width": 2,
+    "height": 2,
+    "depth": 2,
+    "thick": 0.3,
+    "detail": 64
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "wrap",
+   "x": 560,
+   "y": 96,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    },
+    "1": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The map on the ball"
+  },
+  {
+   "id": 5,
+   "kind": "time",
+   "x": 560,
+   "y": 362,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "moveMesh",
+   "x": 840,
+   "y": 214,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 18,
+    "scale": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "turnY",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 9
+    }
+   ],
+   "keys": {},
+   "name": "Turn it"
+  },
+  {
+   "id": 7,
+   "kind": "shapes",
+   "x": 280,
+   "y": 651,
+   "settings": {
+    "shape": 2,
+    "width": 3.5,
+    "height": 0.02,
+    "depth": 3.5,
+    "thick": 0.18,
+    "detail": 96
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Ring"
+  },
+  {
+   "id": 8,
+   "kind": "pattern",
+   "x": 280,
+   "y": 889,
+   "settings": {
+    "shape": 0,
+    "size": 0.08,
+    "share": 0.5,
+    "soft": 0,
+    "turn": 0,
+    "speed": 0.1,
+    "back": [
+     0.22745098039215686,
+     0.1843137254901961,
+     0.3333333333333333
+    ],
+    "front": [
+     0.9137254901960784,
+     0.788235294117647,
+     0.6274509803921569
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "wrap",
+   "x": 560,
+   "y": 747,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Stripes on the ring"
+  },
+  {
+   "id": 10,
+   "kind": "moveMesh",
+   "x": 840,
+   "y": 777,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 8,
+    "turnY": 0,
+    "turnZ": 18,
+    "scale": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tilt it"
+  },
+  {
+   "id": 11,
+   "kind": "scatter",
+   "x": 840,
+   "y": 539,
+   "settings": {
+    "count": 1500,
+    "shape": 3,
+    "width": 30,
+    "size": 4,
+    "vary": 0.8,
+    "seed": 1,
+    "from": [
+     1,
+     1,
+     1
+    ],
+    "to": [
+     0.615686274509804,
+     0.7215686274509804,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Stars"
+  },
+  {
+   "id": 12,
+   "kind": "render",
+   "x": 1120,
+   "y": 510,
+   "settings": {
+    "around": 30,
+    "above": 16,
+    "distance": 4.6,
+    "lens": 45,
+    "lookUp": 0,
+    "light": 50,
+    "shade": 0.06,
+    "shine": 0.25,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.00784313725490196,
+     0.011764705882352941,
+     0.0392156862745098
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 10,
+     "output": 0
+    },
+    "2": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "around": [
+     {
+      "time": 0,
+      "value": -20,
+      "ease": "smooth"
+     },
+     {
+      "time": 30,
+      "value": 25,
+      "ease": "smooth"
+     },
+     {
+      "time": 60,
+      "value": -20,
+      "ease": "smooth"
+     }
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "kind": "blur",
+   "x": 1400,
+   "y": 510,
+   "settings": {
+    "size": 0.02,
+    "glow": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 14,
+   "kind": "screen",
+   "x": 1680,
+   "y": 510,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

@@ -72,15 +72,15 @@ pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: Opt
         if part.copies.is_empty() || part.geometry.indices.is_empty() {
             continue;
         }
-        jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies)));
+        jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies), part.image));
     }
     let dots = match points {
         Some(it) if !it.is_empty() => Some((written(buffers, 0, it), it.len())),
         _ => None,
     };
     gpu::scene(target, &view.numbers(aspect));
-    for (geometry, count, how_many, copies) in jobs {
-        gpu::scene_mesh(geometry, count, copies, how_many);
+    for (geometry, count, how_many, copies, image) in jobs {
+        gpu::scene_mesh(geometry, count, copies, how_many, image);
     }
     if let Some((buffer, count)) = dots {
         gpu::scene_points(buffer, count, view.glows);

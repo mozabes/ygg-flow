@@ -450,6 +450,13 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
+    kind: 'fluid', label: 'Fluid', group: 'Images', about: 'An image as ink in water. A signal that moves stirs it.',
+    inputs: [{ name: 'Ink', type: 'image' }, { name: 'Stir', type: 'signal', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      num('ink', 'New ink', 0.15, 0, 1), num('stays', 'Ink stays', 0.985, 0.8, 1, 0.001), num('rise', 'Ink rises', 1, -5, 5), num('swirl', 'Swirl', 0.4, 0, 2), num('calm', 'Calms down', 0.4, 0, 5), num('stir', 'Stir', 1, 0, 5, 0.01, 'The first two channels are a place, such as from Mouse or Pad.'), num('reach', 'Width of the stir', 0.08, 0.01, 0.5),
+    ],
+  },
+  {
     kind: 'scan', label: 'Scan', group: 'Images', about: 'A line goes over an image, and what it saw stays.',
     inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
     settings: [choice('way', 'Goes', ['Down', 'Across', 'Outward']), num('seconds', 'Seconds', 4, 0.1, 60), num('line', 'Line', 0.003, 0, 0.1, 0.001), color('color', 'Line color', '#ffffff')],
@@ -529,6 +536,15 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
+    kind: 'emit', label: 'Emit', group: 'Points and meshes', about: 'Points that are born, fly and fade, like sparks and smoke.',
+    inputs: [{ name: 'From', type: 'points', optional: true }, { name: 'Burst', type: 'event', optional: true }], outputs: [{ name: 'Points', type: 'points' }],
+    settings: [
+      num('rate', 'New each second', 400, 0, 20000, 1), whole('burst', 'In a burst', 300, 0, 10000), num('life', 'Seconds they live', 2, 0.05, 30), num('width', 'Width of the start', 0.1, 0, 10),
+      num('speed', 'Speed', 1.6, 0, 20), num('spread', 'Spread', 0.35, 0, 1, 0.01, '0 goes straight up, and 1 goes everywhere.'), num('turn', 'Tilt', 0, -180, 180, 1),
+      num('gravity', 'Gravity', 1, -10, 10), num('wander', 'Wander', 0.5, 0, 20), num('drag', 'Drag', 0.3, 0, 10), num('size', 'Size', 1, 0, 20), color('young', 'Color at first', '#fff0b8'), color('old', 'Color at the end', '#ff3d5a'),
+    ],
+  },
+  {
     kind: 'movePoints', label: 'Move points', group: 'Points and meshes', about: 'Moves, turns and scales points.',
     inputs: [{ name: 'Points', type: 'points' }], outputs: [{ name: 'Points', type: 'points' }],
     settings: [num('x', 'Across', 0, -20, 20), num('y', 'Up', 0, -20, 20), num('z', 'Nearer', 0, -20, 20), num('turnX', 'Turn over', 0, -720, 720, 1), num('turnY', 'Turn around', 0, -720, 720, 1), num('turnZ', 'Turn sideways', 0, -720, 720, 1), num('scale', 'Scale', 1, 0.001, 20), num('size', 'Point size', 1, 0, 10)],
@@ -560,6 +576,10 @@ export const CATALOG: NodeKind[] = [
     kind: 'moveMesh', label: 'Move mesh', group: 'Points and meshes', about: 'Moves, turns and scales a mesh.',
     inputs: [{ name: 'Mesh', type: 'mesh' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
     settings: [num('x', 'Across', 0, -20, 20), num('y', 'Up', 0, -20, 20), num('z', 'Nearer', 0, -20, 20), num('turnX', 'Turn over', 0, -720, 720, 1), num('turnY', 'Turn around', 0, -720, 720, 1), num('turnZ', 'Turn sideways', 0, -720, 720, 1), num('scale', 'Scale', 1, 0.001, 20)],
+  },
+  {
+    kind: 'wrap', label: 'Wrap', group: 'Points and meshes', about: 'Puts an image on a mesh.',
+    inputs: [{ name: 'Mesh', type: 'mesh' }, { name: 'Image', type: 'image' }], outputs: [{ name: 'Mesh', type: 'mesh' }], settings: [],
   },
   {
     kind: 'joinMeshes', label: 'Join meshes', group: 'Points and meshes', about: 'Several meshes as one.',

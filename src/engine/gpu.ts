@@ -28,8 +28,10 @@ const COPY = 'fn color(uv: vec2f) -> vec4f { return a(uv); }';
 
 const SCENE = `struct View { matrix: mat4x4f, eye: vec4f, light: vec4f, color: vec4f, across: vec4f, up: vec4f, back: vec4f }
 @group(0) @binding(0) var<uniform> view: View;
+@group(1) @binding(0) var image_sampler: sampler;
+@group(1) @binding(1) var image: texture_2d<f32>;
 
-struct Side { @builtin(position) at: vec4f, @location(0) place: vec3f, @location(1) normal: vec3f, @location(2) color: vec4f }
+struct Side { @builtin(position) at: vec4f, @location(0) place: vec3f, @location(1) normal: vec3f, @location(2) color: vec4f, @location(3) uv: vec2f }
 @vertex fn mesh_vertex(
   @location(0) at: vec3f, @location(1) normal: vec3f, @location(2) uv: vec2f,
   @location(3) where_to: vec4f, @location(4) scale: vec4f, @location(5) color: vec4f,
@@ -37,7 +39,7 @@ struct Side { @builtin(position) at: vec4f, @location(0) place: vec3f, @location
   let c = cos(where_to.w); let s = sin(where_to.w);
   let turn = mat3x3f(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
   let place = turn * (at * scale.xyz) + where_to.xyz;
-  return Side(view.matrix * vec4f(place, 1.0), place, turn * (normal / max(scale.xyz, vec3f(1e-5))), mix(vec4f(view.color.rgb, 1.0), color, scale.w));
+  return Side(view.matrix * vec4f(place, 1.0), place, turn * (normal / max(scale.xyz, vec3f(1e-5))), mix(vec4f(view.color.rgb, 1.0), color, scale.w), uv);
 }
 fn lit(color: vec3f, place: vec3f, normal: vec3f) -> vec3f {
   let to_eye = normalize(view.eye.xyz - place);
@@ -49,7 +51,10 @@ fn lit(color: vec3f, place: vec3f, normal: vec3f) -> vec3f {
   return color * (view.eye.w * sky + (1.0 - view.eye.w) * sun) + shine + rim * color;
 }
 @fragment fn mesh_fragment(side: Side) -> @location(0) vec4f {
-  return vec4f(lit(side.color.rgb, side.place, normalize(side.normal)), 1.0);
+  // With no image, this one is clear and the color stays.
+  let on_it = textureSample(image, image_sampler, vec2f(side.uv.x, 1.0 - side.uv.y));
+  let color = side.color.rgb * (1.0 - on_it.a) + on_it.rgb;
+  return vec4f(lit(color, side.place, normalize(side.normal)), 1.0);
 }
 
 struct Dot { @builtin(position) at: vec4f, @location(0) from_middle: vec2f, @location(1) color: vec4f, @location(2) place: vec3f }
@@ -108,6 +113,9 @@ export class Gpu {
   private readPipeline: GPURenderPipeline;
   private showPipeline: GPURenderPipeline;
   private viewLayout: GPUBindGroupLayout;
+  private imageLayout: GPUBindGroupLayout;
+  private imageSampler: GPUSampler;
+  private noImage: GPUBindGroup;
   private scenes: Record<'mesh' | 'glow' | 'ball', GPURenderPipeline>;
   private surfaces = new Map<string, { color: GPUTextureView; depth: GPUTextureView }>();
   private reads = new Map<number, Promise<void>>();
@@ -135,10 +143,13 @@ export class Gpu {
     this.viewLayout = device.createBindGroupLayout({ entries: [
       { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { hasDynamicOffset: true, minBindingSize: SLOT } },
     ] });
+    this.imageLayout = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} }, { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} }] });
+    this.imageSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat' });
+    this.noImage = this.imageGroup(this.blank);
     const module = device.createShaderModule({ code: SCENE });
     const four = (shaderLocation: number, offset: number): GPUVertexAttribute => ({ shaderLocation, offset, format: 'float32x4' });
     const scene = (vertex: string, fragment: string, buffers: GPUVertexBufferLayout[], solid: boolean) => device.createRenderPipeline({
-      layout: device.createPipelineLayout({ bindGroupLayouts: [this.viewLayout] }),
+      layout: device.createPipelineLayout({ bindGroupLayouts: vertex === 'mesh_vertex' ? [this.viewLayout, this.imageLayout] : [this.viewLayout] }),
       vertex: { module, entryPoint: vertex, buffers },
       fragment: { module, entryPoint: fragment, targets: [{
         format: FORMAT, blend: solid ? undefined : { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } },
@@ -158,6 +169,9 @@ export class Gpu {
     };
   }
 
+  private imageGroup(resource: GPUTextureView) {
+    return this.device.createBindGroup({ layout: this.imageLayout, entries: [{ binding: 0, resource: this.imageSampler }, { binding: 1, resource }] });
+  }
   private filterPipeline(code: string, format: GPUTextureFormat, module = this.device.createShaderModule({ code: PRELUDE + code })) {
     return this.device.createRenderPipeline({
       layout: this.whole, vertex: { module, entryPoint: 'vertex_main' }, fragment: { module, entryPoint: 'fragment_main', targets: [{ format }] },
@@ -340,9 +354,11 @@ export class Gpu {
         });
         this.pass.setBindGroup(0, this.device.createBindGroup({ layout: this.viewLayout, entries: [{ binding: 0, resource: { buffer: this.uniforms, size: SLOT } }] }), [offset]);
       },
-      gpu_scene_mesh: (vertices: number, indices: number, count: number, copies: number, howMany: number) => {
+      gpu_scene_mesh: (vertices: number, indices: number, count: number, copies: number, howMany: number, image: number) => {
         const pass = this.pass!;
         pass.setPipeline(this.scenes.mesh);
+        const view = this.kept[image]?.view;
+        pass.setBindGroup(1, view ? this.imageGroup(view) : this.noImage);
         pass.setVertexBuffer(0, this.kept[vertices]!.buffer!);
         pass.setVertexBuffer(1, this.kept[copies]!.buffer!);
         pass.setIndexBuffer(this.kept[indices]!.buffer!, 'uint32');

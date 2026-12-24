@@ -113,6 +113,26 @@ test('change, over time, and joined points', async () => {
   assert.ok(it.list(8)[1] >= 19 * 6 * 2, `${it.list(8)[1]} triangles`);
 });
 
+test('emitted points are born, die, and come back the same after a restart', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(['time', { tempo: 60 }], ['emit', { rate: 100, burst: 0, life: 1 }], ['emit', { rate: 0, burst: 50, life: 0.4 }, [null, [1, 1]]]));
+  const counts = () => {
+    const all: number[] = [], bursts: number[] = [];
+    for (let i = 0; i < 300; i++) {
+      it.run([2, 3], i / 60);
+      all.push(it.list(2)[1]);
+      bursts.push(it.list(3)[1]);
+    }
+    return { all, bursts };
+  };
+  const first = counts();
+  // They live from half a second to a second, so about 75 are there at a time.
+  assert.ok(first.all[299] > 60 && first.all[299] < 90, `${first.all[299]}`);
+  assert.ok(Math.max(...first.bursts) >= 45 && Math.min(...first.bursts.slice(60)) === 0, first.bursts.join());
+  it.program.restart(it.app);
+  assert.deepEqual(counts(), first);
+});
+
 test('a formula with a mistake says where, and the last good one goes on', async () => {
   const it = await openFake();
   const flow = flowOf(['formula', { code: '5' }]);

@@ -129,7 +129,7 @@ export async function removeGroup(name: string): Promise<Saved[]> {
   return all;
 }
 
-export interface Example { file: string; name: string; about: string }
+export interface Example { file: string; name: string; about: string; picture?: string }
 export const examples = async (): Promise<Example[]> => (await fetch('./examples/list.json')).json();
 export async function openExample(file: string): Promise<Flow> {
   const answer = await fetch(`./examples/${file}`);

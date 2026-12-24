@@ -147,7 +147,12 @@ export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: b
       if (!dx && !dy) return;
       last = [last[0] + dx * zoom, last[1] + dy * zoom];
       store.edit((it) => edits.move(it, new Set(store.selected), dx, dy), merge);
-    }, (_, moved) => { if (!moved && !isMore) store.select([id]); });
+    }, (m, moved) => {
+      if (!moved && !isMore) store.select([id]);
+      // A node that isn't wired yet goes into the wire under it.
+      const node = store.node(id), into = moved && store.selected.size === 1 && node && !Object.keys(node.inputs).length ? wireAt(m.clientX, m.clientY) : null;
+      if (into && !store.flow.nodes.some((it) => Object.values(it.inputs).some((from) => from.node === id))) store.edit((it) => edits.putIn(it, id, ...into), merge);
+    });
   }, [store]);
 
   const startPull = useCallback((e: React.PointerEvent, from: From, start: [number, number]) => {
@@ -220,7 +225,7 @@ export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: b
             <g key={it.id} data-chosen={chosenWire === it.id || undefined} data-lit={selected.has(it.target) || selected.has(it.source) || undefined}>
               <path className={styles.wire} data-drive={it.isDrive || undefined} d={curve(it.from, it.to)} style={{ stroke: COLORS[it.type] }} />
               <path
-                className={styles.reach} d={curve(it.from, it.to)}
+                className={styles.reach} data-into={it.isDrive ? undefined : `${it.target}.${it.input}`} d={curve(it.from, it.to)}
                 onPointerDown={(e) => { if (e.button === 0) { e.stopPropagation(); store.select([]); setChosenWire(it.id); } }}
                 onDoubleClick={(e) => { e.stopPropagation(); removeWire(it.id); }}
               />
@@ -298,6 +303,12 @@ const Node = memo(function Node({ node, nodes, isSelected, onPress, onPort, fits
     </section>
   );
 }, isSameNode);
+
+/** The input that the wire at a place of the window leads to. */
+export function wireAt(x: number, y: number): [number, number] | null {
+  const it = document.elementsFromPoint(x, y).find((at) => at.hasAttribute('data-into'));
+  return it ? it.getAttribute('data-into')!.split('.').map(Number) as [number, number] : null;
+}
 
 export function useProblem(id: number): string | undefined {
   const session = useSession();

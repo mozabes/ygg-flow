@@ -278,7 +278,7 @@ impl Graph {
             kept.history.clear();
             kept.pixels.clear();
             kept.events = 0;
-            if matches!(node.kind, FEEDBACK | GROW | SCAN) {
+            if matches!(node.kind, FEEDBACK | GROW | SCAN | FLUID) {
                 for it in kept.textures.iter().filter(|it| it.texture != 0) {
                     gpu::clear(it.texture);
                 }
@@ -351,7 +351,7 @@ impl Graph {
         }
         let inputs: Vec<Value> = node.inputs.iter().map(|it| match it { Some((from, output)) => outputs[*from][*output].clone(), None => Value::Nothing }).collect();
         // Some nodes only have to run when something changed.
-        if matches!(node.kind, TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES) {
+        if matches!(node.kind, TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES | WRAP) {
             let kept = &mut node.kept;
             let is_same = !kept.is_new && kept.made_with == node.now && kept.made_of.len() == inputs.len() && kept.made_of.iter().zip(&inputs).all(|(a, b)| a.is_same(b));
             if is_same && !matches!(outputs[at][0], Value::Nothing) {
@@ -726,6 +726,7 @@ impl<'a> Work<'a> {
             LAYERS => self.layers(),
             GROW => self.grow(),
             SCAN => self.scan(),
+            FLUID => self.fluid(),
             FEEDBACK => {
                 let kept = self.texture(1);
                 if !self.events(1).is_empty() {
@@ -763,6 +764,13 @@ impl<'a> Work<'a> {
                     list.extend_from_slice(&kept.moved);
                 })
             }
+            EMIT => {
+                let (from, bursts) = (self.points(0), self.events(1));
+                self.with_points(|kept, list| {
+                    kept.memory.lists.resize(1, Vec::new());
+                    points::emit(now, from.as_ref().map(|it| it.as_slice()), &bursts, time, dt, &mut kept.moved, &mut kept.memory.lists[0], &mut kept.memory.numbers, list)
+                })
+            }
             MOVE_POINTS => {
                 let Some(from) = self.points(0) else { return one(Value::Nothing) };
                 self.with_points(|_, list| points::moved(now, &from, list))
@@ -777,6 +785,10 @@ impl<'a> Work<'a> {
             },
             MOVE_MESH | WIREFRAME => match self.mesh(0) {
                 Some(it) => one(Value::Mesh(Rc::new(if self.kind == WIREFRAME { meshes::wireframe(now, &it) } else { meshes::moved(now, &it) }))),
+                None => one(Value::Nothing),
+            },
+            WRAP => match self.mesh(0) {
+                Some(it) => one(Value::Mesh(Rc::new(meshes::wrapped(&it, self.picture(1))))),
                 None => one(Value::Nothing),
             },
             JOIN_MESHES => {
@@ -953,6 +965,41 @@ impl<'a> Work<'a> {
     }
 
     /// `numbers` has where its line is, and which texture has what it saw.
+    fn fluid(&mut self) -> Two {
+        let (now, dt) = (self.now, self.dt.min(0.05));
+        let picture = self.picture(0);
+        if picture == 0 {
+            return one(Value::Nothing);
+        }
+        let small = ((self.size.0 / 4).max(16), (self.size.1 / 4).max(16));
+        let inks = [self.texture(0), self.texture(1)];
+        let water = [texture_at(&mut self.kept.textures, 2, small), texture_at(&mut self.kept.textures, 3, small)];
+        let codes = [images::FLUID_MOVE, images::FLUID_MEASURE, images::FLUID_PRESS, images::FLUID_LEVEL, images::FLUID_CARRY, images::FLUID_INK];
+        let steps = [0, 1, 2, 3, 4, 5].map(|i| self.pipeline(i, codes[i]));
+        // How fast the stir moves is how far it came since the last frame.
+        let place = self.signal(1).filter(|it| it.channels.len() > 1).map(|it| [it.last(0) * 0.5 + 0.5, 0.5 - it.last(1) * 0.5]);
+        let at = place.unwrap_or([0.5, 0.5]);
+        let numbers = &mut self.kept.memory.numbers;
+        let before = if numbers.len() == 2 && place.is_some() { [numbers[0], numbers[1]] } else { at };
+        *numbers = if place.is_some() { at.to_vec() } else { Vec::new() };
+        if dt > 0.0 {
+            let aspect = self.size.0 as f32 / self.size.1 as f32;
+            let fast = [(at[0] - before[0]) * aspect / dt, (at[1] - before[1]) / dt].map(|x| (x * now[fluid::STIR]).max(-3.0).min(3.0));
+            let given = [dt, (-now[fluid::CALM] * dt).exp(), now[fluid::RISE], now[fluid::SWIRL], at[0], at[1], fast[0], fast[1], now[fluid::REACH].max(0.001)];
+            gpu::filter(water[1], steps[0], water[0], inks[0], &given);
+            gpu::filter(water[0], steps[1], water[1], 0, &[]);
+            // An odd number of these ends in the second texture, and the last step brings it back.
+            for i in 0..19 {
+                gpu::filter(water[1 - i % 2], steps[2], water[i % 2], 0, &[]);
+            }
+            gpu::filter(water[0], steps[3], water[1], 0, &[]);
+            // As much is lost in a second, whatever the frames.
+            let stays = now[fluid::STAYS].max(0.0).min(1.0).powf(dt * 60.0);
+            gpu::filter(inks[1], steps[4], inks[0], water[0], &[dt, stays]);
+            gpu::filter(inks[0], steps[5], inks[1], picture, &[now[fluid::INK]]);
+        }
+        self.image(inks[0])
+    }
     fn scan(&mut self) -> Two {
         let picture = self.picture(0);
         if picture == 0 {

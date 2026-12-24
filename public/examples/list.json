@@ -2,66 +2,96 @@
  {
   "file": "night-city.yggf",
   "name": "Night city",
-  "about": "Music as a skyline that moves away from you."
+  "about": "Music as a skyline that moves away from you.",
+  "picture": "night-city.webp"
  },
  {
   "file": "swarm.yggf",
   "name": "Swarm",
-  "about": "60,000 points that jump with the beat. Move the mouse over the output."
+  "about": "60,000 points that jump with the beat. Move the mouse over the output.",
+  "picture": "swarm.webp"
  },
  {
   "file": "kaleidoscope.yggf",
   "name": "Kaleidoscope",
-  "about": "Two loops of paint: feedback, then mirrors."
+  "about": "Two loops of paint: feedback, then mirrors.",
+  "picture": "kaleidoscope.webp"
  },
  {
   "file": "earthquakes.yggf",
   "name": "Earthquakes today",
-  "about": "Live data from the USGS: how strong, how deep and where."
+  "about": "Live data from the USGS: how strong, how deep and where.",
+  "picture": "earthquakes.webp"
  },
  {
   "file": "animation.yggf",
   "name": "Animation in a loop",
-  "about": "A ygga file that leaves a trail."
+  "about": "A ygga file that leaves a trail.",
+  "picture": "animation.webp"
  },
  {
   "file": "stars.yggf",
   "name": "Stars on springs",
-  "about": "Shapes that spring to a new place each beat. One follows your mouse."
+  "about": "Shapes that spring to a new place each beat. One follows your mouse.",
+  "picture": "stars.webp"
  },
  {
   "file": "beat-machine.yggf",
   "name": "Beat machine",
-  "about": "Drums, bass and melody, all made of nodes. Click the steps to change them."
+  "about": "Drums, bass and melody, all made of nodes. Click the steps to change them.",
+  "picture": "beat-machine.webp"
  },
  {
   "file": "coral.yggf",
   "name": "Coral",
-  "about": "Two liquids that react and grow. It grows where your mouse is."
+  "about": "Two liquids that react and grow. It grows where your mouse is.",
+  "picture": "coral.webp"
  },
  {
   "file": "butterfly.yggf",
   "name": "Butterfly",
-  "about": "40,000 points on a path that never repeats."
+  "about": "40,000 points on a path that never repeats.",
+  "picture": "butterfly.webp"
  },
  {
   "file": "ribbons.yggf",
   "name": "Ribbons",
-  "about": "A flock of 140, and a tube along each path. Press the button to scare them."
+  "about": "A flock of 140, and a tube along each path. Press the button to scare them.",
+  "picture": "ribbons.webp"
  },
  {
   "file": "constellation.yggf",
   "name": "Constellation",
-  "about": "Lines between points that come near, around a wire ball."
+  "about": "Lines between points that come near, around a wire ball.",
+  "picture": "constellation.webp"
  },
  {
   "file": "stained-glass.yggf",
   "name": "Stained glass",
-  "about": "A pad, sliders and a button to play it by hand."
+  "about": "A pad, sliders and a button to play it by hand.",
+  "picture": "stained-glass.webp"
  },
  {
   "file": "camera.yggf",
   "name": "Your camera",
   "about": "Four looks at you, one after the other. It asks for your camera."
+ },
+ {
+  "file": "ink.yggf",
+  "name": "Ink",
+  "about": "Two inks in water. Stir them with your mouse.",
+  "picture": "ink.webp"
+ },
+ {
+  "file": "fireworks.yggf",
+  "name": "Fireworks",
+  "about": "Sparks that are born on the beat, or when you press the button.",
+  "picture": "fireworks.webp"
+ },
+ {
+  "file": "planet.yggf",
+  "name": "Planet",
+  "about": "A map made of noise, wrapped on a ball.",
+  "picture": "planet.webp"
  }
 ]

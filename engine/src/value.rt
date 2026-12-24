@@ -123,6 +123,8 @@ impl Drop for Geometry {
 pub struct Part {
     pub geometry: Rc<Geometry>,
     pub copies: Rc<Vec<Copy1>>,
+    /// The texture that lies on it, or 0.
+    pub image: u32,
 }
 
 #[derive(Clone, Default)]

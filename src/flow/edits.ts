@@ -109,6 +109,23 @@ export function removeAndJoin(flow: Flow, ids: Set<number>): Flow {
   return remove(next, ids);
 }
 
+/** Puts a node into a wire, if it takes what the wire has and makes the same. */
+export function putIn(flow: Flow, id: number, to: number, input: number): Flow {
+  const node = byId(flow).get(id), from = byId(flow).get(to)?.inputs[input];
+  if (!node || !from || id === to || from.node === id) return flow;
+  const outputs = kindOf(node).outputs.map((_, output) => output);
+  for (const [i] of kindOf(node).inputs.entries()) {
+    if (node.inputs[i]) continue;
+    const first = connect(flow, from, id, i);
+    if (first === flow) continue;
+    for (const output of outputs) {
+      const both = connect(first, { node: id, output }, to, input);
+      if (both !== first) return both;
+    }
+  }
+  return flow;
+}
+
 /** Copies nodes, with the wires between them. Wires from other nodes stay if `keepsOutside`. */
 export function paste(flow: Flow, nodes: FlowNode[], dx: number, dy: number, within: number | undefined, keepsOutside: boolean): [Flow, Set<number>] {
   let next = nextId(flow);

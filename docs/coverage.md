@@ -7,12 +7,12 @@ This says what a node is for, not that every option is there. Nobody has compare
 |---|---|---|---|---|
 | Images (TOPs) | 38 | 25 | 85 | 148 |
 | Signals (CHOPs) | 45 | 21 | 105 | 171 |
-| Meshes (SOPs) | 20 | 9 | 84 | 113 |
-| Points (POPs) | 19 | 9 | 78 | 106 |
+| Meshes (SOPs) | 21 | 9 | 83 | 113 |
+| Points (POPs) | 20 | 8 | 78 | 106 |
 | Tables and text (DATs) | 9 | 12 | 53 | 74 |
 | Components (COMPs) | 13 | 6 | 24 | 43 |
 | Materials (MATs) | 3 | 3 | 7 | 13 |
-| All | 147 | 85 | 436 | 668 |
+| All | 149 | 84 | 435 | 668 |
 
 ## Images (TOPs)
 
@@ -170,13 +170,13 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Force | Push | Partly |
 | Grid | Shapes | Sheet, or the Grid node for points |
 | In | In the editor |  |
-| Material | Render | Partly. One look for both meshes |
+| Material | Wrap | Partly. An image, and one shine for all |
 | Merge | Join meshes |  |
 | Noise | Deform |  |
 | Null | In the editor |  |
 | Object Merge | Render | Partly. Two meshes |
 | Out | In the editor |  |
-| Particle | Push | Partly. A fixed number of points, which don’t die |
+| Particle | Emit |  |
 | Rectangle | Shapes | Sheet |
 | Select | In the editor |  |
 | Sphere | Shapes |  |
@@ -184,6 +184,7 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Subdivide | Shapes | Partly. Detail |
 | Sweep | Tube | Partly. A round tube along points |
 | Switch | Switch | Up to 4 |
+| Texture | Wrap | Partly. With the shape’s own way of laying it on |
 | Torus | Shapes | Ring |
 | Trail | Trails | For points, with Tube for a mesh |
 | Transform | Move mesh |  |
@@ -191,7 +192,7 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Twist | Deform |  |
 | Wireframe | Wireframe |  |
 
-Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bone Group, Boolean, Bridge, CPlusPlus, Cache, Cap, Capture, Capture Region, Carve, Clay, Clip, Convert, Creep, Curveclay, Curvesect, Deform, Delete, Divide, Extrude, Face Track, Facet, Fillet, Fit, Font, Fractal, Group, Hole, Import Select, Inverse Curve, Iso Surface, Join, Joint, Kinect, LOD, LSystem, Lattice, Limit, Line, Line Thick, Magnet, Metaball, Model, Oculus Rift, OpenVR, POP to, Point, Polyloft, Polypatch, Polyreduce, Polyspline, Polystitch, Primitive, Profile, Project, Rails, Raster, Ray, Refine, Resample, Revolve, Script, Sequence Blend, Skin, Sort, Spring, Sprite, Stitch, Superquad, Surfsect, Text, Texture, Trace, Trim, Tristrip, Vertex, ZED.
+Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bone Group, Boolean, Bridge, CPlusPlus, Cache, Cap, Capture, Capture Region, Carve, Clay, Clip, Convert, Creep, Curveclay, Curvesect, Deform, Delete, Divide, Extrude, Face Track, Facet, Fillet, Fit, Font, Fractal, Group, Hole, Import Select, Inverse Curve, Iso Surface, Join, Joint, Kinect, LOD, LSystem, Lattice, Limit, Line, Line Thick, Magnet, Metaball, Model, Oculus Rift, OpenVR, POP to, Point, Polyloft, Polypatch, Polyreduce, Polyspline, Polystitch, Primitive, Profile, Project, Rails, Raster, Ray, Refine, Resample, Revolve, Script, Sequence Blend, Skin, Sort, Spring, Sprite, Stitch, Superquad, Surfsect, Text, Trace, Trim, Tristrip, Vertex, ZED.
 
 ## Points (POPs)
 
@@ -211,7 +212,7 @@ Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bo
 | Noise | Push | Partly. Wander |
 | Null | In the editor |  |
 | Out | In the editor |  |
-| Particle | Push | Partly. A fixed number of points, which don’t die |
+| Particle | Emit |  |
 | Pattern | Grid | Partly |
 | Plane | Grid |  |
 | Point File In | Points from table | Partly. From a CSV |
@@ -288,7 +289,7 @@ Missing: Actor, Blend, Bone, Bullet Solver, Camera Blend, Constraint, Engine, En
 |---|---|---|
 | Constant | Render | Partly. Light in shadows at 1 |
 | GLSL | Shader | Partly. On the image, not on a mesh |
-| PBR | Render | Partly. Shine only |
+| PBR | Wrap | Partly. An image and shine |
 | Phong | Render |  |
 | Point Sprite | Render | Points |
 | Wireframe | Wireframe | As a mesh |

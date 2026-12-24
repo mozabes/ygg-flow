@@ -1,5 +1,5 @@
 import {
-  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, FileButton, Heading, Menu, MenuDivider, MenuItem, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
+  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, FileButton, Grid, Heading, MediaTile, Menu, MenuDivider, MenuItem, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
   Progress, RedoIcon, Splitter, Stack, Text, ThemeToggle, Tooltip, UndoIcon, useHotkeys, useToast, type Command,
 } from '@mozabes/ygg-ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import * as edits from '../flow/edits.ts';
 import { useStore } from '../flow/store.ts';
 import { GROUP, canConnect, emptyFlow, nameOf, newNode, readFlow, type Flow, type FlowNode, type From } from '../flow/types.ts';
 import * as files from './files.ts';
-import { Graph, NodeMenu, type GraphActions } from './Graph.tsx';
+import { Graph, NodeMenu, wireAt, type GraphActions } from './Graph.tsx';
 import { Inspector, drivable } from './Inspector.tsx';
 import { Library, Swatch, colorOf } from './Library.tsx';
 import { Output } from './Output.tsx';
@@ -44,6 +44,7 @@ export function App({ examples }: { examples: files.Example[] }) {
   const [saved, setSaved] = useState<files.Saved[]>([]);
   const [recording, setRecording] = useState<{ share: number; stop: AbortController } | null>(null);
   const [isHelp, setIsHelp] = useState(false);
+  const [isChoosing, setIsChoosing] = useState(false);
   const [panels, toggle] = usePanels();
   const picker = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), graph = useRef<HTMLDivElement>(null);
   const actions = useMemo<GraphActions>(() => ({
@@ -99,10 +100,11 @@ export function App({ examples }: { examples: files.Example[] }) {
     try { if (await files.save(store, isNew)) toast({ title: 'Saved', variant: 'success' }); } catch (error) { complain('It couldn’t be saved', error); }
   };
 
-  const addAt = (kind: string, [x, y]: [number, number], from?: From) => {
+  const addAt = (kind: string, [x, y]: [number, number], from?: From, into?: [number, number] | null) => {
     store.edit((flow) => {
       const [next, id] = edits.add(flow, kind, Math.round(x), Math.round(y), store.within);
       queueMicrotask(() => store.select([id]));
+      if (into) return edits.putIn(next, id, ...into);
       if (!from) return next;
       const input = CATALOG.find((it) => it.kind === kind)!.inputs.findIndex((_, i) => canConnect(edits.byId(next), from, id, i));
       return input < 0 ? next : edits.connect(next, from, id, input);
@@ -236,7 +238,10 @@ export function App({ examples }: { examples: files.Example[] }) {
     e.preventDefault();
     const place = actions.place!(e.clientX, e.clientY);
     const kind = e.dataTransfer.getData('text/x-flow-node'), own = saved.find((it) => it.name === e.dataTransfer.getData('text/x-flow-saved'));
-    if (kind) return addAt(kind, [place[0] - 60, place[1] - 18]);
+    if (kind) {
+      const into = wireAt(e.clientX, e.clientY);
+      return addAt(kind, [place[0] - 60, place[1] - 18], undefined, into);
+    }
     if (own) return addSaved(own, place);
     const list = [...e.dataTransfer.files], project = list.find((it) => it.name.endsWith('.yggf'));
     if (project) return leave(() => void openFile(project));
@@ -285,9 +290,7 @@ export function App({ examples }: { examples: files.Example[] }) {
             <MenuItem shortcut="P" onSelect={() => void savePicture()}>Save a picture</MenuItem>
           </Menu>
         </Dropdown>
-        <Dropdown trigger={<Button size="small" variant="text" caret>Examples</Button>}>
-          <Menu>{examples.map((it) => <MenuItem key={it.file} onSelect={() => leave(() => void files.openExample(it.file).then(open, (e) => complain('The example couldn’t be opened', e)))}><Stack gap="none"><span>{it.name}</span><Text size="xSmall" tone="muted">{it.about}</Text></Stack></MenuItem>)}</Menu>
-        </Dropdown>
+        <Button size="small" variant="text" onClick={() => setIsChoosing(true)}>Examples</Button>
         <div className={styles.projectName}>
           <Heading level={1} size="small"><EditableText label="Project name" value={name} required onChange={(to) => store.edit((it) => ({ ...it, name: to }))} /></Heading>
           {!isSaved && <Text as="span" size="xSmall" tone="muted">Not saved to a file</Text>}
@@ -350,6 +353,16 @@ export function App({ examples }: { examples: files.Example[] }) {
       />
       <Dialog open={!!recording} label="Recording" onClose={() => recording?.stop.abort()} closeOnBackdrop={false} footer={<Button onClick={() => recording?.stop.abort()}>Stop</Button>}>
         <Stack gap="large"><Progress label="Recorded" value={(recording?.share ?? 0) * 100} /><Text tone="muted" size="small">Every frame is drawn in turn, so nothing is skipped. Keep this tab open.</Text></Stack>
+      </Dialog>
+      <Dialog open={isChoosing} onClose={() => setIsChoosing(false)} label="Examples" size="large">
+        <Grid minColumnWidth="13rem" gap="xLarge">
+          {examples.map((it) => (
+            <MediaTile key={it.file} ratio={16 / 9} src={it.picture && `./examples/${it.picture}`} title={it.name} subtitle={it.about} onClick={() => {
+              setIsChoosing(false);
+              leave(() => void files.openExample(it.file).then(open, (e) => complain('The example couldn’t be opened', e)));
+            }} />
+          ))}
+        </Grid>
       </Dialog>
       <Dialog open={isHelp} onClose={() => setIsHelp(false)} label="Keys">
         <DescriptionList items={KEYS.map(([term, description]) => ({ term, description }))} />
