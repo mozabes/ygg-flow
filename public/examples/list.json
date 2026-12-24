@@ -107,6 +107,16 @@
   "picture": "paper-flower.webp"
  },
  {
+  "file": "hands.yggf",
+  "name": "Ink on your hands",
+  "about": "Ink that comes from your hands. It asks for your camera."
+ },
+ {
+  "file": "echoes.yggf",
+  "name": "Echoes of you",
+  "about": "You, cut out, with your last second in colors behind you. It asks for your camera."
+ },
+ {
   "file": "set-list.yggf",
   "name": "Set list",
   "about": "Four looks and one song. Every 8th beat goes to the next, and so do the keys 1 to 4.",
@@ -147,5 +157,11 @@
   "name": "Veil",
   "about": "Thin sheets of light that fold in the dark. Draw your mouse through them.",
   "picture": "veil.webp"
+ },
+ {
+  "file": "tremor.yggf",
+  "name": "Tremor",
+  "about": "Dark sand on a pale plate that the music shakes. Your mouse is a finger that holds it still.",
+  "picture": "tremor.webp"
  }
 ]

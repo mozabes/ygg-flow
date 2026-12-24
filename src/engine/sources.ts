@@ -1,3 +1,5 @@
+import { Looker } from './looker.ts';
+import type { LookKind } from './looker.worker.ts';
 import { decode, createPlayerFromAnimation, type YggPlayer } from 'ygg-animation-rattle';
 import type { Asset, Flow, FlowNode } from '../flow/types.ts';
 import { createTextureChart, type TextureChart } from '@mozabes/ygg-charts';
@@ -17,11 +19,14 @@ interface Kept {
   isLoading?: boolean;
   image?: ImageBitmap;
   video?: HTMLVideoElement;
+  /** The video's last picture in its own size, and if there is a newer one. */
+  raw?: { texture: number; width: number; height: number; isOld: boolean };
   stream?: MediaStream;
   sound?: AudioBuffer;
   ear?: Ear;
   chart?: TextureChart;
   font?: Font;
+  looker?: Looker;
   player?: YggPlayer;
   box?: HTMLElement;
   drawn?: string;
@@ -141,6 +146,7 @@ export class Sources {
     it.stream?.getTracks().forEach((track) => track.stop());
     it.video?.pause();
     it.image?.close();
+    it.looker?.destroy();
     it.player?.destroy();
     it.chart?.destroy();
     it.box?.remove();
@@ -148,6 +154,7 @@ export class Sources {
     clearInterval(it.timer);
     it.isGone = true;
     it.socket?.close();
+    if (it.raw) this.gpu.drop(it.raw.texture);
     if (it.texture) this.gpu.drop(it.texture);
     this.kept.delete(id);
   }
@@ -241,6 +248,7 @@ export class Sources {
       case 'video': return this.video(node, numbers, time);
       case 'window': return this.window(node, numbers);
       case 'camera': return this.camera(node, numbers);
+      case 'hands': case 'body': case 'people': return this.look(node, node.kind, numbers, picture);
       case 'animation': return this.animation(node, numbers, time, picture);
       default: return 0;
     }
@@ -258,11 +266,10 @@ export class Sources {
     this.gpu.upload(source, it.texture);
     return it.texture;
   }
-  private fit(it: Kept, source: CanvasImageSource, width: number, height: number, how: number, isMirrored = false) {
+  private fit(it: Kept, source: CanvasImageSource, width: number, height: number, how: number) {
     const context = this.canvas(it), { width: w, height: h } = this.flow;
     const scale = how === 0 ? Math.min(w / width, h / height) : Math.max(w / width, h / height);
     const [dw, dh] = how === 2 ? [w, h] : [width * scale, height * scale];
-    if (isMirrored) context.setTransform(-1, 0, 0, 1, w, 0);
     context.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
   }
 
@@ -332,6 +339,28 @@ export class Sources {
   }
 
   /** Where a file with this length is, at a time. */
+  /** A picture of a video goes straight to the graphics card, and only when there is a new one. */
+  private film(it: Kept, video: HTMLVideoElement, how: number, isMirrored = false) {
+    const { videoWidth: width, videoHeight: height } = video, { width: w, height: h } = this.flow;
+    if (video.readyState < 2 || !width || !height) return it.texture;
+    if (it.raw && (it.raw.width !== width || it.raw.height !== height)) {
+      this.gpu.drop(it.raw.texture);
+      it.raw = undefined;
+    }
+    if (!it.raw) {
+      const raw = (it.raw = { texture: this.gpu.makeTexture(width, height, 'rgba8unorm'), width, height, isOld: true });
+      const wait = () => video.requestVideoFrameCallback(() => { raw.isOld = true; if (it.raw === raw) wait(); });
+      wait();
+    }
+    if (it.raw.isOld || this.isRecording) this.gpu.upload(video, it.raw.texture);
+    it.raw.isOld = false;
+    it.texture ||= this.gpu.makeTexture(w, h);
+    const scale = how === 0 ? Math.min(w / width, h / height) : Math.max(w / width, h / height);
+    const [across, up] = how === 2 ? [1, 1] : [(width * scale) / w, (height * scale) / h];
+    this.gpu.fit(it.raw.texture, it.texture, isMirrored ? -across : across, up);
+    return it.texture;
+  }
+
   private place(time: number, speed: number, length: number, loops: boolean) {
     const at = time * speed;
     const whole = Math.max(length, 0.001);
@@ -360,11 +389,7 @@ export class Sources {
       if (speed > 0.06) video.playbackRate = Math.min(16, speed);
       if (Math.abs(video.currentTime - wanted) > (isMoving ? 0.25 : 0.02) && !video.seeking) video.currentTime = wanted;
     }
-    if (video.readyState >= 2) {
-      this.fit(it, video, video.videoWidth, video.videoHeight, fit);
-      this.send(it);
-    }
-    return it.texture;
+    return this.film(it, video, fit);
   }
   isPlaying = true;
 
@@ -376,19 +401,27 @@ export class Sources {
       await video.play();
       it.video = video;
     });
-    if (!it.video || it.video.readyState < 2) return it.texture;
-    this.fit(it, it.video, it.video.videoWidth, it.video.videoHeight, fit, mirror > 0.5);
-    return this.send(it);
+    return it.video ? this.film(it, it.video, fit, mirror > 0.5) : it.texture;
+  }
+
+  /** Has someone look for hands, a body or people in a picture. Gives the last mask, if that is what it makes. */
+  private look(node: FlowNode, kind: LookKind, numbers: Float32Array, picture: number): number {
+    const count = kind === 'hands' ? numbers[0] + 1 : 1, it = this.of(node, String(count));
+    if (!it.looker) {
+      it.looker = new Looker(this.gpu, kind, count, this.flow.width, this.flow.height, (text) => this.onProblem(node.id, text));
+      this.start(node.id, it, () => it.looker!.ready);
+    }
+    const job = picture && it.looker.look(picture, this.isRecording);
+    if (job) {
+      this.loads.add(job);
+      void job.then(() => this.loads.delete(job));
+    }
+    return it.looker.mask;
   }
 
   private window(node: FlowNode, [fit]: Float32Array): number {
     const it = this.kept.get(node.id);
-    if (!it?.video) return 0;
-    if (it.video.readyState >= 2) {
-      this.fit(it, it.video, it.video.videoWidth, it.video.videoHeight, fit);
-      this.send(it);
-    }
-    return it.texture;
+    return it?.video ? this.film(it, it.video, fit) : 0;
   }
   /** Asks which window to show. The browser only lets a click do that. */
   async chooseWindow(id: number) {
@@ -520,6 +553,14 @@ export class Sources {
         const value = channel ? knobs.get(`${channel} ${knob}`) : knobs.get(`0 ${knob}`);
         return write(0, [[note], [strength], [held.size ? 1 : 0], [value ?? 0]], presses.filter((it) => !channel || it.channel === channel).map((it) => it.strength));
       }
+      case 'hands': case 'body': {
+        const { channels, places } = this.kept.get(id)?.looker?.signal(dt, numbers[node.kind === 'hands' ? 1 : 0], node.kind === 'body' && numbers[1] > 0.5) ?? { channels: [], places: [] };
+        return write(0, channels.map((it) => [it]), places);
+      }
+      case 'people': {
+        const looker = this.kept.get(id)?.looker;
+        return looker ? write(0, [[looker.sent], [looker.done]]) : 0;
+      }
       case 'scenes': {
         const [, , , , , takesKeys, first] = numbers;
         if (first > 0) this.openMidi(id);
@@ -630,6 +671,8 @@ export class Sources {
   }
   /** Takes each video to where it has to be for a frame. */
   async prepare(time: number) {
+    // What Hands, Body and Cut out people saw in the frame before.
+    await this.loaded();
     await Promise.all(this.flow.nodes.filter((it) => it.kind === 'video').map(async (node) => {
       const video = this.kept.get(node.id)?.video;
       if (!video) return;

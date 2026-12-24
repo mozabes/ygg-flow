@@ -477,6 +477,29 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
+    kind: 'movement', label: 'Movement', group: 'Images', about: 'Finds what moves in an image, how much, and where.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }, { name: 'Signal', type: 'signal' }],
+    settings: [
+      num('least', 'Smallest change', 0.08, 0, 1), num('seconds', 'Compares with the last seconds', 0.15, 0.02, 10, 0.01, 'With more seconds, it finds what wasn’t there before.'),
+      num('smooth', 'Smooth, in seconds', 0.1, 0, 2), choice('show', 'The image shows', ['What moves', 'White where it moves']),
+    ],
+  },
+  {
+    kind: 'hands', label: 'Hands', group: 'Images', about: 'Finds hands in an image: where they are, how open, and if they pinch. It stays on your computer.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Signal', type: 'signal' }, { name: 'Joints', type: 'points' }],
+    settings: [choice('count', 'Hands', ['1', '2'], 1), num('smooth', 'Smooth, in seconds', 0.04, 0, 1), num('width', 'Width', 3, 0, 20, 0.01, 'How wide the whole image is, for the joints.'), num('size', 'Point size', 3, 0, 20)],
+  },
+  {
+    kind: 'body', label: 'Body', group: 'Images', about: 'Finds a person in an image, with all joints. It stays on your computer.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Signal', type: 'signal' }, { name: 'Joints', type: 'points' }],
+    settings: [num('smooth', 'Smooth, in seconds', 0.04, 0, 1), toggle('mirror', 'It is a mirror', true, 'Off for a video that shows people as others see them. It says which hand is the left one.'), num('width', 'Width', 3, 0, 20, 0.01, 'How wide the whole image is, for the joints.'), num('size', 'Point size', 3, 0, 20)],
+  },
+  {
+    kind: 'people', label: 'Cut out people', group: 'Images', about: 'Keeps the people in an image, or what is behind them. It stays on your computer.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [choice('keep', 'Keep', ['The people', 'What is behind them', 'White where they are']), num('soft', 'Soft edge', 0.15, 0, 0.5)],
+  },
+  {
     kind: 'rays', label: 'Rays', group: 'Images', about: 'Light that streams out of the bright parts.',
     inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
     settings: [num('length', 'Length', 0.6, 0, 1), num('strength', 'Strength', 0.8, 0, 5), num('cut', 'Only brighter than', 0.3, 0, 1), num('x', 'Across', 0, -2, 2), num('y', 'Up', 0, -2, 2), toggle('keep', 'Keep the image', true)],

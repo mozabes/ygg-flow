@@ -157,6 +157,23 @@ fn color(uv: vec2f) -> vec4f {
     default: { if n(27) <= 0.0 { return a(uv); } return frame(uv, round(n(27) * n(26))); }
   }
 }",
+        // b is the image as it was on average.
+        MOVEMENT => "
+fn far(uv: vec2f) -> f32 { let d = abs(a(uv).rgb - b(uv).rgb); return max(d.r, max(d.g, d.b)); }
+fn color(uv: vec2f) -> vec4f {
+  let s = 3.0 / size;
+  let d = (far(uv) * 2.0 + far(uv + s) + far(uv - s) + far(uv + vec2f(s.x, -s.y)) + far(uv + vec2f(-s.x, s.y))) / 6.0;
+  let m = smoothstep(n(0), n(0) * 2.0 + 0.02, d);
+  if n(3) > 0.5 { return vec4f(m); }
+  return vec4f(a(uv).rgb * m, m);
+}",
+        // b is white where people are.
+        PEOPLE => "
+fn color(uv: vec2f) -> vec4f {
+  let s = 0.002; let m = (b(uv).r * 2.0 + b(uv + s).r + b(uv - s).r + b(uv + vec2f(s, -s)).r + b(uv + vec2f(-s, s)).r) / 6.0;
+  let k = smoothstep(0.5 - n(1) - 0.01, 0.5 + n(1) + 0.01, m);
+  switch i32(n(0)) { case 1: { return a(uv) * (1.0 - k); } case 2: { return vec4f(k); } default: { return a(uv) * k; } }
+}",
         GRADIENT => "
 fn color(uv: vec2f) -> vec4f {
   let p = (uv - 0.5) * vec2f(aspect, 1.0); let angle = radians(n(10));

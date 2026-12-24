@@ -27,7 +27,7 @@ test('every kind of node runs, with and without its inputs, and frees what it ma
       it.names(id);
       it.program.restart(it.app);
       it.run([id], 0);
-      if (isWired && kind.outputs.length && !['camera', 'window', 'picture', 'video', 'animation', 'text', 'model', 'chart', 'words', 'svg'].includes(kind.kind)) assert.notEqual(it.list(id)[0], 0, `${kind.kind} has nothing`);
+      if (isWired && kind.outputs.length && !['camera', 'window', 'picture', 'video', 'animation', 'text', 'model', 'chart', 'words', 'svg', 'people'].includes(kind.kind)) assert.notEqual(it.list(id)[0], 0, `${kind.kind} has nothing`);
     }
   }
   it.setFlow(flowOf());

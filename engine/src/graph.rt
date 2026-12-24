@@ -949,6 +949,9 @@ impl<'a> Work<'a> {
             LAYERS => self.layers(),
             GROW => self.grow(),
             SCENES => self.scenes(),
+            MOVEMENT => self.movement(),
+            HANDS | BODY => self.joints(),
+            PEOPLE => self.people(),
             FRAMES => self.frames(),
             SCAN => self.scan(),
             FLUID => self.fluid(),
@@ -1270,6 +1273,110 @@ impl<'a> Work<'a> {
         }
         self.image(inks[0])
     }
+    /// Its memory: which texture has the average, how much moves, where across and up, and if it ran before.
+    fn movement(&mut self) -> Two {
+        use movement::*;
+        let (now, picture) = (self.now, self.picture(0));
+        if picture == 0 {
+            return one(Value::Nothing);
+        }
+        let mut m = std::mem::take(&mut self.kept.memory.numbers);
+        let is_new = m.len() != 5;
+        if is_new {
+            m = vec![0.0; 5];
+            self.kept.pixels.clear();
+        }
+        let share = |seconds: f32, dt: f32| if seconds <= 0.0 { 1.0 } else { 1.0 - 0.37f32.powf(dt / seconds) };
+        let averages = [self.texture(1), self.texture(2)];
+        let (before, after) = (averages[m[0] as usize], averages[1 - m[0] as usize]);
+        let (target, mix) = (self.texture(0), self.pipeline(0, "fn color(uv: vec2f) -> vec4f { return mix(b(uv), a(uv), n(0)); }"));
+        gpu::filter(after, mix, picture, before, &[if is_new { 1.0 } else { share(now[SECONDS], self.dt) }]);
+        let moved = self.pipeline(1, images::code(MOVEMENT));
+        gpu::filter(target, moved, picture, if is_new { after } else { before }, now);
+        gpu::read(target, self.id, 64, 36, 0.0, 0.0);
+        let (columns, rows) = self.kept.places;
+        let (mut sum, mut x, mut y) = (0.0, 0.0, 0.0);
+        for (i, it) in self.kept.pixels.chunks(4).take(columns * rows).enumerate() {
+            let part = it[3] as f32 / 255.0;
+            sum += part;
+            x += part * ((i % columns) as f32 + 0.5);
+            y += part * ((i / columns) as f32 + 0.5);
+        }
+        let k = share(now[SMOOTH], self.dt);
+        let amount = sum / (columns * rows).max(1) as f32;
+        // With nothing that moves, it stays where it was.
+        if amount > 0.0005 {
+            let at = [x / sum / columns as f32 * 2.0 - 1.0, 1.0 - y / sum / rows as f32 * 2.0];
+            for c in 0..2 {
+                m[2 + c] = if m[4] == 0.0 { at[c] } else { m[2 + c] + (at[c] - m[2 + c]) * k };
+            }
+            m[4] = 1.0;
+        }
+        m[1] += (amount - m[1]) * k;
+        m[0] = 1.0 - m[0];
+        let signal = Signal::named(&["amount", "across", "up"], &m[1..4]);
+        self.kept.memory.numbers = m;
+        let [image, _] = self.image(target);
+        [image, Value::signal(signal)]
+    }
+
+    /// Hands and Body: the page looks at the picture, and knows a few frames later.
+    fn joints(&mut self) -> Two {
+        let now = self.now;
+        gpu::host_texture(self.id, now, self.time, self.picture(0));
+        let (mut it, places) = self.heard();
+        if it.channels.is_empty() {
+            return [Value::Nothing, Value::Nothing];
+        }
+        let (names, width, size): (&[&str], f32, f32) = if self.kind == HANDS {
+            (&["across", "up", "open", "pinch", "seen", "across 2", "up 2", "open 2", "pinch 2", "seen 2"], now[hands::WIDTH], now[hands::SIZE])
+        } else {
+            (&["head across", "head up", "left hand across", "left hand up", "right hand across", "right hand up", "left foot across", "left foot up", "right foot across", "right foot up", "seen"], now[body::WIDTH], now[body::SIZE])
+        };
+        it.names = names.iter().take(it.channels.len()).map(|it| it.to_string()).collect();
+        let height = width * self.size.1 as f32 / self.size.0 as f32;
+        let count = places.len() / 3;
+        let points: Vec<Point> = places.chunks(3).enumerate().map(|(i, at)| Point {
+            at: [(at[0] - 0.5) * width, (0.5 - at[1]) * height, -at[2] * width],
+            size,
+            color: [1.0; 4],
+            speed: [0.0; 3],
+            random: i as f32 / count as f32,
+        }).collect();
+        [Value::signal(it), Value::Points(Rc::new(points))]
+    }
+
+    /// The mask comes a few frames after its picture, so that is kept until then. Its memory: how many pictures were
+    /// looked at, and how many are done.
+    fn people(&mut self) -> Two {
+        let picture = self.picture(0);
+        if picture == 0 {
+            return one(Value::Nothing);
+        }
+        let mask = gpu::host_texture(self.id, self.now, self.time, picture);
+        let (counts, _) = self.heard();
+        if counts.channels.len() < 2 {
+            return one(Value::Nothing);
+        }
+        let (sent, done) = (counts.last(0), counts.last(1));
+        let (target, next, seen) = (self.texture(0), self.texture(1), self.texture(2));
+        let mut m = std::mem::take(&mut self.kept.memory.numbers);
+        m.resize(2, 0.0);
+        if done != m[1] {
+            gpu::copy(next, seen);
+        }
+        if sent != m[0] {
+            gpu::copy(picture, next);
+        }
+        self.kept.memory.numbers = vec![sent, done];
+        if mask == 0 || done == 0.0 {
+            return one(Value::Nothing);
+        }
+        let pipeline = self.pipeline(0, images::code(PEOPLE));
+        gpu::filter(target, pipeline, seen, mask, self.now);
+        self.image(target)
+    }
+
     /// Its memory: the scene that goes (or -1 for a picture of a change that was cut short) and the one that comes,
     /// how far it is, the setting and the input before, for how many frames it has run, and how often it changed.
     fn scenes(&mut self) -> Two {

@@ -1,0 +1,320 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Ink on your hands",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "note",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "text": "It asks for your camera. Nothing leaves this computer. Hold up one or two hands: open them for more ink, and move them to stir it."
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "camera",
+   "x": 0,
+   "y": 280,
+   "settings": {
+    "fit": 1,
+    "mirror": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "hands",
+   "x": 280,
+   "y": 280,
+   "settings": {
+    "count": 1,
+    "smooth": 0.04,
+    "width": 3,
+    "size": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "flat",
+   "x": 840,
+   "y": 413,
+   "settings": {
+    "shape": 0,
+    "size": 0,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0.5,
+    "x": 0,
+    "y": 0,
+    "color": [
+     1,
+     0.30196078431372547,
+     0.42745098039215684
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "size",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "First hand"
+  },
+  {
+   "id": 5,
+   "kind": "formula",
+   "x": 560,
+   "y": 413,
+   "settings": {
+    "code": "x = a1 * 1.78\ny = a2\nsize = a5 * (0.03 + a3 * 0.22)"
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "First hand’s place"
+  },
+  {
+   "id": 6,
+   "kind": "flat",
+   "x": 840,
+   "y": 147,
+   "settings": {
+    "shape": 0,
+    "size": 0,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0.5,
+    "x": 0,
+    "y": 0,
+    "color": [
+     0.1843137254901961,
+     0.7215686274509804,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "size",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Second hand"
+  },
+  {
+   "id": 7,
+   "kind": "formula",
+   "x": 560,
+   "y": 147,
+   "settings": {
+    "code": "x = a6 * 1.78\ny = a7\nsize = a10 * (0.03 + a8 * 0.22)"
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Second hand’s place"
+  },
+  {
+   "id": 8,
+   "kind": "blend",
+   "x": 1120,
+   "y": 280,
+   "settings": {
+    "mode": 2,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    },
+    "1": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "fluid",
+   "x": 1400,
+   "y": 399,
+   "settings": {
+    "ink": 0.5,
+    "stays": 0.993,
+    "rise": 0.4,
+    "swirl": 0.5,
+    "calm": 0.3,
+    "stir": 1.6,
+    "reach": 0.12
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    },
+    "1": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 10,
+   "kind": "color",
+   "x": 1400,
+   "y": 161,
+   "settings": {
+    "brightness": 0.35,
+    "contrast": 1,
+    "saturation": 0.3,
+    "hue": 0,
+    "gamma": 1,
+    "tint": [
+     1,
+     1,
+     1
+    ],
+    "invert": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "You, darker"
+  },
+  {
+   "id": 11,
+   "kind": "blend",
+   "x": 1680,
+   "y": 280,
+   "settings": {
+    "mode": 2,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    },
+    "1": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 12,
+   "kind": "screen",
+   "x": 1960,
+   "y": 280,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

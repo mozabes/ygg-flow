@@ -560,6 +560,25 @@ steps.push(['Scenes are chosen on the panel and with number keys, without a chan
   assert.equal(await now(), 0);
   assert.equal(await page.evaluate(() => (window as any).flow.store.isSaved), true);
 }]);
+steps.push(['people are looked for on this computer, and nothing gets out', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let flow = emptyFlow('Look');
+    for (const kind of ['noise', 'people', 'hands', 'screen']) [flow] = edits.add(flow, kind, 0, 0);
+    flow = edits.connect(edits.connect(edits.connect(flow, { node: 1, output: 0 }, 2, 0), { node: 1, output: 0 }, 3, 0), { node: 2, output: 0 }, 4, 0);
+    store.open(flow);
+  });
+  await page.waitForFunction(() => [2, 3].every((id) => (window as any).flow.engine.sources.kept.get(id)?.looker?.done > 2), { timeout: 20_000 });
+  assert.equal(await page.evaluate(() => [2, 3].map((id) => (window as any).flow.engine.problemOf(id) || '').join('')), '');
+  assert.equal(page.workers().length, 2);
+  for (const worker of page.workers()) {
+    const answer = await worker.evaluate(() => fetch('https://odml.pa.googleapis.com/v1/log', { method: 'POST' }).then(() => 'It got out.', (error) => error.message));
+    assert.equal(answer, 'Nothing leaves this computer.');
+  }
+  await page.evaluate(async () => { const { emptyFlow } = await import('/src/flow/types.ts' as string); (window as any).flow.store.open(emptyFlow('Empty')); });
+  await wait(300);
+  assert.equal(page.workers().length, 0);
+}]);
 steps.push(['a project gets its own size', async () => {
   await page.evaluate(() => (window as any).flow.store.select([]));
   await wait(200);

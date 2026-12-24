@@ -24,6 +24,8 @@ struct Corner { @builtin(position) at: vec4f, @location(0) uv: vec2f }
 }
 `;
 const PRELUDE_LINES = PRELUDE.split('\n').length - 1;
+/** A picture that is this many times as large as what it goes into, across and up. Less than 0 mirrors it. */
+const FIT = 'fn color(uv: vec2f) -> vec4f { let p = (uv - 0.5) * vec2f(n(0), n(1)) + 0.5; if any(p < vec2f(0.0)) || any(p > vec2f(1.0)) { return vec4f(0.0); } return a(p); }';
 const COPY = 'fn color(uv: vec2f) -> vec4f { return a(uv); }';
 
 const SCENE = `struct View { matrix: mat4x4f, eye: vec4f, light: vec4f, color: vec4f, across: vec4f, up: vec4f, back: vec4f }
@@ -113,6 +115,7 @@ export class Gpu {
   private working = new Map<number, GPURenderPipeline>();
   private copyPipeline: GPURenderPipeline;
   private readPipeline: GPURenderPipeline;
+  private fitPipeline: GPURenderPipeline;
   private showPipeline: GPURenderPipeline;
   private viewLayout: GPUBindGroupLayout;
   private imageLayout: GPUBindGroupLayout;
@@ -136,6 +139,7 @@ export class Gpu {
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.blank = device.createTexture({ size: [1, 1], format: FORMAT, usage: GPUTextureUsage.TEXTURE_BINDING }).createView();
     this.copyPipeline = this.filterPipeline(COPY, FORMAT);
+    this.fitPipeline = this.filterPipeline(FIT, FORMAT);
     this.readPipeline = this.filterPipeline(COPY, 'rgba8unorm');
     const show = device.createShaderModule({ code: SHOW });
     this.showPipeline = device.createRenderPipeline({
@@ -300,6 +304,10 @@ export class Gpu {
     this.destroyUnused();
     this.afterSubmit.splice(0).forEach((it) => it());
   }
+  /** Does something once all that is drawn now is on its way. */
+  afterwards(job: () => void) {
+    this.afterSubmit.push(job);
+  }
   /** Resolves once what was asked for with `gpu_read` has come. */
   async settled() {
     await Promise.all(this.reads.values());
@@ -440,6 +448,11 @@ export class Gpu {
   upload(source: GPUCopyExternalImageSource, number: number) {
     const texture = this.kept[number]!.texture!;
     this.device.queue.copyExternalImageToTexture({ source }, { texture, premultipliedAlpha: true }, [texture.width, texture.height]);
+  }
+  /** Puts a texture into another one with this scale, in the middle. */
+  fit(from: number, to: number, across: number, up: number) {
+    const { texture, view } = this.kept[to]!;
+    this.filter(view!, [texture!.width, texture!.height], this.fitPipeline, from, 0, [1 / across, 1 / up]);
   }
   get copy() {
     return this.copyPipeline;

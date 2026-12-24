@@ -6,13 +6,13 @@ This says what a node is for, not that every option is there. Nobody has compare
 | | Yes | Partly | Missing | All |
 |---|---|---|---|---|
 | Images (TOPs) | 42 | 24 | 82 | 148 |
-| Signals (CHOPs) | 45 | 21 | 105 | 171 |
+| Signals (CHOPs) | 45 | 24 | 102 | 171 |
 | Meshes (SOPs) | 21 | 9 | 83 | 113 |
 | Points (POPs) | 20 | 8 | 78 | 106 |
 | Tables and text (DATs) | 9 | 12 | 53 | 74 |
 | Components (COMPs) | 14 | 6 | 23 | 43 |
 | Materials (MATs) | 3 | 3 | 7 | 13 |
-| All | 154 | 83 | 431 | 668 |
+| All | 154 | 86 | 428 | 668 |
 
 ## Images (TOPs)
 
@@ -124,8 +124,11 @@ Missing: Blob Track, CHOP to, CPlusPlus, Convolve, Corner Pin, Cube Map, Depth, 
 | Joystick | Gamepad |  |
 | Keyboard In | Keyboard |  |
 | Keyframe | In the editor | Keys on any number |
+| Kinect | Body | Partly. From any camera, one person |
+| Kinect Azure | Body | Partly. From any camera, one person |
 | LFO | Wave |  |
 | Lag | Smooth |  |
+| Leap Motion | Hands | Partly. From any camera |
 | Limit | Remap | Stay in range |
 | Logic | Logic |  |
 | MIDI In | MIDI | Notes and one knob for each node |
@@ -158,7 +161,7 @@ Missing: Blob Track, CHOP to, CPlusPlus, Convolve, Corner Pin, Cube Map, Depth, 
 | Trigger | Envelope |  |
 | Wave | Wave |  |
 
-Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dynamics, Audio NDI, Audio Para EQ, Audio Render, Audio Stream In, Audio Stream Out, Audio VST, Audio Web Render, BlackTrax, Blob Track, Body Track, Bullet Solver, CPlusPlus, Clip, Clip Blender, Composite, Copy, Cycle, DMX In, DMX Out, EtherDream, Face Track, Feedback, File In, File Out, FreeD In, FreeD Out, Gesture, Handle, Helios DAC, Hog, Hokuyo, Import Select, Info, Interpolate, Inverse Curve, Inverse Kin, Kinect, Kinect Azure, LTC In, LTC Out, Laser, Laser Device, Leap Motion, Leuze ROD4, Lookup, MIDI Out, MoSys, Mouse Out, Ncam, Nuitrack, OAK Device, OAK Select, OSC In, OSC Out, Object, Oculus Audio, Oculus Rift, OpenVR, OptiTrack In, Override, POP to, Pan Tilt, Pangolin, Phaser, Pipe In, Pipe Out, PosiStageNet, RealSense, Rename, Render Pick, RenderStream In, Replace, Resample, ST2110 Device, Scan, Script, Sequencer, Serial, Shared Mem In, Shared Mem Out, Shift, Sort, Splice, Stretch, Stype In, Stype Out, Sync In, Sync Out, Tablet, Time Slice, Timecode, Touch In, Touch Out, Transform, Transform XYZ, Trim, Warp, WrnchAI, ZED.
+Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dynamics, Audio NDI, Audio Para EQ, Audio Render, Audio Stream In, Audio Stream Out, Audio VST, Audio Web Render, BlackTrax, Blob Track, Body Track, Bullet Solver, CPlusPlus, Clip, Clip Blender, Composite, Copy, Cycle, DMX In, DMX Out, EtherDream, Face Track, Feedback, File In, File Out, FreeD In, FreeD Out, Gesture, Handle, Helios DAC, Hog, Hokuyo, Import Select, Info, Interpolate, Inverse Curve, Inverse Kin, LTC In, LTC Out, Laser, Laser Device, Leuze ROD4, Lookup, MIDI Out, MoSys, Mouse Out, Ncam, Nuitrack, OAK Device, OAK Select, OSC In, OSC Out, Object, Oculus Audio, Oculus Rift, OpenVR, OptiTrack In, Override, POP to, Pan Tilt, Pangolin, Phaser, Pipe In, Pipe Out, PosiStageNet, RealSense, Rename, Render Pick, RenderStream In, Replace, Resample, ST2110 Device, Scan, Script, Sequencer, Serial, Shared Mem In, Shared Mem Out, Shift, Sort, Splice, Stretch, Stype In, Stype Out, Sync In, Sync Out, Tablet, Time Slice, Timecode, Touch In, Touch Out, Transform, Transform XYZ, Trim, Warp, WrnchAI, ZED.
 
 ## Meshes (SOPs)
 

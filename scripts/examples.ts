@@ -3,9 +3,10 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { KINDS, rgb } from '../nodes/catalog.ts';
 import * as edits from '../src/flow/edits.ts';
 import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
-// Opal and Veil have scripts of their own, which write their projects when they are imported.
+// Opal, Veil and Tremor have scripts of their own, which write their projects when they are imported.
 import './opal.ts';
 import './veil.ts';
+import './tremor.ts';
 
 type Ref = number | [number, number];
 const from = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
@@ -480,6 +481,37 @@ mkdirSync('public/examples', { recursive: true });
   write('paper-flower', 'One petal, 30 times. A Repeat gives each its own place and color, and starts it a little later.', it);
 }
 {
+  const it = new Build('Ink on your hands', 60);
+  it.add('note', { text: 'It asks for your camera. Nothing leaves this computer. Hold up one or two hands: open them for more ink, and move them to stir it.' });
+  const camera = it.add('camera', { fit: 'Fill' });
+  const hands = it.add('hands', {}, [camera]);
+  const drop = (name: string, color: string, at: number) => {
+    const one = it.add('flat', { size: 0, soft: 0.5, color }, [], name);
+    const place = it.add('formula', { code: `x = a${at + 1} * 1.78\ny = a${at + 2}\nsize = a${at + 5} * (0.03 + a${at + 3} * 0.22)` }, [hands], `${name}’s place`);
+    it.drive(one, 'x', place, 1, 0);
+    it.drive(one, 'y', place, 1, 1);
+    it.drive(one, 'size', place, 1, 2);
+    return one;
+  };
+  const both = it.add('blend', { mode: 'Screen' }, [drop('First hand', '#ff4d6d', 0), drop('Second hand', '#2fb8ff', 5)]);
+  const ink = it.add('fluid', { ink: 0.5, stays: 0.993, rise: 0.4, swirl: 0.5, calm: 0.3, stir: 1.6, reach: 0.12 }, [both, hands]);
+  const dim = it.add('color', { brightness: 0.35, saturation: 0.3 }, [camera], 'You, darker');
+  it.add('screen', {}, [it.add('blend', { mode: 'Screen' }, [dim, ink])]);
+  write('hands', 'Ink that comes from your hands. It asks for your camera.', it);
+}
+{
+  const it = new Build('Echoes of you', 60);
+  it.add('note', { text: 'It asks for your camera. Nothing leaves this computer. Dance, and what you did a moment ago dances behind you.' });
+  const camera = it.add('camera', { fit: 'Fill' });
+  const you = it.add('people', { soft: 0.2 }, [camera], 'You');
+  const moves = it.add('movement', {}, [camera]);
+  const past = it.add('frames', { how: 'Echoes', mix: 'Lightest on top', back: 1.2, echoes: 6, fade: 0.8, seconds: 1.5 }, [you], 'You a moment ago');
+  const painted = it.add('recolor', {}, [past], 'In colors');
+  it.drive(painted, 'offset', moves, 1, 0);
+  it.add('screen', {}, [it.add('blend', {}, [painted, you])]);
+  write('echoes', 'You, cut out, with your last second in colors behind you. It asks for your camera.', it);
+}
+{
   // Four looks for one song, each in a group of its own.
   const it = new Build('Set list', 64);
   const music = it.add('audio', { file: MUSIC }, [], 'Music');
@@ -615,5 +647,6 @@ mkdirSync('public/examples', { recursive: true });
 }
 list.push({ file: 'opal.yggf', name: 'Opal', about: 'Thick paint that folds over itself. Stir it with your mouse.', ...(existsSync('public/examples/opal.webp') && { picture: 'opal.webp' }) });
 list.push({ file: 'veil.yggf', name: 'Veil', about: 'Thin sheets of light that fold in the dark. Draw your mouse through them.', ...(existsSync('public/examples/veil.webp') && { picture: 'veil.webp' }) });
+list.push({ file: 'tremor.yggf', name: 'Tremor', about: 'Dark sand on a pale plate that the music shakes. Your mouse is a finger that holds it still.', ...(existsSync('public/examples/tremor.webp') && { picture: 'tremor.webp' }) });
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);

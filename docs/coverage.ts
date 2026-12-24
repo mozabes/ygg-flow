@@ -28,6 +28,7 @@ const MATCHES: Record<string, Record<string, Match>> = {
     'Time Machine': ['yes', 'frames', 'By an image'], 'Texture 3D': ['partly', 'frames', 'Any moment of the last seconds'], Cache: ['yes', 'frames'], 'Cache Select': ['yes', 'frames', 'One moment'],
   },
   CHOP: {
+    'Leap Motion': ['partly', 'hands', 'From any camera'], Kinect: ['partly', 'body', 'From any camera, one person'], 'Kinect Azure': ['partly', 'body', 'From any camera, one person'],
     Constant: ['yes', 'slider', 'Or a Formula with a line for each channel'], Pattern: ['yes', 'wave', 'Many channels, spread'], LFO: ['yes', 'wave'], Wave: ['yes', 'wave'], Noise: ['yes', 'noise'], Math: ['yes', 'math'], Logic: ['yes', 'logic'], Lag: ['yes', 'smooth'], Filter: ['yes', 'smooth'], Speed: ['yes', 'accumulate'], Count: ['yes', 'count'],
     Limit: ['yes', 'remap', 'Stay in range'], Delay: ['yes', 'delay'], Hold: ['yes', 'hold'], Merge: ['yes', 'mix', 'Side by side'], Join: ['partly', 'mix', 'Side by side, not one after the other'], Blend: ['yes', 'mix'], Cross: ['yes', 'mix'], Switch: ['yes', 'switch', 'Up to 4'], Expression: ['yes', 'formula'], Function: ['yes', 'formula'],
     'Audio Device In': ['yes', 'microphone', 'And Tab sound, for what another tab plays'], 'Audio File In': ['yes', 'audio'], 'Audio Play': ['partly', 'audio', 'In step with the timeline, not from an event'], 'Audio Movie': ['partly', 'audio', 'The video’s file in an Audio file node'], 'Audio Device Out': ['yes', 'speaker'], 'Audio Spectrum': ['yes', 'spectrum'], 'Audio File Out': ['partly', 'record', 'In the MP4'],
