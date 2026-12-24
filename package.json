@@ -11,6 +11,9 @@
     "build": "npm run engine && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "check": "tsc --noEmit && ygg-ui check",
+    "coverage": "node --experimental-strip-types --no-warnings docs/coverage.ts",
+    "examples": "node --experimental-strip-types --no-warnings scripts/examples.ts",
+    "music": "node --experimental-strip-types --no-warnings scripts/music.ts",
     "bench": "node --experimental-strip-types --no-warnings test/bench.ts",
     "check:all": "bash scripts/check.sh",
     "test": "npm run engine && node --experimental-strip-types --no-warnings --test test/*.test.ts"

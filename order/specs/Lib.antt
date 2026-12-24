@@ -1,0 +1,19 @@
+-- What it means that nodes run in the right order.
+from RattleGenerated.Prelude use List, Option, Some, length, ℕ, ◌<◌, ◌≡◌
+from native.List use get_elem?, get_or
+
+-- A node's rank. It is 0 if it has none, or isn't there.
+abbrev pub Rank : List ℕ → ℕ → ℕ
+Rank ranks node = get_or ranks node 0
+
+-- For every wire into a node that has a rank: where it comes from has one too, and a lower one.
+abbrev pub Ordered : List ℕ → List ℕ → List ℕ → Type 0
+Ordered sources goals ranks =
+  (wire source goal : ℕ) → get_elem? sources wire ≡ Some source → get_elem? goals wire ≡ Some goal →
+  0 < Rank ranks goal → (0 < Rank ranks source) × (Rank ranks source < Rank ranks goal)
+
+-- Everything that the first wires bring into a node has a rank.
+abbrev pub Ready : ℕ → List ℕ → List ℕ → List ℕ → ℕ → Type 0
+Ready node sources goals ranks count =
+  (wire source : ℕ) → wire < count → get_elem? sources wire ≡ Some source → get_elem? goals wire ≡ Some node →
+  0 < Rank ranks source

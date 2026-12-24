@@ -1,0 +1,16 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use List, Some, [], ℕ, ◌∷◌, ◌≡◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
+from native.List use elements, get_elem?, get_or, lengths
+
+-- Reading an element in the two ways gives the same.
+pub read : (list : List ℕ) (i : ℕ) {v : ℕ} → get_elem? list i ≡ Some v → get_or list i 0 ≡ v
+read [] _ found = absurd (grind only found)
+read (_ ∷ _) zero found = grind only found
+read (_ ∷ rest) (suc i) found = read rest i found
+
+pub ruleset default_tactic = (auto, elements, lengths, at_bound, read)

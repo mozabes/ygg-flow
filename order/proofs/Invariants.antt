@@ -1,0 +1,27 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.order.crate.given use is_ready-given, rank-given
+from Rattle.order.specs use Ordered, Rank, Ready
+from RattleGenerated.Prelude use List, length, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
+
+abbrev pub is_ready {𝓁} : is_ready-given {𝓁, _}
+is_ready = record {
+  loop-i = λ now. Ready now.node now.sources.now now.goals.now now.ranks.now now.i;
+  loop-i-measure = λ now. length now.sources - now.i;
+}
+
+-- What holds from the first node on: what has a rank is in order, and below the next rank.
+abbrev pub Going : List ℕ → List ℕ → List ℕ → List ℕ → ℕ → Type 0
+Going sources goals first ranks next =
+  (length ranks ≡ length first) × (0 < next) × Ordered sources goals ranks × ((node : ℕ) → Rank ranks node < next)
+
+abbrev pub rank {𝓁} : rank-given {𝓁, _}
+rank = record {
+  loop-n = λ now. (length now.ranks.old ≡ length now.args.ranks.old) × ((node : ℕ) → node < now.n → Rank now.ranks.old node ≡ 0);
+  loop-n-measure = λ now. length now.ranks - now.n;
+  loop-round = λ now. Going now.sources.now now.goals.now now.args.ranks.old now.ranks.old now.next;
+  loop-round-measure = λ now. length now.ranks - now.round;
+  loop-node = λ now. Going now.sources.now now.goals.now now.args.ranks.old now.ranks.old now.next;
+  loop-node-measure = λ now. length now.ranks - now.node;
+}

@@ -111,7 +111,7 @@ function SignalChart({ node, output = 0, label, isLarge }: Props) {
     };
   }, box, [node, output, label, isLarge]);
   return (
-    <div className={styles.signal}>
+    <div className={styles.signal} data-large={isLarge || undefined}>
       <div ref={box} className={styles.chart} />
       {state.isEmpty ? <Empty>Nothing yet</Empty> : <span className={styles.note}>{state.text}</span>}
     </div>

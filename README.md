@@ -1,0 +1,48 @@
+# ygg-flow
+
+A node editor with a timeline, for visuals made from music, data, video and code. Every node shows what it makes. Projects are `.yggf` files.
+
+It is a take on TouchDesigner with plainer words. The engine is written in [Rattle](https://github.com/anthropics/rattle), runs as wasm and draws with WebGPU.
+
+```sh
+npm install
+npm run dev        # http://localhost:5206
+```
+
+It needs `ygg-rattle-wasm` and `ygg-animation-rattle` beside it, the packed `ygg-ui` and `ygg-charts`, a built Rattle compiler, and a browser with WebGPU.
+
+## The words
+
+| Word | What it is |
+|---|---|
+| Signal | Numbers that change over time, in one or more channels. Sound is one too |
+| Event | Something that happens at a moment, such as a beat |
+| Image, Points, Mesh, Table | What they say |
+| Drive | A signal that moves a setting. Drop its wire on a node |
+| Key, clip | A setting's value at a time, and the part of the timeline in which a node runs |
+| Feedback | The image from the frame before, to make loops |
+| Copies | A mesh at each of many points |
+| Group | Nodes folded into one. It can show any of their inputs, outputs and settings, and be kept in the library |
+| Run | What a node does in a frame |
+| Show | The result on the whole screen |
+
+## How it works
+
+- `nodes/catalog.ts` lists the 56 kinds of nodes, for the editor and the engine both.
+- `engine/` runs a frame. Only nodes that can be seen, or lead to Screen, Speaker or Record, are run.
+- `order/` decides what runs when. `npm run prove` proves that for any graph, each node that has a place in the order comes after everything wired into it. It doesn't prove the rest of the engine, which runs the nodes in that order.
+- `src/engine/` is the browser's side: WebGPU, sound, files, camera, MIDI and recording.
+- `src/flow/` has the project, its edits and undo. `src/ui/` is the editor.
+
+A recording goes frame by frame from the start, so the same project makes the same video, unless it uses something live.
+
+## Checks
+
+```sh
+npm test               # the engine with a pretend graphics card, and the edits
+npm run check:all      # also types, each node on the real graphics card, and the editor. Needs `npm run dev`
+npm run bench          # how long frames take. Needs `npm run dev`
+npm run prove
+```
+
+[docs/coverage.md](docs/coverage.md) says which of TouchDesigner's operators have a counterpart, and [docs/benchmarks.md](docs/benchmarks.md) has numbers.

@@ -34,6 +34,7 @@
   font-size: var(--ygg-font-size-x-small);
   font-variant-numeric: tabular-nums;
 }
+.signal[data-large] .note { inset-block: var(--ygg-spacing-2x-small) auto; }
 .flash {
   width: 2rem;
   height: 2rem;

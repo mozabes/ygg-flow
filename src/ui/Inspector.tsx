@@ -155,7 +155,6 @@ function NumberRow({ node, setting, value }: { node: FlowNode; setting: Extract<
   }, `${node.id}.${key}`);
   const slot = slotOf(kindOf(node), key);
   const now = useSlow(useCallback((it) => Number(it.engine.setting(node.id, slot).toPrecision(3)), [node.id, slot]));
-  const isMoving = Boolean(drive || keys);
   return (
     <div className={styles.number}>
       <Range
@@ -163,7 +162,7 @@ function NumberRow({ node, setting, value }: { node: FlowNode; setting: Extract<
         format={(n) => String(Number(n.toFixed(3)))} onValueChange={change}
       />
       <div className={styles.actions}>
-        {isMoving && <Text size="xSmall" tone="muted" numeric as="span">now {now}</Text>}
+        {drive && <Text size="xSmall" tone="muted" numeric as="span">now {now}</Text>}
         <Tooltip content={keys ? 'Add a key here' : 'Move it on the timeline'}>
           <Button size="small" variant="text" circle aria-label={`${setting.label}: add a key`} className={keys ? styles.on : undefined}
             onClick={() => store.edit((it) => edits.setKey(it, node.id, key, { time: Number(session.time.toFixed(2)), value: keys ? now : value, ease: 'smooth' }))}>
