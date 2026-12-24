@@ -480,6 +480,52 @@ mkdirSync('public/examples', { recursive: true });
   write('paper-flower', 'One petal, 30 times. A Repeat gives each its own place and color, and starts it a little later.', it);
 }
 {
+  // Four looks for one song, each in a group of its own.
+  const it = new Build('Set list', 64);
+  const music = it.add('audio', { file: MUSIC }, [], 'Music');
+  const beat = it.add('beat', { jump: 1.25, gap: 0.3 }, [it.add('spectrum', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.05 }, [music], 'Bass')]);
+  const pulse = it.add('envelope', { rise: 0.01, fall: 0.5 }, [beat], 'Pulse');
+  const time = it.add('time');
+
+  const spin = it.add('flat', { shape: 'Star', sides: 5, size: 0.62, color: '#ff5b45' }, [], 'Star');
+  it.drive(spin, 'turn', time, 40);
+  it.drive(spin, 'size', pulse, 0.14);
+  const night = it.add('gradient', { shape: 'Straight', from: '#2a1446', middle: '#1a0f2e', to: '#120a22' }, [], 'Night');
+  const on = it.add('blend', {}, [night, spin], 'On it');
+  const twist = it.add('frames', { how: 'Slit scan', back: 1.6, seconds: 2, rate: '60' }, [on], 'Twist');
+  it.group('Twist', spin, night, on, twist);
+
+  const which = it.add('whichCopy');
+  const ring = it.add('ellipse', { width: 0.1, height: 0.1 }, [], 'Ring');
+  const wide = it.add('formula', { code: 'a * 1.7 + b * 0.2 * a' }, [which, pulse], 'How wide');
+  it.drive(ring, 'width', wide, 1);
+  it.drive(ring, 'height', wide, 1);
+  const line = it.add('outline', { width: 0.018, color: '#ffd166' }, [ring], 'Line');
+  it.repeat('Rings', { count: 9 }, which, wide, ring, line);
+  const blue = it.add('gradient', { shape: 'Straight', from: '#0c3b4a', middle: '#0b2f45', to: '#0a1f38' }, [], 'Sea');
+  const rings = it.add('warp', { how: 'Waves', amount: 0.05, scale: 3 }, [it.add('blend', {}, [blue, line])], 'Ripple');
+  it.drive(rings, 'amount', pulse, 0.06);
+
+  const ball = it.add('flat', { size: 0.2, color: '#7be0c3' }, [], 'Ball');
+  const orbit = it.add('formula', { code: 'x = sin(t * 2.1) * 0.62\ny = cos(t * 2.9) * 0.6' }, [], 'Way');
+  it.drive(ball, 'x', orbit, 1);
+  it.drive(ball, 'y', orbit, 1, 1);
+  const trail = it.add('frames', { how: 'Echoes', back: 1.4, echoes: 14, fade: 0.86, seconds: 1.5 }, [ball], 'Echoes');
+  const dusk = it.add('gradient', { shape: 'Straight', from: '#123c3a', middle: '#0f2b33', to: '#0b1a26' }, [], 'Dusk');
+  const bouncing = it.add('blend', {}, [dusk, trail], 'Over it');
+  it.group('Echoes', ball, orbit, trail, dusk, bouncing);
+
+  const cells = it.add('cells', {}, [], 'Glass');
+  const turned = it.add('warp', { how: 'Mirrors', amount: 0.4, scale: 6 }, [cells], 'Mirrors');
+  it.group('Glass', cells, turned);
+
+  const every = it.add('someEvents', { every: 8 }, [beat], 'Every 8th beat');
+  const set = it.add('scenes', { how: 'Dissolve', seconds: 0.9 }, [twist, rings, bouncing, turned, null, null, null, null, every], 'Set list');
+  it.add('screen', {}, [set]);
+  it.add('speaker', {}, [music]);
+  write('set-list', 'Four looks and one song. Every 8th beat goes to the next, and so do the keys 1 to 4.', it);
+}
+{
   const it = new Build('Tab music', 60);
   it.add('note', { text: 'Play music in another tab. Then select Tab sound, and press Choose a tab.' });
   const sound = it.add('tabSound');

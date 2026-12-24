@@ -5,14 +5,14 @@ This says what a node is for, not that every option is there. Nobody has compare
 
 | | Yes | Partly | Missing | All |
 |---|---|---|---|---|
-| Images (TOPs) | 39 | 24 | 85 | 148 |
+| Images (TOPs) | 42 | 24 | 82 | 148 |
 | Signals (CHOPs) | 45 | 21 | 105 | 171 |
 | Meshes (SOPs) | 21 | 9 | 83 | 113 |
 | Points (POPs) | 20 | 8 | 78 | 106 |
 | Tables and text (DATs) | 9 | 12 | 53 | 74 |
 | Components (COMPs) | 14 | 6 | 23 | 43 |
 | Materials (MATs) | 3 | 3 | 7 | 13 |
-| All | 151 | 83 | 434 | 668 |
+| All | 154 | 83 | 431 | 668 |
 
 ## Images (TOPs)
 
@@ -23,6 +23,8 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Anti Alias | Render | Partly. Render always smooths its edges |
 | Bloom | Blur | Partly. Glow, without a threshold of its own |
 | Blur | Blur |  |
+| Cache | Frame memory |  |
+| Cache Select | Frame memory | One moment |
 | Channel Mix | Shader | Partly. As code |
 | Chroma Key | Remove color |  |
 | Circle | Flat shape | And polygons |
@@ -75,14 +77,15 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Select | In the editor | A wire can go anywhere |
 | Switch | Switch | Up to 4 |
 | Text | Text |  |
+| Texture 3D | Frame memory | Partly. Any moment of the last seconds |
 | Threshold | Threshold |  |
 | Tile | Tiles |  |
-| Time Machine | Scan | Partly. A line that leaves the image behind it |
+| Time Machine | Frame memory | By an image |
 | Transform | Transform |  |
 | Under | Blend |  |
 | Video Device In | Camera |  |
 
-Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner Pin, Cube Map, Depth, Direct Display Out, DirectX In, DirectX Out, Import Select, Kinect, Kinect Azure, Kinect Azure Select, Layer Mix, Layout, Leap Motion, Luma Blur, MPCDI, MoSys, NDI In, NDI Out, NVIDIA Background, NVIDIA Denoise, NVIDIA Flex, NVIDIA Flow, NVIDIA Upscaler, Ncam, Normal Map, Notch, Nuitrack, OAK Select, Oculus Rift, OpenColorIO, OpenVR, Optical Flow, Orbbec, Orbbec Select, Ouster, Ouster Select, Outside, POP to, Pack, Photoshop In, Point File Select, Point Transform, PreFilter Map, Projection, RealSense, Remap, Render Pass, Render Select, RenderStream In, RenderStream Out, Reorder, Resolution, SICK, SSAO, ST2110 In, ST2110 Out, Scalable Display, Script, Shared Mem In, Shared Mem Out, Slope, Spectrum, Stype, Substance, Substance Select, Subtract, Syphon Spout In, Syphon Spout Out, Texture 3D, Tone Map, Touch In, Touch Out, Video Device Out, Video Stream In, Video Stream Out, Vioso, Web Render, ZED, ZED Select.
+Missing: Blob Track, CHOP to, CPlusPlus, Convolve, Corner Pin, Cube Map, Depth, Direct Display Out, DirectX In, DirectX Out, Import Select, Kinect, Kinect Azure, Kinect Azure Select, Layer Mix, Layout, Leap Motion, Luma Blur, MPCDI, MoSys, NDI In, NDI Out, NVIDIA Background, NVIDIA Denoise, NVIDIA Flex, NVIDIA Flow, NVIDIA Upscaler, Ncam, Normal Map, Notch, Nuitrack, OAK Select, Oculus Rift, OpenColorIO, OpenVR, Optical Flow, Orbbec, Orbbec Select, Ouster, Ouster Select, Outside, POP to, Pack, Photoshop In, Point File Select, Point Transform, PreFilter Map, Projection, RealSense, Remap, Render Pass, Render Select, RenderStream In, RenderStream Out, Reorder, Resolution, SICK, SSAO, ST2110 In, ST2110 Out, Scalable Display, Script, Shared Mem In, Shared Mem Out, Slope, Spectrum, Stype, Substance, Substance Select, Subtract, Syphon Spout In, Syphon Spout Out, Tone Map, Touch In, Touch Out, Video Device Out, Video Stream In, Video Stream Out, Vioso, Web Render, ZED, ZED Select.
 
 ## Signals (CHOPs)
 

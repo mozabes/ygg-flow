@@ -20,3 +20,9 @@
 .inPanel[data-kind='slider'], .inPanel[data-kind='button'] { height: 6rem; }
 .inPanel[data-kind='pad'] { height: 11rem; }
 .inPanel[data-kind='steps'] { padding: var(--ygg-spacing-small); }
+
+.scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ygg-spacing-small);
+}

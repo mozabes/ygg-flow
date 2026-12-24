@@ -454,6 +454,29 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
+    kind: 'scenes', label: 'Scenes', group: 'Images', about: 'Up to eight looks, and a way from one to the other. Only what is seen runs.',
+    inputs: [
+      ...Array.from({ length: 8 }, (_, i): Port => ({ name: `Scene ${i + 1}`, type: 'image', optional: i > 0 })),
+      { name: 'Next', type: 'event', optional: true }, { name: 'Choose', type: 'signal', optional: true },
+    ],
+    outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      whole('scene', 'Scene', 1, 1, 8, 'Where it starts. Keys on it change the scene over time.'), choice('how', 'Change by', ['Fade', 'Through black', 'Wipe', 'Slide', 'Dissolve', 'Zoom']),
+      num('seconds', 'Seconds', 1, 0, 20), num('angle', 'Direction', 0, 0, 360, 1), choice('order', 'Next is', ['The one after', 'Any other']),
+      toggle('keys', 'Number keys choose', true), whole('note', 'First MIDI note', 0, 0, 120, 'The pads from this note on choose the scenes. 0 is off.'),
+    ],
+  },
+  {
+    kind: 'frames', label: 'Frame memory', group: 'Images', about: 'Keeps the last seconds of an image, and shows any moment of them.',
+    inputs: [{ name: 'Image', type: 'image' }, { name: 'By', type: 'image', optional: true }, { name: 'Hold', type: 'signal', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('how', 'Show', ['One moment', 'Echoes', 'Slit scan', 'By an image'], 1, 'By an image takes each place from further back where the other image is brighter.'),
+      num('back', 'Seconds back', 1, 0, 10), whole('echoes', 'Echoes', 5, 1, 16), num('fade', 'Fade', 0.75, 0, 1, 0.01, 'How much of each echo is left in the next.'),
+      choice('mix', 'Echoes lie', ['Lightest on top', 'Darkest on top', 'Averaged']), num('angle', 'Direction', 270, 0, 360, 1),
+      num('seconds', 'Keeps, in seconds', 2, 0.1, 10, 0.1), choice('rate', 'Frames a second', ['10', '15', '30', '60'], 2), choice('size', 'Size of what it keeps', ['Whole', 'Half', 'A quarter'], 1, 'A smaller size takes less of the graphics card’s memory.'),
+    ],
+  },
+  {
     kind: 'rays', label: 'Rays', group: 'Images', about: 'Light that streams out of the bright parts.',
     inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
     settings: [num('length', 'Length', 0.6, 0, 1), num('strength', 'Strength', 0.8, 0, 5), num('cut', 'Only brighter than', 0.3, 0, 1), num('x', 'Across', 0, -2, 2), num('y', 'Up', 0, -2, 2), toggle('keep', 'Keep the image', true)],

@@ -1,0 +1,806 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Set list",
+ "width": 1280,
+ "height": 720,
+ "length": 64,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 489,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 608,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 3,
+   "kind": "beat",
+   "x": 560,
+   "y": 608,
+   "settings": {
+    "jump": 1.25,
+    "gap": 0.3,
+    "floor": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "envelope",
+   "x": 840,
+   "y": 608,
+   "settings": {
+    "rise": 0.01,
+    "stay": 0,
+    "fall": 0.5,
+    "curve": 2
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pulse"
+  },
+  {
+   "id": 5,
+   "kind": "time",
+   "x": 1400,
+   "y": 1,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "flat",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "shape": 3,
+    "size": 0.62,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0,
+    "x": 0,
+    "y": 0,
+    "color": [
+     1,
+     0.3568627450980392,
+     0.27058823529411763
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 40
+    },
+    {
+     "key": "size",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.14
+    }
+   ],
+   "keys": {},
+   "name": "Star",
+   "within": 10
+  },
+  {
+   "id": 7,
+   "kind": "gradient",
+   "x": 0,
+   "y": 238,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.16470588235294117,
+     0.0784313725490196,
+     0.27450980392156865
+    ],
+    "middle": [
+     0.10196078431372549,
+     0.058823529411764705,
+     0.1803921568627451
+    ],
+    "to": [
+     0.07058823529411765,
+     0.0392156862745098,
+     0.13333333333333333
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Night",
+   "within": 10
+  },
+  {
+   "id": 8,
+   "kind": "blend",
+   "x": 280,
+   "y": 119,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "On it",
+   "within": 10
+  },
+  {
+   "id": 9,
+   "kind": "frames",
+   "x": 560,
+   "y": 119,
+   "settings": {
+    "how": 2,
+    "back": 1.6,
+    "echoes": 5,
+    "fade": 0.75,
+    "mix": 0,
+    "angle": 270,
+    "seconds": 2,
+    "rate": 3,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Twist",
+   "within": 10
+  },
+  {
+   "id": 10,
+   "kind": "group",
+   "x": 1680,
+   "y": 0,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Twist",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 9,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 11,
+   "kind": "whichCopy",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "seed": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "within": 15
+  },
+  {
+   "id": 12,
+   "kind": "ellipse",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "width": 0.1,
+    "height": 0.1,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 13,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "height",
+     "part": 0,
+     "from": {
+      "node": 13,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Ring",
+   "within": 15
+  },
+  {
+   "id": 13,
+   "kind": "formula",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "code": "a * 1.7 + b * 0.2 * a"
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How wide",
+   "within": 15
+  },
+  {
+   "id": 14,
+   "kind": "outline",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "color": [
+     1,
+     0.8196078431372549,
+     0.4
+    ],
+    "width": 0.018,
+    "opacity": 1,
+    "ends": 1,
+    "corners": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Line",
+   "within": 15
+  },
+  {
+   "id": 15,
+   "kind": "repeat",
+   "x": 1120,
+   "y": 608,
+   "settings": {
+    "count": 9,
+    "later": 0,
+    "blend": 0,
+    "signals": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Rings",
+   "shows": {
+    "inputs": [
+     {
+      "node": 13,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 14,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 16,
+   "kind": "gradient",
+   "x": 1120,
+   "y": 281,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.047058823529411764,
+     0.23137254901960785,
+     0.2901960784313726
+    ],
+    "middle": [
+     0.043137254901960784,
+     0.1843137254901961,
+     0.27058823529411763
+    ],
+    "to": [
+     0.0392156862745098,
+     0.12156862745098039,
+     0.2196078431372549
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Sea"
+  },
+  {
+   "id": 17,
+   "kind": "blend",
+   "x": 1400,
+   "y": 444,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 16,
+     "output": 0
+    },
+    "1": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 18,
+   "kind": "warp",
+   "x": 1680,
+   "y": 714,
+   "settings": {
+    "how": 1,
+    "amount": 0.05,
+    "scale": 3,
+    "speed": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "amount",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.06
+    }
+   ],
+   "keys": {},
+   "name": "Ripple"
+  },
+  {
+   "id": 19,
+   "kind": "flat",
+   "x": 280,
+   "y": 67,
+   "settings": {
+    "shape": 0,
+    "size": 0.2,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0,
+    "x": 0,
+    "y": 0,
+    "color": [
+     0.4823529411764706,
+     0.8784313725490196,
+     0.7647058823529411
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 20,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 20,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Ball",
+   "within": 24
+  },
+  {
+   "id": 20,
+   "kind": "formula",
+   "x": 0,
+   "y": 67,
+   "settings": {
+    "code": "x = sin(t * 2.1) * 0.62\ny = cos(t * 2.9) * 0.6"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Way",
+   "within": 24
+  },
+  {
+   "id": 21,
+   "kind": "frames",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "how": 1,
+    "back": 1.4,
+    "echoes": 14,
+    "fade": 0.86,
+    "mix": 0,
+    "angle": 270,
+    "seconds": 1.5,
+    "rate": 2,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 19,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Echoes",
+   "within": 24
+  },
+  {
+   "id": 22,
+   "kind": "gradient",
+   "x": 560,
+   "y": 294,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.07058823529411765,
+     0.23529411764705882,
+     0.22745098039215686
+    ],
+    "middle": [
+     0.058823529411764705,
+     0.16862745098039217,
+     0.2
+    ],
+    "to": [
+     0.043137254901960784,
+     0.10196078431372549,
+     0.14901960784313725
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Dusk",
+   "within": 24
+  },
+  {
+   "id": 23,
+   "kind": "blend",
+   "x": 840,
+   "y": 147,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 22,
+     "output": 0
+    },
+    "1": {
+     "node": 21,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Over it",
+   "within": 24
+  },
+  {
+   "id": 24,
+   "kind": "group",
+   "x": 1680,
+   "y": 238,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Echoes",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 23,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 25,
+   "kind": "cells",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "how": 0,
+    "scale": 7,
+    "speed": 0.4,
+    "even": 1,
+    "width": 0.06,
+    "low": [
+     0.10588235294117647,
+     0.16470588235294117,
+     0.4196078431372549
+    ],
+    "high": [
+     1,
+     0.47843137254901963,
+     0.5647058823529412
+    ],
+    "line": [
+     0.0196078431372549,
+     0.027450980392156862,
+     0.050980392156862744
+    ],
+    "seed": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Glass",
+   "within": 27
+  },
+  {
+   "id": 26,
+   "kind": "warp",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "how": 4,
+    "amount": 0.4,
+    "scale": 6,
+    "speed": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Mirrors",
+   "within": 27
+  },
+  {
+   "id": 27,
+   "kind": "group",
+   "x": 1680,
+   "y": 476,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Glass",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 26,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 28,
+   "kind": "someEvents",
+   "x": 1680,
+   "y": 980,
+   "settings": {
+    "every": 8,
+    "chance": 1,
+    "gap": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Every 8th beat"
+  },
+  {
+   "id": 29,
+   "kind": "scenes",
+   "x": 1960,
+   "y": 482,
+   "settings": {
+    "scene": 1,
+    "how": 4,
+    "seconds": 0.9,
+    "angle": 0,
+    "order": 0,
+    "keys": 1,
+    "note": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    },
+    "1": {
+     "node": 18,
+     "output": 0
+    },
+    "2": {
+     "node": 23,
+     "output": 0
+    },
+    "3": {
+     "node": 26,
+     "output": 0
+    },
+    "8": {
+     "node": 28,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Set list"
+  },
+  {
+   "id": 30,
+   "kind": "screen",
+   "x": 2240,
+   "y": 482,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 29,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 31,
+   "kind": "speaker",
+   "x": 280,
+   "y": 370,
+   "settings": {
+    "volume": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

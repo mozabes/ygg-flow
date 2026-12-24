@@ -25,7 +25,7 @@ const MATCHES: Record<string, Record<string, Match>> = {
     Layer: ['partly', 'layers', 'Four images'],
     Lookup: ['yes', 'recolor', 'Four colors by brightness'],
     Crop: ['yes', 'crop'],
-    'Time Machine': ['partly', 'scan', 'A line that leaves the image behind it'],
+    'Time Machine': ['yes', 'frames', 'By an image'], 'Texture 3D': ['partly', 'frames', 'Any moment of the last seconds'], Cache: ['yes', 'frames'], 'Cache Select': ['yes', 'frames', 'One moment'],
   },
   CHOP: {
     Constant: ['yes', 'slider', 'Or a Formula with a line for each channel'], Pattern: ['yes', 'wave', 'Many channels, spread'], LFO: ['yes', 'wave'], Wave: ['yes', 'wave'], Noise: ['yes', 'noise'], Math: ['yes', 'math'], Logic: ['yes', 'logic'], Lag: ['yes', 'smooth'], Filter: ['yes', 'smooth'], Speed: ['yes', 'accumulate'], Count: ['yes', 'count'],

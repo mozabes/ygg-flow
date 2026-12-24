@@ -236,7 +236,7 @@ export class Gpu {
     }
   }
 
-  filter(target: GPUTextureView, size: [number, number], pipeline: GPURenderPipeline, a: number, b: number, numbers: ArrayLike<number>) {
+  filter(target: GPUTextureView, size: [number, number], pipeline: GPURenderPipeline, a: number, b: number, numbers: ArrayLike<number>, part?: [number, number, number, number]) {
     const offset = this.uniform((to) => {
       to.set([this.time, size[0] / size[1], size[0], size[1]]);
       for (let i = 0; i < Math.min(numbers.length, 60); i++) to[4 + i] = numbers[i];
@@ -245,7 +245,8 @@ export class Gpu {
       { binding: 0, resource: { buffer: this.uniforms, size: SLOT } }, { binding: 1, resource: this.sampler },
       { binding: 2, resource: this.kept[a]?.view ?? this.blank }, { binding: 3, resource: this.kept[b]?.view ?? this.blank },
     ] });
-    const pass = this.commands().beginRenderPass({ colorAttachments: [{ view: target, loadOp: 'clear', storeOp: 'store' }] });
+    const pass = this.commands().beginRenderPass({ colorAttachments: [{ view: target, loadOp: part ? 'load' : 'clear', storeOp: 'store' }] });
+    if (part) pass.setViewport(...part, 0, 1);
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, group, [offset]);
     pass.draw(3);
@@ -359,6 +360,9 @@ export class Gpu {
         if (a.texture!.format !== b.texture!.format) return this.filter(b.view!, sizeOf(b), this.copyPipeline, from, 0, []);
         this.commands().copyTextureToTexture({ texture: a.texture! }, { texture: b.texture! }, sizeOf(b));
       },
+      gpu_atlas: (width: number, height: number) => this.makeTexture(width, height, 'rgba8unorm'),
+      gpu_part: (from: number, to: number, x: number, y: number, width: number, height: number) =>
+        this.filter(this.kept[to]!.view!, [width, height], this.readPipeline, from, 0, [], [x, y, width, height]),
       gpu_clear: (target: number) => {
         this.commands().beginRenderPass({ colorAttachments: [{ view: this.kept[target]!.view!, loadOp: 'clear', storeOp: 'store' }] }).end();
       },

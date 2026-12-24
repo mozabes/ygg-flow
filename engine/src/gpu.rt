@@ -12,6 +12,8 @@ mod js {
         pub unsafe fn gpu_pipeline(node: u32, code: *const u8, bytes: usize) -> u32;
         pub unsafe fn gpu_filter(target: u32, pipeline: u32, a: u32, b: u32, numbers: *const f32, count: usize);
         pub safe fn gpu_copy(from: u32, to: u32);
+        pub safe fn gpu_atlas(width: u32, height: u32) -> u32;
+        pub safe fn gpu_part(from: u32, to: u32, x: u32, y: u32, width: u32, height: u32);
         pub safe fn gpu_clear(target: u32);
         pub unsafe fn gpu_scene(target: u32, numbers: *const f32, count: usize);
         pub safe fn gpu_scene_mesh(vertices: u32, indices: u32, count: u32, copies: u32, how_many: u32, image: u32);
@@ -54,6 +56,14 @@ pub fn filter(target: u32, pipeline: u32, a: u32, b: u32, numbers: &[f32]) {
 }
 pub fn copy(from: u32, to: u32) {
     js::gpu_copy(from, to);
+}
+/// A texture with 8 bits for each color, for many small pictures beside each other.
+pub fn atlas(width: u32, height: u32) -> u32 {
+    js::gpu_atlas(width, height)
+}
+/// Draws an image into a part of an atlas. The rest of that stays.
+pub fn part(from: u32, to: u32, x: u32, y: u32, width: u32, height: u32) {
+    js::gpu_part(from, to, x, y, width, height);
 }
 pub fn clear(target: u32) {
     js::gpu_clear(target);

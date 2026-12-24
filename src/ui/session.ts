@@ -32,6 +32,8 @@ export class Session {
   readonly previews = new Set<Preview>();
   /** While a recording runs, the page's own frames stop. */
   isPaused = false;
+  /** While only the output is seen, nothing runs for the previews. */
+  isShow = false;
   stats = { frames: 0, engine: 0 };
   private request = 0;
   private last = performance.now();
@@ -77,7 +79,7 @@ export class Session {
   /** Runs and draws one frame. With no `dt`, what is shown follows the settings but nothing moves on. */
   frame(dt: number) {
     const { engine, store } = this, { flow } = store;
-    const seen = [...this.previews].filter((it) => it.isVisible);
+    const seen = this.isShow ? [] : [...this.previews].filter((it) => it.isVisible);
     const screen = flow.nodes.find((it) => it.kind === 'screen');
     const wanted = new Set(seen.map((it) => this.at(it).node));
     for (const it of flow.nodes) {

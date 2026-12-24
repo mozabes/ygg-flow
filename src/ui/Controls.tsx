@@ -1,9 +1,9 @@
 import { Button, Heading, NumberInput, Range, Stack, Text, XYPad } from '@mozabes/ygg-ui';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import * as edits from '../flow/edits.ts';
 import { newDrag, useStore } from '../flow/store.ts';
 import { nameOf, type FlowNode } from '../flow/types.ts';
-import { useSession } from './session.ts';
+import { useSession, useSlow } from './session.ts';
 import styles from './Controls.module.css';
 
 /** Nodes that are used by hand. They show a control where others show what they make. */
@@ -19,10 +19,32 @@ export function Control({ node, isLarge }: { node: FlowNode; isLarge?: boolean }
   }
 }
 
+/** The scenes that something is wired to, by its name. Choosing one is playing, so it isn't a change of the project. */
+export function SceneButtons({ node }: { node: FlowNode }) {
+  const session = useSession(), { store, engine } = session, flow = useStore(store, (it) => it.flow);
+  const now = useSlow(useCallback((it) => it.engine.recall(node.id, 1), [node.id]));
+  const nodes = new Map(flow.nodes.map((it) => [it.id, it]));
+  const nameFor = (id: number) => {
+    let it = nodes.get(id);
+    // The group that it is in says more than a node inside.
+    while (it && it.within !== node.within && it.within !== undefined) it = nodes.get(it.within);
+    return it ? nameOf(it) : '';
+  };
+  const wired = Array.from({ length: 8 }, (_, i) => i).filter((i) => node.inputs[i]);
+  if (!wired.length) return <Text size="small" tone="muted">Wire an image to it for each scene.</Text>;
+  return (
+    <div className={styles.scenes}>
+      {wired.map((i) => (
+        <Button key={i} size="small" variant={now === i ? 'primary' : undefined} aria-pressed={now === i} onClick={() => engine.sources.inputs.scenes.push([node.id, i + 1])}>{`${i + 1}  ${nameFor(node.inputs[i].node)}`}</Button>
+      ))}
+    </div>
+  );
+}
+
 /** All sliders, buttons, pads and steps of the project in one place. */
 export function ControlPanel() {
   const { store } = useSession();
-  const nodes = useStore(store, (it) => it.flow.nodes).filter((it) => CONTROLS.has(it.kind) && it.kind !== 'note');
+  const nodes = useStore(store, (it) => it.flow.nodes).filter((it) => (CONTROLS.has(it.kind) && it.kind !== 'note') || it.kind === 'scenes');
   if (!nodes.length) return null;
   return (
     <Stack gap="large">
@@ -30,7 +52,7 @@ export function ControlPanel() {
       {nodes.map((it) => (
         <Stack key={it.id} gap="small">
           <Text size="small" weight="medium">{nameOf(it)}</Text>
-          <div className={styles.inPanel} data-kind={it.kind}><Control node={it} /></div>
+          {it.kind === 'scenes' ? <SceneButtons node={it} /> : <div className={styles.inPanel} data-kind={it.kind}><Control node={it} /></div>}
         </Stack>
       ))}
     </Stack>

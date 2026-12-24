@@ -76,6 +76,8 @@ export interface Inputs {
   pressed: string[];
   /** By the id of a Button node. */
   buttons: { held: Set<number>; presses: number[] };
+  /** Scenes that were chosen by hand: the node, and which one, from 1. */
+  scenes: [node: number, scene: number][];
 }
 
 /** The numbers in a message: JSON of any shape, or words with spaces or commas between them. */
@@ -99,13 +101,13 @@ function share(options: object): Promise<MediaStream | null> {
 /** Everything that nodes get from the page: files, cameras, sound, keys and words. */
 export class Sources {
   flow: Flow;
-  readonly inputs: Inputs = { mouse: { x: 0, y: 0, isDown: false, presses: 0 }, keys: new Set(), pressed: [], buttons: { held: new Set(), presses: [] } };
+  readonly inputs: Inputs = { mouse: { x: 0, y: 0, isDown: false, presses: 0 }, keys: new Set(), pressed: [], buttons: { held: new Set(), presses: [] }, scenes: [] };
   private nodes = new Map<number, FlowNode>();
   private kept = new Map<number, Kept>();
   private loads = new Set<Promise<unknown>>();
   /** What Chart nodes show. The engine only sends a table when it is another one. */
   private charts = new Map<number, ChartData>();
-  private midi = { asked: false, note: 0, strength: 0, held: new Set<number>(), knobs: new Map<string, number>(), presses: [] as { channel: number; strength: number }[] };
+  private midi = { asked: false, note: 0, strength: 0, held: new Set<number>(), knobs: new Map<string, number>(), presses: [] as { channel: number; note: number; strength: number }[] };
   /** Drawings that the engine gets after this frame, as it can't take them while it runs. */
   private drawings = new Map<number, string>();
   isRecording = false;
@@ -518,6 +520,14 @@ export class Sources {
         const value = channel ? knobs.get(`${channel} ${knob}`) : knobs.get(`0 ${knob}`);
         return write(0, [[note], [strength], [held.size ? 1 : 0], [value ?? 0]], presses.filter((it) => !channel || it.channel === channel).map((it) => it.strength));
       }
+      case 'scenes': {
+        const [, , , , , takesKeys, first] = numbers;
+        if (first > 0) this.openMidi(id);
+        const picks = this.inputs.scenes.filter(([it]) => it === id).map(([, scene]) => scene);
+        if (takesKeys > 0.5) picks.push(...pressed.filter((it) => /^[1-8]$/.test(it)).map(Number));
+        if (first > 0) picks.push(...this.midi.presses.map((it) => it.note - first + 1).filter((it) => it >= 1 && it <= 8));
+        return write(0, [[picks.at(-1) ?? 0]]);
+      }
       case 'microphone': {
         const count = Math.max(1, Math.round(dt * RATE));
         return write(RATE, [this.sound.listen(id, count, numbers[0])]);
@@ -591,7 +601,7 @@ export class Sources {
           if (kind === 9 && b > 0) {
             Object.assign(midi, { note: a, strength: b / 127 });
             midi.held.add(a);
-            midi.presses.push({ channel, strength: b / 127 });
+            midi.presses.push({ channel, note: a, strength: b / 127 });
           } else if (kind === 8 || kind === 9) midi.held.delete(a);
           else if (kind === 11) {
             midi.knobs.set(`${channel} ${a}`, b / 127);
@@ -609,6 +619,7 @@ export class Sources {
     this.inputs.mouse.presses = 0;
     this.inputs.pressed.length = 0;
     this.inputs.buttons.presses.length = 0;
+    this.inputs.scenes.length = 0;
     this.midi.presses.length = 0;
   }
 

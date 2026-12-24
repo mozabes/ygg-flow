@@ -105,6 +105,58 @@ fn color(uv: vec2f) -> vec4f {
 /// The code of a node that is a single step.
 pub fn code(kind: usize) -> &'static str {
     match kind {
+        SCENES => "
+fn spot(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
+fn soft(p: vec2f) -> f32 {
+  let i = floor(p); let f = p - i; let s = f * f * (3.0 - 2.0 * f);
+  return mix(mix(spot(i), spot(i + vec2f(1.0, 0.0)), s.x), mix(spot(i + vec2f(0.0, 1.0)), spot(i + 1.0), s.x), s.y);
+}
+fn color(uv: vec2f) -> vec4f {
+  let t = n(1); let angle = radians(n(2)); let way = vec2f(cos(angle), -sin(angle));
+  switch i32(n(0)) {
+    case 1: { let black = vec4f(0.0, 0.0, 0.0, 1.0); if t < 0.5 { return mix(a(uv), black, 2.0 * t); } return mix(black, b(uv), 2.0 * t - 1.0); }
+    case 2: { let p = dot(uv - 0.5, way) / (abs(way.x) + abs(way.y)) + 0.5; return mix(a(uv), b(uv), smoothstep(0.0, 0.06, t * 1.06 - p)); }
+    case 3: {
+      let along = select(vec2f(0.0, sign(way.y)), vec2f(sign(way.x), 0.0), abs(way.x) >= abs(way.y));
+      let p = uv - along * t;
+      if all(p >= vec2f(0.0)) && all(p <= vec2f(1.0)) { return a(p); }
+      return b(p + along);
+    }
+    case 4: {
+      let p = vec2f(uv.x * aspect, uv.y); let grain = soft(p * 5.0) * 0.55 + soft(p * 17.0) * 0.3 + soft(p * 60.0) * 0.15;
+      return mix(a(uv), b(uv), smoothstep(0.0, 0.12, t * 1.12 - smoothstep(0.1, 0.9, grain)));
+    }
+    case 5: { return mix(a((uv - 0.5) / (1.0 + t * 1.5) + 0.5), b((uv - 0.5) / (0.6 + 0.4 * t) + 0.5), smoothstep(0.2, 0.8, t)); }
+    default: { return mix(a(uv), b(uv), t); }
+  }
+}",
+        // b has the frames beside each other. From 20 on: the newest of them, how many there are and how many are
+        // filled, how many are in a row, the size of one as a part of all, frames a second, and seconds back.
+        FRAMES => "
+fn frame(uv: vec2f, back: f32) -> vec4f {
+  let k = clamp(back, 0.0, n(22) - 1.0); let i = (i32(n(20)) - i32(k) + i32(n(21))) % i32(n(21)); let row = i32(n(23));
+  let cell = vec2f(n(24), n(25)); let edge = 0.5 / (cell * vec2f(textureDimensions(image_b)));
+  return b((vec2f(f32(i % row), f32(i / row)) + clamp(uv, edge, 1.0 - edge)) * cell);
+}
+fn moment(uv: vec2f, seconds: f32) -> vec4f {
+  let k = max(seconds, 0.0) * n(26);
+  return mix(frame(uv, floor(k)), frame(uv, floor(k) + 1.0), fract(k));
+}
+fn color(uv: vec2f) -> vec4f {
+  switch i32(n(0)) {
+    case 1: {
+      var all = a(uv); var part = 1.0; var sum = 1.0; let count = i32(n(2)); let mode = i32(n(4));
+      for (var i = 1; i <= count; i++) {
+        part *= n(3); let it = frame(uv, round(n(27) * n(26) * f32(i) / f32(count)));
+        if mode == 0 { all = max(all, it * part); } else if mode == 1 { all = min(all, mix(vec4f(1.0), it, part)); } else { all += it * part; sum += part; }
+      }
+      return select(all, all / sum, mode == 2);
+    }
+    case 2: { let angle = radians(n(5)); let way = vec2f(cos(angle), -sin(angle)); return moment(uv, n(27) * (dot(uv - 0.5, way) / (abs(way.x) + abs(way.y)) + 0.5)); }
+    case 3: { return moment(uv, n(27) * clamp(dot(a(uv).rgb, vec3f(0.299, 0.587, 0.114)), 0.0, 1.0)); }
+    default: { if n(27) <= 0.0 { return a(uv); } return frame(uv, round(n(27) * n(26))); }
+  }
+}",
         GRADIENT => "
 fn color(uv: vec2f) -> vec4f {
   let p = (uv - 0.5) * vec2f(aspect, 1.0); let angle = radians(n(10));

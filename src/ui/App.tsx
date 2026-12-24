@@ -230,7 +230,10 @@ export function App({ examples }: { examples: files.Example[] }) {
     document.addEventListener('fullscreenchange', change);
     return () => document.removeEventListener('fullscreenchange', change);
   }, []);
-  useEffect(() => { if (isShow) show.current?.focus(); }, [isShow]);
+  useEffect(() => {
+    session.isShow = isShow;
+    if (isShow) show.current?.focus();
+  }, [session, isShow]);
 
   useHotkeys({
     'mod+z': store.undo, 'mod+shift+z': store.redo, 'mod+y': store.redo, 'mod+s': () => void save(), 'mod+shift+s': () => void save(true),

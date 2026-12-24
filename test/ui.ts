@@ -540,6 +540,26 @@ steps.push(['Repeat comes with something in it, and R repeats what is selected',
   await page.evaluate(() => (window as any).flow.store.enter(undefined));
   await wait(150);
 }]);
+steps.push(['Scenes are chosen on the panel and with number keys, without a change of the project', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let flow = emptyFlow('Set');
+    for (const kind of ['noise', 'cells', 'scenes', 'screen']) [flow] = edits.add(flow, kind, 0, 0);
+    flow = edits.set(edits.connect(edits.connect(edits.connect(flow, { node: 1, output: 0 }, 3, 0), { node: 2, output: 0 }, 3, 1), { node: 3, output: 0 }, 4, 0), 3, 'seconds', 0.2);
+    store.open(flow);
+  });
+  await wait(500);
+  const now = () => page.evaluate(() => (window as any).flow.engine.recall(3, 1));
+  const button = await page.evaluateHandle(() => [...document.querySelectorAll('aside button')].find((it) => it.textContent === '2  Cells'));
+  await (button as any).click();
+  await wait(400);
+  assert.equal(await now(), 1);
+  assert.equal(await page.evaluate(() => document.querySelector('aside button[aria-pressed="true"]')?.textContent), '2  Cells');
+  await page.keyboard.press('1');
+  await wait(400);
+  assert.equal(await now(), 0);
+  assert.equal(await page.evaluate(() => (window as any).flow.store.isSaved), true);
+}]);
 steps.push(['a project gets its own size', async () => {
   await page.evaluate(() => (window as any).flow.store.select([]));
   await wait(200);

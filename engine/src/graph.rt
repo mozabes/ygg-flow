@@ -125,6 +125,8 @@ pub struct Graph {
 const ROOM: usize = 96_100;
 const SMALL: (u32, u32) = (384, 216);
 const HISTORY: usize = 120;
+/// How many looks a Scenes has.
+const SCENE_COUNT: usize = 8;
 
 fn numbers<T: std::str::FromStr>(words: &str) -> Vec<T> {
     words.split(' ').filter_map(|it| it.parse().ok()).collect()
@@ -324,7 +326,10 @@ impl Graph {
             }
             needed[at] = true;
             let node = &self.nodes[at];
-            waiting.extend(node.inputs.iter().flatten().map(|it| it.0));
+            // Scenes that nobody sees don't run, after a few frames in which all of them start to load.
+            let seen = &node.kept.memory.numbers;
+            let hides = |input: usize| node.kind == SCENES && input < SCENE_COUNT && seen.len() > 5 && seen[5] > 3.0 && input as f32 != seen[0] && input as f32 != seen[1];
+            waiting.extend(node.inputs.iter().enumerate().filter(|it| !hides(it.0)).filter_map(|it| it.1.as_ref()).map(|it| it.0));
             waiting.extend(node.drives.iter().map(|it| it.from.0));
         }
         for i in 0..self.order.len() {
@@ -404,9 +409,10 @@ impl Graph {
             kept.made_with = node.now.clone();
             kept.made_of = inputs.clone();
         }
+        let wired = node.inputs.iter().enumerate().fold(0u32, |all, (i, it)| if it.is_some() && i < 32 { all | 1 << i } else { all });
         // Its last result goes first, so that its memory can be used again.
         outputs[at] = [Value::Nothing, Value::Nothing];
-        let mut work = Work { id: node.id, kind: node.kind, now: &node.now, words: &node.words, inputs, time: local, dt, size: (*width, *height), frame: *frame, copy: node.copy, room, kept: &mut node.kept };
+        let mut work = Work { id: node.id, kind: node.kind, now: &node.now, words: &node.words, inputs, time: local, dt, size: (*width, *height), frame: *frame, copy: node.copy, wired, room, kept: &mut node.kept };
         let result = work.run();
         work.kept.is_new = false;
         if dt > 0.0 {
@@ -592,6 +598,8 @@ struct Work<'a> {
     size: (u32, u32),
     frame: u32,
     copy: (u32, u32),
+    /// A bit for each input that has a wire, also if nothing comes in.
+    wired: u32,
     room: &'a mut Vec<f32>,
     kept: &'a mut Kept,
 }
@@ -940,6 +948,8 @@ impl<'a> Work<'a> {
             }
             LAYERS => self.layers(),
             GROW => self.grow(),
+            SCENES => self.scenes(),
+            FRAMES => self.frames(),
             SCAN => self.scan(),
             FLUID => self.fluid(),
             FEEDBACK => {
@@ -1260,6 +1270,129 @@ impl<'a> Work<'a> {
         }
         self.image(inks[0])
     }
+    /// Its memory: the scene that goes (or -1 for a picture of a change that was cut short) and the one that comes,
+    /// how far it is, the setting and the input before, for how many frames it has run, and how often it changed.
+    fn scenes(&mut self) -> Two {
+        use scenes::*;
+        let now = self.now;
+        let setting = (now[SCENE].round() - 1.0).clamp(0.0, 7.0);
+        let chosen = self.signal(SCENE_COUNT + 1).map_or(-1.0, |it| it.last(0).round() - 1.0);
+        let picked = self.heard().0.last(0) - 1.0;
+        let mut m = std::mem::take(&mut self.kept.memory.numbers);
+        if m.len() != 7 {
+            m = vec![setting, setting, 1.0, setting, chosen, 0.0, 0.0];
+        }
+        let has = |it: f32| it >= 0.0 && it < 8.0 && self.wired & (1 << it as u32) != 0;
+        let mut goal = m[1];
+        for _ in 0..self.events(SCENE_COUNT).len() {
+            let others: Vec<f32> = (1..8).map(|i| (goal + i as f32) % 8.0).filter(|it| has(*it)).collect();
+            if !others.is_empty() {
+                goal = others[if now[ORDER] > 0.5 { maths::hash(m[6] as u32, self.id) as usize % others.len() } else { 0 }];
+                m[6] += 1.0;
+            }
+        }
+        for (it, before) in [(setting, m[3]), (chosen, m[4]), (picked, -1.0)] {
+            if it != before && has(it) {
+                goal = it;
+            }
+        }
+        (m[3], m[4]) = (setting, chosen);
+        m[5] += 1.0;
+        if goal != m[1] {
+            m[0] = m[1];
+            if m[2] < 1.0 {
+                let (last, kept) = (self.texture(0), self.texture(1));
+                gpu::copy(last, kept);
+                m[0] = -1.0;
+            }
+            // The new one runs from the next frame on.
+            (m[1], m[2]) = (goal, 0.0);
+        } else if m[2] < 1.0 {
+            m[2] += if self.dt <= 0.0 || now[SECONDS] <= 0.0 { 1.0 } else { self.dt / now[SECONDS] };
+            if m[2] >= 1.0 {
+                m[2] = 1.0;
+                m[0] = m[1];
+            }
+        }
+        let (from, to, t) = (m[0], m[1] as usize, m[2]);
+        self.kept.memory.numbers = m;
+        if t >= 1.0 || (t == 0.0 && from >= 0.0) {
+            return one(self.inputs[if t >= 1.0 { to } else { from as usize }].clone());
+        }
+        let below = if from < 0.0 { self.texture(1) } else { self.picture(from as usize) };
+        let (target, pipeline) = (self.texture(0), self.pipeline(0, images::code(SCENES)));
+        gpu::filter(target, pipeline, below, self.picture(to), &[now[HOW], t * t * (3.0 - 2.0 * t), now[ANGLE]]);
+        self.image(target)
+    }
+
+    /// Its memory: the place of the newest frame, how many there are, the time since the last one, how long it has
+    /// been on hold, and how many frames there is room for.
+    fn frames(&mut self) -> Two {
+        use frames::*;
+        let now = self.now;
+        let picture = self.picture(0);
+        if picture == 0 {
+            return one(Value::Nothing);
+        }
+        let rate = [10.0, 15.0, 30.0, 60.0][(now[RATE] as usize).min(3)];
+        let count = (now[SECONDS].clamp(0.1, 10.0) * rate).ceil() as u32 + 1;
+        // Smaller, if they wouldn't fit into the largest texture that every graphics card has.
+        let mut share = [1.0, 0.5, 0.25][(now[SIZE] as usize).min(2)];
+        let (cell, columns, rows) = loop {
+            let cell = (((self.size.0 as f32 * share) as u32).max(4), ((self.size.1 as f32 * share) as u32).max(4));
+            let columns = (8192 / cell.0).min(count);
+            if columns > 0 {
+                let rows = count.div_ceil(columns);
+                if rows * cell.1 <= 8192 {
+                    break (cell, columns, rows);
+                }
+            }
+            share *= 0.9;
+        };
+        let size = (columns * cell.0, rows * cell.1);
+        self.texture(0);
+        while self.kept.textures.len() < 2 {
+            self.kept.textures.push(Image { texture: 0, width: 0, height: 0 });
+        }
+        let mut m = std::mem::take(&mut self.kept.memory.numbers);
+        let kept = &mut self.kept.textures[1];
+        if (kept.width, kept.height) != size || kept.texture == 0 || m.len() != 5 || m[4] != count as f32 {
+            if (kept.width, kept.height) != size || kept.texture == 0 {
+                gpu::free(kept.texture);
+                *kept = Image { texture: gpu::atlas(size.0, size.1), width: size.0, height: size.1 };
+            }
+            m = vec![0.0, 0.0, 1.0, 0.0, count as f32];
+        }
+        let atlas = kept.texture;
+        let holds = self.signal(2).is_some_and(|it| it.last(0) > 0.5) && m[1] > 0.0;
+        m[2] += self.dt;
+        if holds {
+            m[3] += self.dt;
+        } else {
+            m[3] = 0.0;
+            if m[1] == 0.0 || (self.dt > 0.0 && m[2] >= 0.999 / rate) {
+                m[2] = if m[1] == 0.0 { 0.0 } else { (m[2] - 1.0 / rate).min(1.0 / rate) };
+                m[0] = if m[1] == 0.0 { 0.0 } else { (m[0] + 1.0) % count as f32 };
+                m[1] = (m[1] + 1.0).min(count as f32);
+                let at = m[0] as u32;
+                gpu::part(picture, atlas, at % columns * cell.0, at / columns * cell.1, cell.0, cell.1);
+            }
+        }
+        let mut back = now[BACK].clamp(0.0, now[SECONDS]);
+        // On hold, one moment becomes the last seconds over and over.
+        if holds && now[HOW] < 0.5 {
+            let long = back.max(1.0 / rate).min(m[1] / rate);
+            back = long - (m[3] - (m[3] / long).floor() * long);
+        }
+        let mut given = now.to_vec();
+        given.resize(20, 0.0);
+        given.extend_from_slice(&[m[0], count as f32, m[1], columns as f32, 1.0 / columns as f32, 1.0 / rows as f32, rate, back]);
+        self.kept.memory.numbers = m;
+        let (target, pipeline) = (self.texture(0), self.pipeline(0, images::code(FRAMES)));
+        gpu::filter(target, pipeline, if now[HOW] > 2.5 { self.picture(1) } else { picture }, atlas, &given);
+        self.image(target)
+    }
+
     fn scan(&mut self) -> Two {
         let picture = self.picture(0);
         if picture == 0 {

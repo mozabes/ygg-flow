@@ -107,6 +107,12 @@
   "picture": "paper-flower.webp"
  },
  {
+  "file": "set-list.yggf",
+  "name": "Set list",
+  "about": "Four looks and one song. Every 8th beat goes to the next, and so do the keys 1 to 4.",
+  "picture": "set-list.webp"
+ },
+ {
   "file": "tab-music.yggf",
   "name": "Tab music",
   "about": "Rings that move to whatever another tab plays. You choose the tab.",

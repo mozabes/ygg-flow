@@ -8,7 +8,7 @@ import { useStore } from '../flow/store.ts';
 import { REPEAT, dependsOn, isFold, kindOf, nameOf, outputType, type Drive, type FlowNode, type SettingValue } from '../flow/types.ts';
 import { addFile } from './files.ts';
 import { useProblem } from './Graph.tsx';
-import { CONTROLS, Control, ControlPanel } from './Controls.tsx';
+import { CONTROLS, Control, ControlPanel, SceneButtons } from './Controls.tsx';
 import { Preview } from './Preview.tsx';
 import { useSession, useSlow } from './session.ts';
 import styles from './Inspector.module.css';
@@ -78,6 +78,7 @@ function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: numbe
       {!CONTROLS.has(node.kind) && kind.outputs.length > 0 && <PreviewSwitch node={node} />}
       {problem && <Text size="small" tone="danger" role="alert">{problem}</Text>}
       {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
+      {node.kind === 'scenes' && <SceneButtons node={node} />}
       {node.kind === 'time' && <TapTempo node={node} />}
       {node.kind === 'window' && <Button onClick={() => void session.engine.sources.chooseWindow(node.id)}>Choose a window</Button>}
       {node.kind === 'tabSound' && <ChooseTab node={node.id} />}
@@ -133,6 +134,10 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'shapeCopies.across': case 'shapeCopies.up': return s.how !== 2;
     case 'shapeCopies.radius': case 'shapeCopies.part': return s.how === 2;
     case 'shapeCopies.each': case 'shapeCopies.grow': case 'shapeCopies.fade': return s.how !== 1;
+    case 'scenes.angle': return s.how === 2 || s.how === 3;
+    case 'scenes.order': return !!node.inputs[8];
+    case 'frames.echoes': case 'frames.fade': case 'frames.mix': return s.how === 1;
+    case 'frames.angle': return s.how === 2;
     case 'star.inside': return s.shape === 0;
     case 'shapes.thick': return s.shape === 2;
     case 'mix.amount': return s.how !== 2;

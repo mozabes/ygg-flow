@@ -14,7 +14,7 @@ export async function openFake(given: (node: number, time: number, dt: number) =
   const text = (at: number, size: number) => new TextDecoder().decode(new Uint8Array(memory.buffer, at, size).slice());
   const make = () => { live.add(next); return next++; };
   const env: Record<string, (...args: number[]) => number | void> = {
-    gpu_texture: make, gpu_buffer: make, gpu_pipeline: make,
+    gpu_texture: make, gpu_atlas: make, gpu_buffer: make, gpu_pipeline: make,
     gpu_write: (it) => it,
     gpu_free: (it) => { if (!live.delete(it)) throw new Error(`${it} was freed twice`); },
     host_texture: () => 0,
