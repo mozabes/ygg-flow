@@ -31,8 +31,8 @@ class Build {
     if (!canConnect(edits.byId(this.flow), wire, to, input)) throw new Error(`Node ${wire.node} doesn't fit into input ${input} of ${to}.`);
     this.flow = edits.connect(this.flow, wire, to, input);
   }
-  drive(to: number, key: string, it: Ref, amount: number, channel = 0) {
-    this.flow = edits.drive(this.flow, to, { key, part: 0, from: from(it), channel, amount });
+  drive(to: number, key: string, it: Ref, amount: number, channel = 0, part = 0) {
+    this.flow = edits.drive(this.flow, to, { key, part, from: from(it), channel, amount });
   }
   keys(to: number, key: string, list: [number, number][], ease: Ease = 'smooth') {
     this.flow = edits.setKeys(this.flow, to, key, list.map(([time, value]) => ({ time, value, ease })));
@@ -40,6 +40,15 @@ class Build {
   group(name: string, ...ids: number[]) {
     const [flow, id] = edits.group(this.flow, new Set(ids), name);
     this.flow = edits.tidy(flow, id, height(flow));
+    return id;
+  }
+  repeat(name: string, settings: Record<string, SettingValue>, ...ids: number[]) {
+    const id = this.group(name, ...ids), known = KINDS.get('repeat')!.settings;
+    this.flow = edits.setRepeats(this.flow, id, true);
+    for (const [key, value] of Object.entries(settings)) {
+      const it = known.find((s) => s.key === key)!;
+      this.flow = edits.set(this.flow, id, key, it.kind === 'choice' ? it.options.indexOf(value as string) : value);
+    }
     return id;
   }
 }
@@ -444,6 +453,28 @@ mkdirSync('public/examples', { recursive: true });
   const back = it.add('gradient', { shape: 'Straight', from: '#1d2a44', middle: '#1d2a44', to: '#141d31' }, [], 'Behind');
   it.add('screen', {}, [it.add('blend', { mode: 'Over' }, [back, all])]);
   write('shape-shift', 'One word turns into another. Made of words, a cut out disc, copies and a mask.', it);
+}
+{
+  const it = new Build('Paper flower', 16);
+  // Everything about one petal. The Repeat makes 30 of it.
+  const which = it.add('whichCopy');
+  const breath = it.add('wave', { speed: 0.25, low: 0, high: 1 }, [], 'Breath');
+  const place = it.add('formula', { code: '# a3 goes around the circle\nr = 0.17 + b * 0.13\nx = cos(a3 * 6.2832) * r * 1.125\ny = sin(a3 * 6.2832) * r * 2' }, [which, breath], 'Place in the ring');
+  const petal = it.add('ellipse', { width: 0.36, height: 0.12 }, [], 'Petal');
+  it.drive(petal, 'x', place, 1, 1);
+  it.drive(petal, 'y', place, 1, 2);
+  it.drive(petal, 'turn', which, -360, 2);
+  it.drive(petal, 'width', breath, 0.22);
+  const paper = it.add('fill', { color: '#ff8f6b', opacity: 0.85 }, [petal], 'Paper');
+  const tint = it.add('formula', { code: 'r = 0\ng = 0.28 * cos(a3 * 6.2832)\nb = 0.35 * sin(a3 * 6.2832) + 0.2' }, [which], 'Tint');
+  it.drive(paper, 'color', tint, 1, 1, 1);
+  it.drive(paper, 'color', tint, 1, 2, 2);
+  it.repeat('30 petals', { count: 30, later: 0.27, blend: 'Multiply' }, which, breath, place, petal, paper, tint);
+  const heart = it.add('fill', { color: '#3d2b56' }, [it.add('ellipse', { width: 0.09, height: 0.09 }, [], 'Middle')], 'Plum');
+  const all = it.add('shapeLayers', {}, [paper, heart], 'Flower');
+  const back = it.add('gradient', { from: '#fdf6ea', middle: '#fbf0df', to: '#f3e3cc' }, [], 'Table');
+  it.add('screen', {}, [it.add('blend', { mode: 'Over' }, [back, all])]);
+  write('paper-flower', 'One petal, 30 times. A Repeat gives each its own place and color, and starts it a little later.', it);
 }
 {
   const it = new Build('Tab music', 60);

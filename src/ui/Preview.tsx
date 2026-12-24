@@ -3,12 +3,17 @@ import { barDef, lineDef, mountChart, sparklineDef, type ChartHandle } from '@mo
 import { useEffect, useRef, useState } from 'react';
 import type { Wire } from '../../nodes/catalog.ts';
 import type { Summary } from '../engine/engine.ts';
-import { useSession, type Preview as Shown } from './session.ts';
+import { useSession, type Preview as Shown, type Session } from './session.ts';
 import styles from './Preview.module.css';
 
 const short = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2));
 
-interface Props { node: number; output?: number; type: Wire | 'any'; label: string; isLarge?: boolean }
+const namesOf = (session: Session, it: { node: number; output: number; viewer: number }) => {
+  const at = session.at(it);
+  return session.engine.names(at.node, at.output);
+};
+
+interface Props { node: number; output?: number; /** Who shows it, if it isn't the node itself. */ viewer?: number; type: Wire | 'any'; label: string; isLarge?: boolean }
 
 /** What a node makes, as it makes it. */
 export function Preview(props: Props) {
@@ -41,7 +46,7 @@ function useShown(make: () => Omit<Shown, 'isVisible'> | null, element: React.Re
   }, [session, ...on]);
 }
 
-function Picture({ node, output = 0, type, label, isLarge }: Props) {
+function Picture({ node, output = 0, viewer = node, type, label, isLarge }: Props) {
   const session = useSession();
   const canvas = useRef<HTMLCanvasElement>(null);
   const camera = useRef({ around: 25, above: 20, distance: 4 });
@@ -50,10 +55,10 @@ function Picture({ node, output = 0, type, label, isLarge }: Props) {
   useShown(() => {
     const it = canvas.current!;
     return {
-      node, output, canvas: it, context: session.engine.gpu.openCanvas(it), camera: isSolid ? camera.current : undefined, isShape: type === 'shape',
+      node, output, viewer, canvas: it, context: session.engine.gpu.openCanvas(it), camera: isSolid ? camera.current : undefined, isShape: type === 'shape',
       onSummary: (s) => setNote(s.type === 'points' ? `${s.count.toLocaleString()} points` : s.type === 'mesh' ? `${(s.triangles * Math.max(1, s.copies)).toLocaleString()} triangles` : s.type === 'nothing' ? 'Nothing yet' : ''),
     };
-  }, canvas, [node, output, type]);
+  }, canvas, [node, output, viewer, type]);
 
   const turn = (e: React.PointerEvent) => {
     if (!isSolid || e.button !== 0 || !(isLarge || e.altKey)) return;
@@ -78,7 +83,7 @@ function Picture({ node, output = 0, type, label, isLarge }: Props) {
 }
 
 /** One channel is a line of its last seconds, a few are lines together, and many are bars of what they are now. */
-function SignalChart({ node, output = 0, label, isLarge }: Props) {
+function SignalChart({ node, output = 0, viewer = node, label, isLarge }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const session = useSession();
   const [state, setState] = useState<{ text: string; isEmpty: boolean }>({ text: '', isEmpty: true });
@@ -87,13 +92,13 @@ function SignalChart({ node, output = 0, label, isLarge }: Props) {
   useShown(() => {
     let chart: ChartHandle<any> | null = null, shape = '';
     return {
-      node, output,
+      node, output, viewer,
       onSummary: (s: Summary) => {
         if (s.type !== 'signal') return setState((old) => (old.isEmpty ? old : { text: '', isEmpty: true }));
         const text = s.count === 1 ? short(s.last[0]) : `${s.count} channels`;
         setState((old) => (old.text === text && !old.isEmpty ? old : { text, isEmpty: false }));
         if (isLarge) {
-          const names = s.count > 1 && s.count <= 8 ? session.engine.names(node, output).split('\n') : [];
+          const names = s.count > 1 && s.count <= 8 ? namesOf(session, { node, output, viewer }).split('\n') : [];
           setChannels(names.map((name, c) => [name, short(s.last[c])]));
         }
         if (!box.current) return;
@@ -116,7 +121,7 @@ function SignalChart({ node, output = 0, label, isLarge }: Props) {
         else chart = mountChart(box.current, def as any, props as any);
       },
     };
-  }, box, [node, output, label, isLarge]);
+  }, box, [node, output, viewer, label, isLarge]);
   return (
     <div className={styles.signal} data-large={isLarge || undefined}>
       <div ref={box} className={styles.chart} />
@@ -141,10 +146,10 @@ function domain(list: number[]): [number, number] {
   return [low, high];
 }
 
-function Events({ node, output = 0 }: Props) {
+function Events({ node, output = 0, viewer = node }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(0);
-  useShown(() => ({ node, output, onSummary: (s) => setCount(s.type === 'event' ? s.count : 0) }), box, [node, output]);
+  useShown(() => ({ node, output, viewer, onSummary: (s) => setCount(s.type === 'event' ? s.count : 0) }), box, [node, output, viewer]);
   return (
     <div ref={box} className={styles.events}>
       <span key={count} className={styles.flash} data-on={count > 0 || undefined} />
@@ -153,19 +158,19 @@ function Events({ node, output = 0 }: Props) {
   );
 }
 
-function Rows({ node, output = 0, isLarge }: Props) {
+function Rows({ node, output = 0, viewer = node, isLarge }: Props) {
   const session = useSession();
   const box = useRef<HTMLDivElement>(null);
   const [table, setTable] = useState<{ rows: string[][]; count: number }>({ rows: [], count: 0 });
   useShown(() => {
     let last = '';
-    return { node, output, onSummary: (s) => {
-      const text = s.type === 'table' ? `${s.rows}\x1d${session.engine.names(node, output)}` : '';
+    return { node, output, viewer, onSummary: (s) => {
+      const text = s.type === 'table' ? `${s.rows}\x1d${namesOf(session, { node, output, viewer })}` : '';
       if (text === last) return;
       last = text;
       setTable({ count: s.type === 'table' ? s.rows : 0, rows: text ? text.slice(text.indexOf('\x1d') + 1).split('\x1e').map((it) => it.split('\x1f')) : [] });
     } };
-  }, box, [node, output]);
+  }, box, [node, output, viewer]);
   const [head, ...rows] = table.rows;
   return (
     <div ref={box} className={styles.table} data-large={isLarge || undefined}>

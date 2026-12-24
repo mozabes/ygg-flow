@@ -3,6 +3,7 @@
 use crate::kinds::*;
 use crate::maths::{self, TURN, mix};
 use crate::value::Signal;
+use std::rc::Rc;
 
 /// What a node keeps from one frame to the next: a number or a list for each channel.
 #[derive(Default)]
@@ -81,6 +82,22 @@ pub fn mixed(now: &[f32], a: &Signal, b: &Signal) -> Signal {
             it
         }
     }
+}
+
+/// The copies of a Repeat: side by side, added, or their average. Sound is one sound.
+pub fn together(now: &[f32], all: &[Rc<Signal>]) -> Signal {
+    let mut it = (*all[0]).clone();
+    let how = if it.rate > 0.0 { 1 } else { now[repeat::SIGNALS] as u32 };
+    if how == 0 {
+        // Copies have the same names, so those would only tell apart what is in one copy.
+        it.names = if it.channels.len() == 1 { Vec::new() } else { all.iter().enumerate().flat_map(|(k, it)| (0..it.channels.len()).map(move |c| format!("{} {}", it.name(c), k + 1))).collect() };
+        it.channels = all.iter().flat_map(|it| it.channels.iter().cloned()).collect();
+        return it;
+    }
+    for other in &all[1..] {
+        it = both(&it, other, |a, b| a + b);
+    }
+    if how == 2 { it.map(|_, x| x / all.len() as f32) } else { it }
 }
 
 pub fn remap(now: &[f32], it: &Signal) -> Signal {

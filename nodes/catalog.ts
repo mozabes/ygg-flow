@@ -6,14 +6,14 @@ export type Wire = 'signal' | 'event' | 'image' | 'shape' | 'points' | 'mesh' | 
 export type Port = { name: string; type: Wire | 'any'; optional?: boolean };
 
 export type Setting =
-  | { key: string; label: string; kind: 'number'; value: number; min: number; max: number; step: number; help?: string }
+  | { key: string; label: string; kind: 'number'; value: number; min: number; max: number; step: number; help?: string; /** It can't be driven, or have keys. */ isFixed?: boolean }
   | { key: string; label: string; kind: 'choice'; value: number; options: string[]; help?: string }
   | { key: string; label: string; kind: 'toggle'; value: number; help?: string }
   | { key: string; label: string; kind: 'color'; value: [number, number, number]; help?: string }
   | { key: string; label: string; kind: 'text' | 'code' | 'column'; value: string; help?: string }
   | { key: string; label: string; kind: 'file'; value: string; accept: string; help?: string };
 
-export const GROUPS = ['Sources', 'Signals', 'Images', 'Shapes', 'Points and meshes', 'Tables', 'Code', 'Output', 'Notes'] as const;
+export const GROUPS = ['Sources', 'Signals', 'Images', 'Shapes', 'Points and meshes', 'Tables', 'Repeat', 'Code', 'Output', 'Notes'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export interface NodeKind {
@@ -744,6 +744,23 @@ export const CATALOG: NodeKind[] = [
       num('text', 'Text size', 0.036, 0.01, 0.15, 0.001, 'Lines and dots grow with it.'), toggle('words', 'Names, numbers and grid', true),
       num('share', 'Shown', 1, 0, 1, 0.01, 'From left to right. Keys on it draw the chart over time.'), num('turn', 'Turn', -35, -360, 360, 1), num('tilt', 'Tilt', 30, 0, 90, 1),
     ],
+  },
+
+  // ── Repeat ──
+  {
+    kind: 'repeat', label: 'Repeat', group: 'Repeat', about: 'Runs the nodes inside it many times, and puts the results together.',
+    // Its ports are those of the nodes inside.
+    inputs: [], outputs: [],
+    settings: [
+      { ...whole('count', 'Times', 6, 1, 100), isFixed: true } as Setting,
+      { ...num('later', 'Later, each', 0, -5, 5, 0.01, 'How many seconds each copy is behind the one before.'), isFixed: true } as Setting,
+      choice('blend', 'Blend', ['Over', 'Add', 'Screen', 'Multiply', 'Difference', 'Lighter', 'Darker'], 0, 'How the copies lie on each other. The last one is on top.'),
+      choice('signals', 'Signals', ['Side by side', 'Added', 'Average'], 0, 'Sounds are always added.'),
+    ],
+  },
+  {
+    kind: 'whichCopy', label: 'Which copy', group: 'Repeat', about: 'Inside a Repeat, this is another number for each copy. Drive settings with it to make them differ. The pictures in there are of the first copy.',
+    inputs: [], outputs: [{ name: 'Copy', type: 'signal' }], settings: [whole('seed', 'Seed', 1, 0, 999, 'For the random channel.')],
   },
 
   // ── Code ──

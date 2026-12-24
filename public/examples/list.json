@@ -101,6 +101,12 @@
   "picture": "shape-shift.webp"
  },
  {
+  "file": "paper-flower.yggf",
+  "name": "Paper flower",
+  "about": "One petal, 30 times. A Repeat gives each its own place and color, and starts it a little later.",
+  "picture": "paper-flower.webp"
+ },
+ {
   "file": "tab-music.yggf",
   "name": "Tab music",
   "about": "Rings that move to whatever another tab plays. You choose the tab.",

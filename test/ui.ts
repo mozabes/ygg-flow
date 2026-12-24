@@ -512,6 +512,34 @@ steps.push(['a node without its preview is smaller, and only runs when something
   const after = await look();
   assert.ok(before.drawn > 3 && after.drawn === 0 && after.height < before.height, JSON.stringify({ before, after }));
 }]);
+steps.push(['Repeat comes with something in it, and R repeats what is selected', async () => {
+  await page.evaluate(async () => { const { emptyFlow } = await import('/src/flow/types.ts' as string); (window as any).flow.store.open(emptyFlow('Repeats')); });
+  await wait(200);
+  await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('nav[aria-label="Library"] button')].find((it) => it.textContent === 'Repeat')!.click());
+  await wait(700);
+  const seen = await page.evaluate(() => {
+    const { store, engine } = (window as any).flow, it = store.flow.nodes.find((n: any) => n.kind === 'repeat'), at = engine.outputOf({ node: it.shows.outputs[0].node, output: 0 }, it.id);
+    return { summary: engine.summary(at.node), title: document.querySelector(`[data-node="${it.id}"]`)!.textContent, panel: document.querySelector('aside')!.textContent, inside: store.flow.nodes.length };
+  });
+  assert.deepEqual([seen.summary.type, seen.summary.count, seen.inside], ['shape', 6, 3]);
+  assert.ok(seen.title!.includes('6 times') && seen.panel!.includes('Later, each') && !seen.panel!.includes('Side by side'), JSON.stringify(seen));
+  // A node becomes a Repeat, a Repeat a group, and that a Repeat again.
+  await page.evaluate(async () => { const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string); let id = 0; store.edit((it: any) => { const [next, made] = edits.add(it, 'noise', 500, 0); id = made; return next; }); store.select([id]); });
+  await wait(100);
+  const kinds: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('r');
+    await wait(250);
+    kinds.push(await page.evaluate(() => { const { store } = (window as any).flow; return store.node([...store.selected][0]).kind; }));
+  }
+  assert.deepEqual(kinds, ['repeat', 'group', 'repeat']);
+  const button = await page.evaluateHandle(() => [...document.querySelectorAll('aside button')].find((it) => it.textContent === 'Add a Which copy node'));
+  await (button as any).click();
+  await wait(250);
+  assert.deepEqual(await page.evaluate(() => { const { store } = (window as any).flow; return [store.node(store.within).kind, store.flow.nodes.filter((n: any) => n.within === store.within).map((n: any) => n.kind).sort()]; }), ['repeat', ['noise', 'whichCopy']]);
+  await page.evaluate(() => (window as any).flow.store.enter(undefined));
+  await wait(150);
+}]);
 steps.push(['a project gets its own size', async () => {
   await page.evaluate(() => (window as any).flow.store.select([]));
   await wait(200);

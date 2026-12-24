@@ -2,7 +2,7 @@ import { Button, Menu, MenuDivider, MenuItem, MenuLabel, Text } from '@mozabes/y
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as edits from '../flow/edits.ts';
 import { newDrag, useStore } from '../flow/store.ts';
-import { GROUP, canConnect, kindOf, nameOf, outputType, portsOf, unskipped, type FlowNode, type From } from '../flow/types.ts';
+import { REPEAT, canConnect, isFold, kindOf, nameOf, outputType, portsOf, unskipped, type FlowNode, type From } from '../flow/types.ts';
 import { Preview } from './Preview.tsx';
 import { CONTROLS, Control } from './Controls.tsx';
 import { useSession } from './session.ts';
@@ -170,7 +170,7 @@ export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: b
         // Dropped on a node, a wire goes to the first free input that takes it, and a signal can drive a setting.
         const ports = portsOf(known, node).inputs.filter((it) => canConnect(known, from, it.node, it.index));
         const free = ports.filter((it) => !known.get(it.node)!.inputs[it.index]).sort((a, b) => (a.node === b.node ? a.index - b.index : 0))[0];
-        if (outputType(known, from) === 'signal' && node.kind !== GROUP && !(free && !free.port.optional)) return actions.onDrive(id, from, [m.clientX, m.clientY]);
+        if (outputType(known, from) === 'signal' && !isFold(node) && !(free && !free.port.optional)) return actions.onDrive(id, from, [m.clientX, m.clientY]);
         const chosen = free ?? ports[0];
         if (chosen) store.edit((it) => edits.connect(it, from, chosen.node, chosen.index));
         return;
@@ -261,7 +261,7 @@ const isSameNode = (a: NodeProps, b: NodeProps) => {
   if (a.node !== b.node || a.isSelected !== b.isSelected || a.fits !== b.fits) return false;
   if (a.nodes === b.nodes) return true;
   const { outputs } = portsOf(a.nodes, a.node);
-  return a.node.kind !== GROUP && outputs.every((it) => outputType(a.nodes, { node: it.node, output: it.index }) === outputType(b.nodes, { node: it.node, output: it.index }));
+  return !isFold(a.node) && outputs.every((it) => outputType(a.nodes, { node: it.node, output: it.index }) === outputType(b.nodes, { node: it.node, output: it.index }));
 };
 
 const Node = memo(function Node({ node, nodes, isSelected, onPress, onPort, fits }: NodeProps) {
@@ -271,19 +271,19 @@ const Node = memo(function Node({ node, nodes, isSelected, onPress, onPort, fits
   const color = COLORS[type], seen = node.isSkipped ? unskipped(nodes, { node: node.id, output: 0 }) : made;
   return (
     <section
-      className={styles.node} data-node={node.id} data-selected={isSelected || undefined} data-group={node.kind === GROUP || undefined} data-skipped={node.isSkipped || undefined} data-problem={problem ? '' : undefined}
+      className={styles.node} data-node={node.id} data-selected={isSelected || undefined} data-group={isFold(node) || undefined} data-skipped={node.isSkipped || undefined} data-problem={problem ? '' : undefined}
       style={{ transform: `translate(${node.x}px, ${node.y}px)`, width: WIDTH, height: heightOf(nodes, node), '--node': color } as React.CSSProperties}
       aria-label={nameOf(node)} onPointerDown={(e) => onPress(e, node.id)}
-      onDoubleClick={() => { if (node.kind === GROUP) store.enter(node.id); }}
+      onDoubleClick={() => { if (isFold(node)) store.enter(node.id); }}
     >
       <header className={styles.title} data-driven={node.drives.length || undefined}>
         <span className={styles.name}>{nameOf(node)}</span>
-        {node.isSkipped ? <span className={styles.kind}>Skipped</span> : node.name && node.kind !== GROUP && <span className={styles.kind}>{kind.label}</span>}
-        {node.kind === GROUP && <span className={styles.kind}>{[...nodes.values()].filter((it) => it.within === node.id).length} nodes</span>}
+        {node.isSkipped ? <span className={styles.kind}>Skipped</span> : node.name && !isFold(node) && <span className={styles.kind}>{kind.label}</span>}
+        {isFold(node) && <span className={styles.kind}>{node.kind === REPEAT ? `${node.settings.count} times` : `${[...nodes.values()].filter((it) => it.within === node.id).length} nodes`}</span>}
       </header>
       {edits.previewOf(node) > 0 && (
         <div className={styles.preview}>
-          {problem ? <div className={styles.problem}><Text size="small">{problem}</Text></div> : CONTROLS.has(node.kind) ? <Control node={node} /> : <Preview node={seen?.node ?? node.id} output={seen?.output} type={type} label={`${nameOf(node)}, now`} />}
+          {problem ? <div className={styles.problem}><Text size="small">{problem}</Text></div> : CONTROLS.has(node.kind) ? <Control node={node} /> : <Preview node={seen?.node ?? node.id} output={seen?.output} viewer={node.id} type={type} label={`${nameOf(node)}, now`} />}
         </div>
       )}
       {(['input', 'output'] as const).map((side) => (side === 'input' ? inputs : outputs).map(({ port, node: owner, index }, i) => {
@@ -312,18 +312,18 @@ export function wireAt(x: number, y: number): [number, number] | null {
 
 export function useProblem(id: number): string | undefined {
   const session = useSession();
-  const [it, setIt] = useState(session.engine.problems.get(id));
-  useEffect(() => session.onSlow(() => setIt(session.engine.problems.get(id))), [session, id]);
+  const [it, setIt] = useState(session.engine.problemOf(id));
+  useEffect(() => session.onSlow(() => setIt(session.engine.problemOf(id))), [session, id]);
   return it;
 }
 
 /** What can be done with the nodes that are selected. */
-export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' | 'ungroup' | 'skip' | 'preview' | 'remove' | 'keep', () => void> }) {
+export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' | 'ungroup' | 'repeat' | 'skip' | 'preview' | 'remove' | 'keep', () => void> }) {
   const { store } = useSession();
   const selected = useStore(store, (it) => it.selected);
   const isSkipped = [...selected].every((id) => store.node(id)?.isSkipped);
   const isHidden = [...selected].every((id) => store.node(id)?.hidesPreview);
-  const isGroup = selected.size === 1 && store.node([...selected][0])?.kind === GROUP;
+  const only = selected.size === 1 ? store.node([...selected][0]) : undefined, isGroup = !!only && isFold(only);
   if (!selected.size) return <Menu><MenuLabel>Select a node first</MenuLabel></Menu>;
   return (
     <Menu>
@@ -333,6 +333,7 @@ export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' |
       <MenuItem shortcut="V" onSelect={run.preview}>{isHidden ? 'Show preview' : 'Hide preview'}</MenuItem>
       <MenuDivider />
       {isGroup ? <MenuItem shortcut="Ctrl+Shift+G" onSelect={run.ungroup}>Ungroup</MenuItem> : <MenuItem shortcut="Ctrl+G" onSelect={run.group}>Group</MenuItem>}
+      <MenuItem shortcut="R" onSelect={run.repeat}>{only?.kind === REPEAT ? 'Don’t repeat' : 'Repeat'}</MenuItem>
       {isGroup && <MenuItem onSelect={run.keep}>Keep in the library</MenuItem>}
       <MenuDivider />
       <MenuItem danger shortcut="Del" onSelect={run.remove}>Delete</MenuItem>

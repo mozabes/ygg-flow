@@ -1,5 +1,6 @@
 import { createHost } from '../../../ygg-rattle-wasm/src/host.js';
-import { forEngine, type Flow } from '../flow/types.ts';
+import { forEngine, type Flow, type From } from '../flow/types.ts';
+import { spread, type Spread } from '../flow/repeat.ts';
 import { Gpu, type Memory } from './gpu.ts';
 import { Sound } from './sound.ts';
 import { Sources } from './sources.ts';
@@ -41,6 +42,9 @@ export type Summary =
 export class Engine {
   readonly problems = new Map<number, string>();
   onProblems = () => {};
+  /** The project with its Repeats written out, which is what runs. */
+  private spread!: Spread;
+  private ids = new Map<string, number>();
 
   private constructor(readonly gpu: Gpu, readonly sound: Sound, readonly sources: Sources, private program: Program, private app: number) {}
 
@@ -100,11 +104,24 @@ export class Engine {
     call(this.program, this.app);
   }
 
-  setFlow(flow: Flow) {
+  setFlow(project: Flow) {
+    this.spread = spread(project, this.ids);
+    const { flow } = this.spread;
     this.given(new TextEncoder().encode(forEngine(flow)), (p, app) => p.set_graph(app));
     this.sources.setFlow(flow);
     const ids = new Set(flow.nodes.map((it) => it.id));
     for (const id of this.problems.keys()) if (!ids.has(id)) this.problems.delete(id);
+  }
+  /** An output as a node or a group outside of a Repeat gets it: all copies together. */
+  outputOf(from: From, viewer: number): From {
+    return this.spread.outputOf(from, viewer);
+  }
+  copiesOf(node: number): number[] {
+    return this.spread.copies.get(node) ?? [];
+  }
+  /** What is wrong with a node, or with one of its copies in a Repeat. */
+  problemOf(node: number): string | undefined {
+    return [node, ...this.copiesOf(node)].map((id) => this.problems.get(id)).find((it) => it);
   }
   restart() {
     this.program.restart(this.app);

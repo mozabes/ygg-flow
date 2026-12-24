@@ -1,6 +1,7 @@
 /** The engine in Node, with a GPU that only counts. Signals from the page are what a test gives. */
 import { readFile } from 'node:fs/promises';
 import { createHost } from '../../ygg-rattle-wasm/src/host.js';
+import { spread } from '../src/flow/repeat.ts';
 import { emptyFlow, forEngine, newNode, type Flow, type FlowNode, type SettingValue } from '../src/flow/types.ts';
 
 const bytes = await readFile(new URL('../public/engine.wasm', import.meta.url));
@@ -39,11 +40,15 @@ export async function openFake(given: (node: number, time: number, dt: number) =
   const p = instance.exports as any;
   memory = p.memory;
   host.attach(memory);
-  const app = p.start();
+  const app = p.start(), names = new Map<string, number>();
+  let out = spread(emptyFlow(), names);
   const give = (data: Uint8Array) => new Uint8Array(memory.buffer, p.room(app, data.length), data.length).set(data);
   return {
     live, calls, problems, spoken, words, shapes, program: p, app, give,
-    setFlow: (flow: Flow) => { give(new TextEncoder().encode(forEngine(flow))); p.set_graph(app); },
+    /** An output as it is outside of the Repeats around it. */
+    outside: (node: number, viewer: number, output = 0) => out.outputOf({ node, output }, viewer).node,
+    spread: () => out,
+    setFlow: (flow: Flow) => { out = spread(flow, names); give(new TextEncoder().encode(forEngine(out.flow))); p.set_graph(app); },
     run: (wanted: number[], time: number, dt = 1 / 60) => { give(new Uint8Array(new Uint32Array(wanted).buffer)); p.run(app, time, dt); },
     list: (node: number, output = 0): number[] => { const size = p.summary(app, node, output); return [...new Float32Array(memory.buffer, p.list_at(app), size)]; },
     /** The last value of each channel. */

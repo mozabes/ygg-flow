@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Engine, Summary } from '../engine/engine.ts';
-import { GROUP, outputType } from '../flow/types.ts';
+import { isFold, outputType, type From } from '../flow/types.ts';
 import { byId } from '../flow/edits.ts';
 import type { Store } from '../flow/store.ts';
 
@@ -8,6 +8,8 @@ import type { Store } from '../flow/store.ts';
 export interface Preview {
   node: number;
   output: number;
+  /** The node or group that shows it. Outside of a Repeat, that is all copies together. */
+  viewer: number;
   canvas?: HTMLCanvasElement;
   context?: GPUCanvasContext;
   isVisible: boolean;
@@ -77,8 +79,11 @@ export class Session {
     const { engine, store } = this, { flow } = store;
     const seen = [...this.previews].filter((it) => it.isVisible);
     const screen = flow.nodes.find((it) => it.kind === 'screen');
-    const wanted = new Set(seen.map((it) => it.node));
-    for (const it of flow.nodes) if (it.kind === 'screen' || it.kind === 'speaker') wanted.add(it.id);
+    const wanted = new Set(seen.map((it) => this.at(it).node));
+    for (const it of flow.nodes) {
+      if (it.kind === 'screen') wanted.add(it.id);
+      if (it.kind === 'speaker') [it.id, ...engine.copiesOf(it.id)].forEach((id) => wanted.add(id));
+    }
     engine.sources.isPlaying = this.isPlaying;
     engine.run([...wanted], this.time, dt);
     const shown = screen ? engine.imageInto(screen.id) : 0;
@@ -88,17 +93,18 @@ export class Session {
     this.count++;
     let turn = 0;
     for (const it of seen) {
-      const mine = this.count + turn++;
+      const mine = this.count + turn++, { node, output } = this.at(it);
       if (it.context && mine % 2 === 0) {
-        if (it.camera) engine.gpu.show(engine.smallView(it.node, it.camera.around, it.camera.above, it.camera.distance), it.context);
-        else if (it.isShape) engine.gpu.show(engine.smallView(it.node), it.context);
-        else engine.gpu.show(engine.image(it.node, it.output), it.context);
+        if (it.camera) engine.gpu.show(engine.smallView(node, it.camera.around, it.camera.above, it.camera.distance), it.context);
+        else if (it.isShape) engine.gpu.show(engine.smallView(node), it.context);
+        else engine.gpu.show(engine.image(node, output), it.context);
       }
     }
     const from = performance.now();
     for (const it of seen.filter((s) => s.onSummary && this.count - (s.told ?? 0) >= 5).sort((a, b) => (a.told ?? 0) - (b.told ?? 0))) {
       it.told = this.count;
-      it.onSummary!(engine.summary(it.node, it.output));
+      const { node, output } = this.at(it);
+      it.onSummary!(engine.summary(node, output));
       if (performance.now() - from > FOR_CHARTS) break;
     }
     engine.gpu.submit();
@@ -133,10 +139,15 @@ export class Session {
     this.unsubscribe();
   }
 
+  /** Where the engine has what a preview shows. */
+  at(it: { node: number; output: number; viewer: number }): From {
+    return this.engine.outputOf({ node: it.node, output: it.output }, it.viewer);
+  }
+
   /** What a node's picture is of. An output node shows what goes into it. */
   typeOf(id: number, output = 0) {
     const nodes = byId(this.store.flow), node = nodes.get(id);
-    if (!node || node.kind === GROUP) return 'any';
+    if (!node || isFold(node)) return 'any';
     if (node.kind === 'screen' || node.kind === 'record') return 'image';
     if (node.kind === 'speaker') return 'signal';
     return outputType(nodes, { node: id, output });

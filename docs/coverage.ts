@@ -67,6 +67,7 @@ const MATCHES: Record<string, Record<string, Match>> = {
     Button: ['yes', 'button'],
     Slider: ['yes', 'slider', 'And Pad for two at once'],
     Annotate: ['yes', 'note'],
+    Replicator: ['yes', 'repeat', 'With a number of copies, not a row of a table for each'],
   },
   MAT: {
     Phong: ['yes', 'render'], Constant: ['partly', 'render', 'Light in shadows at 1'], 'Point Sprite': ['yes', 'render', 'Points'], PBR: ['partly', 'wrap', 'An image and shine'], GLSL: ['partly', 'shader', 'On the image, not on a mesh'],

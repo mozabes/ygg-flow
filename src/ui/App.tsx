@@ -7,7 +7,7 @@ import { CATALOG } from '../../nodes/catalog.ts';
 import { record } from '../engine/record.ts';
 import * as edits from '../flow/edits.ts';
 import { useStore } from '../flow/store.ts';
-import { GROUP, canConnect, emptyFlow, nameOf, newNode, readFlow, type Flow, type FlowNode, type From } from '../flow/types.ts';
+import { REPEAT, canConnect, emptyFlow, isFold, nameOf, newNode, readFlow, type Flow, type FlowNode, type From } from '../flow/types.ts';
 import { CONTROLS } from './Controls.tsx';
 import * as files from './files.ts';
 import { Graph, NodeMenu, wireAt, type GraphActions } from './Graph.tsx';
@@ -120,7 +120,7 @@ export function App({ examples }: { examples: files.Example[] }) {
 
   const addAt = (kind: string, [x, y]: [number, number], from?: From, into?: [number, number] | null) => {
     store.edit((flow) => {
-      const [next, id] = edits.add(flow, kind, Math.round(x), Math.round(y), store.within);
+      const [next, id] = kind === REPEAT ? edits.addRepeat(flow, x, y, store.within) : edits.add(flow, kind, Math.round(x), Math.round(y), store.within);
       queueMicrotask(() => store.select([id]));
       if (into) return edits.putIn(next, id, ...into);
       if (!from) return next;
@@ -167,9 +167,18 @@ export function App({ examples }: { examples: files.Example[] }) {
       store.edit((flow) => { const [next, made] = edits.group(flow, new Set(store.selected), 'Group'); id = made; return next; });
       store.select([id]);
     },
+    /** A group becomes a Repeat or a group again, and other nodes are folded into a Repeat. */
+    repeat: () => {
+      const all = [...store.selected], first = all.length === 1 ? store.node(all[0]) : undefined;
+      if (!all.length) return;
+      if (first && isFold(first)) return store.edit((flow) => edits.setRepeats(flow, first.id, first.kind !== REPEAT));
+      let id = 0;
+      store.edit((flow) => { const [next, made] = edits.group(flow, new Set(all), 'Group'); id = made; return edits.setRepeats(next, made, true); });
+      store.select([id]);
+    },
     ungroup: () => { for (const id of store.selected) store.edit((flow) => edits.ungroup(flow, id)); },
     skip: () => {
-      const all = [...store.selected].filter((id) => store.node(id)?.kind !== GROUP), isSkipped = !all.every((id) => store.node(id)?.isSkipped);
+      const all = [...store.selected].filter((id) => !isFold(store.node(id)!)), isSkipped = !all.every((id) => store.node(id)?.isSkipped);
       if (all.length) store.edit((flow) => all.reduce((it, id) => edits.change(it, id, { isSkipped: isSkipped || undefined }), flow));
     },
     preview: () => {
@@ -228,7 +237,7 @@ export function App({ examples }: { examples: files.Example[] }) {
     'mod+c': run.copy, 'mod+x': () => { run.copy(); run.remove(); }, 'mod+v': paste, 'mod+d': run.duplicate, 'mod+g': run.group, 'mod+shift+g': run.ungroup,
     'mod+a': () => store.select(store.flow.nodes.filter((it) => it.within === store.within).map((it) => it.id)),
     delete: run.remove, backspace: run.remove, space: () => session.play(), home: () => session.seek(0),
-    'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), v: free('v', run.preview), w: free('w', openWindow), p: free('p', () => void savePicture()),
+    'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), v: free('v', run.preview), r: free('r', run.repeat), w: free('w', openWindow), p: free('p', () => void savePicture()),
     '[': () => toggle('library'), ']': () => toggle('settings'), t: free('t', () => toggle('timeline')), b: free('b', () => toggle('backdrop')), ',': () => step(-1), '.': () => step(1), '?': () => setIsHelp(true),
     escape: () => { if (isShow) closeShow(); else if (store.selected.size) store.select([]); else if (store.within !== undefined) store.enter(store.node(store.within)?.within); },
   }, { enabled: !recording && !adding && !driving && !pending && !isHelp });
@@ -403,5 +412,5 @@ export function App({ examples }: { examples: files.Example[] }) {
 const KEYS = [
   ['Double-click, Tab', 'Add a node'], ['Drag a port', 'Make a wire. On empty space, it asks what to add'], ['Signal onto a node', 'Drive one of its settings'], ['Double-click a wire', 'Delete it'],
   ['Shift + drag', 'Select several'], ['Alt + drag a preview', 'Turn points and meshes'], ['Space', 'Play or pause'], ['Home', 'Back to the start'], ['F', 'Show on the whole screen'], ['H', 'Fit the graph'], ['[   ]   T', 'Open or close the library, the settings and the timeline'], ['B', 'Show the output behind the graph'], ['X', 'Skip what is selected'], ['V', 'Hide or show the previews of what is selected'], [',   .', 'One frame back or on'], ['P', 'Save a picture'], ['W', 'Show the output in its own window. Double click makes it whole screen'],
-  ['Ctrl+G', 'Group'], ['Ctrl+D', 'Duplicate'], ['Delete', 'Delete, and join what was on both sides'], ['Esc', 'Select nothing, or leave the group'],
+  ['Ctrl+G', 'Group'], ['R', 'Repeat, or stop repeating'], ['Ctrl+D', 'Duplicate'], ['Delete', 'Delete, and join what was on both sides'], ['Esc', 'Select nothing, or leave the group'],
 ];

@@ -23,13 +23,14 @@ It needs `ygg-rattle-wasm`, a built `ygg-animation` and `ygg-animation-rattle` b
 | Key, clip | A setting's value at a time, and the part of the timeline in which a node runs |
 | Feedback | The image from the frame before, to make loops |
 | Copies | A mesh at each of many points |
+| Repeat | A group that runs many times. A Which copy node inside makes each copy different, and each can start a little later |
 | Group | Nodes folded into one. It can show any of their inputs, outputs and settings, and be kept in the library |
 | Run | What a node does in a frame |
 | Show | The result on the whole screen |
 
 ## How it works
 
-- `nodes/catalog.ts` lists the 117 kinds of nodes, for the editor and the engine both.
+- `nodes/catalog.ts` lists the 119 kinds of nodes, for the editor and the engine both.
 - `engine/` runs a frame. Only nodes that can be seen, or lead to Screen, Speaker or Record, are run.
 - `order/` decides what runs when. `npm run prove` proves that for any graph, each node that has a place in the order comes after everything wired into it. It doesn't prove the rest of the engine, which runs the nodes in that order.
 - `src/engine/` is the browser's side: WebGPU, sound, files, camera, MIDI and recording.

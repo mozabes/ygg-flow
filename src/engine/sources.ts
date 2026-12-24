@@ -332,7 +332,9 @@ export class Sources {
   /** Where a file with this length is, at a time. */
   private place(time: number, speed: number, length: number, loops: boolean) {
     const at = time * speed;
-    return loops ? at % Math.max(length, 0.001) : Math.min(at, length);
+    const whole = Math.max(length, 0.001);
+    // Before the start, for what a Repeat runs later.
+    return loops ? ((at % whole) + whole) % whole : Math.max(0, Math.min(at, length));
   }
 
   private video(node: FlowNode, [fit, speed, loop]: Float32Array, time: number): number {

@@ -1,6 +1,6 @@
 /** Changes to a project. Each gives a new one, and nodes that stay the same are the same objects. */
 import {
-  GROUP, canConnect, dependsOn, kindOf, newNode, outputType, portsOf, settingOf,
+  GROUP, REPEAT, canConnect, dependsOn, isFold, kindOf, newNode, outputType, portsOf, settingOf,
   type Drive, type Flow, type FlowNode, type From, type Key, type SettingValue, type Shows,
 } from './types.ts';
 
@@ -172,9 +172,29 @@ export function group(flow: Flow, ids: Set<number>, name: string): [Flow, number
 }
 export function ungroup(flow: Flow, id: number): Flow {
   const node = byId(flow).get(id);
-  if (node?.kind !== GROUP) return flow;
+  if (!node || !isFold(node)) return flow;
   return { ...flow, nodes: flow.nodes.filter((it) => it.id !== id).map((it) => (it.within === id ? { ...it, within: node.within } : it)) };
 }
+/** A place to the left of all that is in a group. */
+export function leftOf(flow: Flow, within: number): [number, number] {
+  const all = flow.nodes.filter((it) => it.within === within);
+  return all.length ? [Math.min(...all.map((it) => it.x)) - WIDTH - 84, Math.min(...all.map((it) => it.y))] : [0, 0];
+}
+/** Makes a group into a Repeat, or back. */
+export function setRepeats(flow: Flow, id: number, repeats: boolean): Flow {
+  return change(flow, id, (it) => (isFold(it) ? { kind: repeats ? REPEAT : GROUP, settings: repeats ? newNode(REPEAT, 0, 0, 0).settings : {}, name: it.name === 'Group' ? undefined : it.name } : {}));
+}
+/** A Repeat with something in it that shows how it works: a row of stars, each with its own place. */
+export function addRepeat(flow: Flow, x: number, y: number, within?: number): [Flow, number] {
+  let which = 0, star = 0, id = 0;
+  [flow, which] = add(flow, 'whichCopy', 0, 0, within);
+  [flow, star] = add(flow, 'star', WIDTH + 84, 0, within);
+  flow = drive(set(flow, star, 'size', 0.2), star, { key: 'x', part: 0, from: { node: which, output: 0 }, channel: 1, amount: 0.75 });
+  [flow, id] = group(flow, new Set([which, star]), 'Repeat');
+  flow = change(setRepeats(flow, id, true), id, { name: undefined, x: Math.round(x), y: Math.round(y), shows: { inputs: [], outputs: [{ node: star, output: 0 }], settings: [] } });
+  return [flow, id];
+}
+
 /** Shows a part of an inner node on its group, or hides it. */
 export function toggleShown(flow: Flow, group: number, side: keyof Shows, node: number, which: number | string): Flow {
   return change(flow, group, (it) => {
@@ -198,7 +218,7 @@ export const HEADER = 38;
 export const PREVIEW = 122;
 export const PORT = 28;
 /** The height of a node's picture, if it isn't hidden. A group shows what its first output makes, if it has one. */
-export const previewOf = (node: FlowNode) => (node.hidesPreview || (node.kind === GROUP && !node.shows?.outputs.length) ? 0 : PREVIEW);
+export const previewOf = (node: FlowNode) => (node.hidesPreview || (isFold(node) && !node.shows?.outputs.length) ? 0 : PREVIEW);
 /** Lays nodes out from left to right, each one after what goes into it. */
 export function tidy(flow: Flow, within: number | undefined, heightOf: (node: FlowNode) => number): Flow {
   const shown = flow.nodes.filter((it) => it.within === within), ids = new Map<number, number>(), nodes = byId(flow);

@@ -2,10 +2,10 @@ import {
   Button, CloseIcon, ColorPicker, Combobox, DiamondIcon, EditableText, FileButton, Heading, Input, LinkIcon, NumberInput, Range, Select, Stack, Switch, Text, Textarea, Tooltip,
 } from '@mozabes/ygg-ui';
 import { useCallback, useRef, useState } from 'react';
-import { CHARTS, hex, isWords, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
+import { CHARTS, hex, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
 import * as edits from '../flow/edits.ts';
 import { useStore } from '../flow/store.ts';
-import { GROUP, dependsOn, kindOf, nameOf, outputType, type Drive, type FlowNode, type SettingValue } from '../flow/types.ts';
+import { REPEAT, dependsOn, isFold, kindOf, nameOf, outputType, type Drive, type FlowNode, type SettingValue } from '../flow/types.ts';
 import { addFile } from './files.ts';
 import { useProblem } from './Graph.tsx';
 import { CONTROLS, Control, ControlPanel } from './Controls.tsx';
@@ -20,7 +20,7 @@ export function Inspector({ onRecord }: { onRecord(node: number): void }) {
   if (selected.size > 1) return <Note title={`${selected.size} nodes`}>Ctrl+G folds them into a group. Ctrl+D makes copies.</Note>;
   const node = flow.nodes.find((it) => selected.has(it.id));
   if (!node) return within === undefined ? <ProjectSettings /> : <Note title="Nothing selected">Select a node to see its settings.</Note>;
-  return node.kind === GROUP ? <GroupSettings key={node.id} node={node} /> : <NodeSettings key={node.id} node={node} onRecord={onRecord} />;
+  return isFold(node) ? <GroupSettings key={node.id} node={node} /> : <NodeSettings key={node.id} node={node} onRecord={onRecord} />;
 }
 
 const Note = ({ title, children }: { title: string; children: string }) => (
@@ -62,7 +62,7 @@ function Title({ node }: { node: FlowNode }) {
       <Heading level={2} size="medium">
         <EditableText label="Name" value={nameOf(node)} onChange={(name) => store.edit((it) => edits.change(it, node.id, { name: name === kind.label ? undefined : name || undefined }))} />
       </Heading>
-      <Text tone="muted" size="small">{node.name && node.kind !== GROUP ? `${kind.label}. ` : ''}{kind.about}</Text>
+      <Text tone="muted" size="small">{node.name && !isFold(node) ? `${kind.label}. ` : ''}{kind.about}</Text>
     </Stack>
   );
 }
@@ -156,6 +156,9 @@ function Row({ node, setting }: { node: FlowNode; setting: Setting }) {
   const session = useSession(), { store } = session;
   const value = node.settings[setting.key] ?? setting.value;
   const change = (to: SettingValue) => store.edit((it) => edits.set(it, node.id, setting.key, to), `${node.id}.${setting.key}`);
+  if (setting.kind === 'number' && setting.isFixed) {
+    return <Range label={setting.label} helpText={setting.help} editable value={Number(value)} min={setting.min} max={setting.max} step={setting.step} format={(n) => String(Number(n.toFixed(3)))} onValueChange={change} />;
+  }
   if (setting.kind === 'number') return <NumberRow node={node} setting={setting} value={Number(value)} />;
   if (setting.kind === 'toggle') return <Switch label={setting.label} helpText={setting.help} checked={Boolean(value)} onChange={(e) => change(e.currentTarget.checked ? 1 : 0)} />;
   if (setting.kind === 'choice') {
@@ -330,19 +333,32 @@ function ShownOnGroup({ node, group }: { node: FlowNode; group: FlowNode }) {
 }
 
 function GroupSettings({ node }: { node: FlowNode }) {
-  const { store } = useSession(), nodes = edits.byId(useStore(store, (it) => it.flow));
+  const { store } = useSession(), flow = useStore(store, (it) => it.flow), nodes = edits.byId(flow), repeats = node.kind === REPEAT;
+  const types = new Set((node.shows?.outputs ?? []).map((it) => outputType(nodes, it))), inside = edits.withInside(flow, [node.id]);
+  const isUsed = (key: string) => (key === 'blend' ? types.has('image') || types.has('shape') : key === 'signals' ? types.has('signal') : true);
+  const differs = Number(node.settings.later) !== 0 || flow.nodes.some((it) => it.kind === 'whichCopy' && inside.has(it.id));
   return (
     <Stack gap="xLarge" className={styles.panel}>
       <Title node={node} />
-      <div><Button onClick={() => store.enter(node.id)}>Open the group</Button></div>
+      <div><Button onClick={() => store.enter(node.id)}>{repeats ? 'Open it' : 'Open the group'}</Button></div>
+      {kindOf(node).settings.filter((it) => isUsed(it.key)).map((it) => <Row key={it.key} node={node} setting={it} />)}
+      {repeats && !differs && (
+        <Stack gap="medium">
+          <Text tone="muted" size="small">All copies are the same for now. A Which copy node inside can drive settings, so that each one differs.</Text>
+          <div><Button onClick={() => {
+            store.edit((it) => edits.add(it, 'whichCopy', ...edits.leftOf(it, node.id), node.id)[0]);
+            store.enter(node.id);
+          }}>Add a Which copy node</Button></div>
+        </Stack>
+      )}
       {node.shows?.settings.map(({ node: id, key }) => {
         const inner = nodes.get(id), setting = inner && kindOf(inner).settings.find((it) => it.key === key);
         return inner && setting ? <Row key={`${id}.${key}`} node={inner} setting={{ ...setting, label: `${nameOf(inner)}: ${setting.label}` }} /> : null;
       })}
-      {!node.shows?.settings.length && <Text tone="muted" size="small">Open the group and select a node to pick settings to show here.</Text>}
+      {!node.shows?.settings.length && <Text tone="muted" size="small">Open the group and select a node to pick settings to show here too.</Text>}
     </Stack>
   );
 }
 
 /** Only numbers can be driven. */
-export const drivable = (node: FlowNode) => kindOf(node).settings.filter((it) => !isWords(it) && it.kind === 'number');
+export const drivable = (node: FlowNode) => kindOf(node).settings.filter((it) => it.kind === 'number' && !it.isFixed);

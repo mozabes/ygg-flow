@@ -29,7 +29,11 @@ export interface FlowNode {
   hidesPreview?: boolean;
   /** The group that it is in. */
   within?: number;
-  /** Only for a group: which inputs, outputs and settings of its nodes it shows. */
+  /** Which copy of a Repeat it is, from 0, and of how many. Only in the graph that `spread` makes, as is `later`. */
+  copy?: [number, number];
+  /** How many seconds it is behind the timeline. */
+  later?: number;
+  /** Only for a group or a Repeat: which inputs, outputs and settings of its nodes it shows. */
   shows?: Shows;
 }
 
@@ -55,6 +59,9 @@ export interface Flow {
 }
 
 export const GROUP = 'group';
+/** A group that runs many times. Where it is written out, it is the node that puts the results together. */
+export const REPEAT = 'repeat';
+export const isFold = (node: FlowNode) => node.kind === GROUP || node.kind === REPEAT;
 const NO_KIND: NodeKind = { kind: GROUP, label: 'Group', group: 'Code', about: 'Nodes folded into one.', inputs: [], outputs: [], settings: [] };
 export const kindOf = (node: FlowNode): NodeKind => KINDS.get(node.kind) ?? NO_KIND;
 export const nameOf = (node: FlowNode) => node.name || kindOf(node).label;
@@ -72,6 +79,8 @@ export const settingOf = (node: FlowNode, key: string): Setting | undefined => k
 export function outputType(nodes: Map<number, FlowNode>, from: From, depth = 0): Wire | 'any' {
   const node = nodes.get(from.node);
   if (!node || depth > 50) return 'any';
+  // Several inputs may only be of one type here, so the first tells it.
+  if (node.kind === REPEAT) return node.inputs[0] ? outputType(nodes, node.inputs[0], depth + 1) : 'any';
   const type = kindOf(node).outputs[from.output]?.type ?? 'any';
   if (type !== 'any') return type;
   for (const it of Object.values(node.inputs)) {
@@ -106,7 +115,7 @@ export function dependsOn(nodes: Map<number, FlowNode>, node: number, other: num
 /** A port as the editor shows it: on a group, it belongs to a node inside. */
 export interface ShownPort { port: Port; node: number; index: number }
 export function portsOf(nodes: Map<number, FlowNode>, node: FlowNode): { inputs: ShownPort[]; outputs: ShownPort[] } {
-  if (node.kind !== GROUP) {
+  if (!isFold(node)) {
     const kind = kindOf(node);
     return {
       inputs: (kind.shown ?? kind.inputs.map((_, i) => i)).map((index) => ({ port: kind.inputs[index], node: node.id, index })),
@@ -168,6 +177,8 @@ export function forEngine(flow: Flow): string {
       const slot = slotOf(kind, key);
       if (slot >= 0 && keys.length) lines.push(`keys ${slot} ${keys.map((k) => `${plain(k.time)} ${plain(k.value)} ${Math.max(0, EASES.indexOf(k.ease))}`).join(' ')}`);
     }
+    if (node.copy) lines.push(`copy ${node.copy.join(' ')}`);
+    if (node.later) lines.push(`later ${plain(node.later)}`);
     if (node.clip) lines.push(`clip ${node.clip.map(plain).join(' ')}`);
   }
   return lines.join('\n');

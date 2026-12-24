@@ -10,9 +10,9 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Meshes (SOPs) | 21 | 9 | 83 | 113 |
 | Points (POPs) | 20 | 8 | 78 | 106 |
 | Tables and text (DATs) | 9 | 12 | 53 | 74 |
-| Components (COMPs) | 13 | 6 | 24 | 43 |
+| Components (COMPs) | 14 | 6 | 23 | 43 |
 | Materials (MATs) | 3 | 3 | 7 | 13 |
-| All | 150 | 83 | 435 | 668 |
+| All | 151 | 83 | 434 | 668 |
 
 ## Images (TOPs)
 
@@ -275,13 +275,14 @@ Missing: Art-Net, Audio Devices, CHOP to, CPlusPlus, Clip, Convert, DAT Execute,
 | Null | In the editor |  |
 | OP Viewer | In the editor |  |
 | Parameter | In the editor | Partly. A group shows any setting |
+| Replicator | Repeat | With a number of copies, not a row of a table for each |
 | Select | In the editor |  |
 | Slider | Slider | And Pad for two at once |
 | Text | Text |  |
 | Time | In the editor | Partly. A clip has its own time |
 | Window | In the editor | Show |
 
-Missing: Actor, Blend, Bone, Bullet Solver, Camera Blend, Constraint, Engine, Environment Light, FBX, Field, Force, GLSL, GlTF Out, Handle, Impulse Force, List, NVIDIA Flex Solver, NVIDIA Flow Emitter, Replicator, Shared Mem In, Shared Mem Out, Table, USD, Widget.
+Missing: Actor, Blend, Bone, Bullet Solver, Camera Blend, Constraint, Engine, Environment Light, FBX, Field, Force, GLSL, GlTF Out, Handle, Impulse Force, List, NVIDIA Flex Solver, NVIDIA Flow Emitter, Shared Mem In, Shared Mem Out, Table, USD, Widget.
 
 ## Materials (MATs)
 

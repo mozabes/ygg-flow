@@ -102,6 +102,10 @@ struct Node {
     drives: Vec<Drive>,
     tracks: Vec<Track>,
     clip: Option<(f32, f32)>,
+    /// Which copy of a Repeat it is, and of how many.
+    copy: (u32, u32),
+    /// How many seconds it is behind the timeline.
+    later: f32,
     kept: Kept,
 }
 
@@ -176,13 +180,13 @@ impl Graph {
                     Some((mut node, output)) => {
                         // The words are kept too, to see whether new ones differ.
                         let kept = std::mem::take(&mut node.kept);
-                        self.nodes.push(Node { inputs: vec![None; inputs], drives: Vec::new(), tracks: Vec::new(), clip: None, kept: Kept::default(), ..node });
+                        self.nodes.push(Node { inputs: vec![None; inputs], drives: Vec::new(), tracks: Vec::new(), clip: None, copy: (0, 1), later: 0.0, kept: Kept::default(), ..node });
                         (kept, output)
                     }
                     None => {
                         self.nodes.push(Node {
                             id, kind, set: vec![0.0; count], now: vec![0.0; count], words: vec![String::new(); words], inputs: vec![None; inputs],
-                            drives: Vec::new(), tracks: Vec::new(), clip: None, kept: Kept::default(),
+                            drives: Vec::new(), tracks: Vec::new(), clip: None, copy: (0, 1), later: 0.0, kept: Kept::default(),
                         });
                         let mut kept = Kept::default();
                         kept.is_new = true;
@@ -229,6 +233,13 @@ impl Graph {
                         node.tracks.push(Track { setting: it[0] as usize, keys: it[1..].chunks(3).filter(|k| k.len() == 3).map(|k| (k[0], k[1], k[2] as u8)).collect() });
                     }
                 }
+                "copy" => {
+                    let it: Vec<u32> = numbers(rest);
+                    if it.len() == 2 {
+                        node.copy = (it[0], it[1].max(1));
+                    }
+                }
+                "later" => node.later = rest.parse().unwrap_or(0.0),
                 "clip" => {
                     let it: Vec<f32> = numbers(rest);
                     if it.len() == 2 {
@@ -240,6 +251,10 @@ impl Graph {
         }
         for (at, input, id, output) in wires {
             if let Some(from) = self.place(id) {
+                // A Repeat takes as many as there are.
+                if self.nodes[at].kind == REPEAT && input >= self.nodes[at].inputs.len() && input < 1000 {
+                    self.nodes[at].inputs.resize(input + 1, None);
+                }
                 if input < self.nodes[at].inputs.len() && output < 2 {
                     self.nodes[at].inputs[input] = Some((from, output));
                 }
@@ -345,9 +360,10 @@ impl Graph {
 
     fn run_node(&mut self, at: usize, time: f32, dt: f32) {
         let Graph { nodes, outputs, room, width, height, frame, .. } = self;
-        let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | SWITCH);
+        let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | SWITCH | REPEAT);
         let ids: Vec<u32> = nodes[at].inputs.iter().map(|it| it.map_or(0, |it| nodes[it.0].id)).collect();
         let node = &mut nodes[at];
+        let time = time - node.later;
         for i in 0..node.set.len() {
             node.now[i] = node.set[i];
         }
@@ -373,7 +389,8 @@ impl Graph {
             None => Value::Nothing,
         }).collect();
         // Some nodes only have to run when something changed.
-        if matches!(node.kind, TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES | WRAP
+        let is_still = node.kind == REPEAT && inputs.iter().all(|it| matches!(it, Value::Shape(_) | Value::Mesh(_) | Value::Table(_) | Value::Nothing));
+        if is_still || matches!(node.kind, TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES | WRAP
             | RECTANGLE | ELLIPSE | STAR | PATH | SVG | FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK) {
             let kept = &mut node.kept;
             let has_same = kept.made_for == (*width, *height) && kept.made_of.len() == inputs.len() && kept.made_of.iter().zip(&inputs).all(|(a, b)| a.is_same(b));
@@ -389,7 +406,7 @@ impl Graph {
         }
         // Its last result goes first, so that its memory can be used again.
         outputs[at] = [Value::Nothing, Value::Nothing];
-        let mut work = Work { id: node.id, kind: node.kind, now: &node.now, words: &node.words, inputs, time: local, dt, size: (*width, *height), frame: *frame, room, kept: &mut node.kept };
+        let mut work = Work { id: node.id, kind: node.kind, now: &node.now, words: &node.words, inputs, time: local, dt, size: (*width, *height), frame: *frame, copy: node.copy, room, kept: &mut node.kept };
         let result = work.run();
         work.kept.is_new = false;
         if dt > 0.0 {
@@ -574,6 +591,7 @@ struct Work<'a> {
     dt: f32,
     size: (u32, u32),
     frame: u32,
+    copy: (u32, u32),
     room: &'a mut Vec<f32>,
     kept: &'a mut Kept,
 }
@@ -833,6 +851,14 @@ impl<'a> Work<'a> {
             TRIM => self.reshaped(|it| it.trims.push(Trim { start: now[trim::START], end: now[trim::END], shift: now[trim::SHIFT], fills_too: now[trim::FILL] > 0.5 })),
             SHAPE_LAYERS => self.shape_layers(),
             GRADIENT | FLAT | PATTERN | CELLS => self.filtered(images::code(self.kind)),
+
+            WHICH_COPY => {
+                let (k, n) = (self.copy.0 as f32, self.copy.1 as f32);
+                let along = if n > 1.0 { k / (n - 1.0) } else { 0.5 };
+                // From 0 to 1, from -1 to 1, a circle that doesn't meet its start, the number, and any number.
+                one(Value::signal(Signal::named(&["along", "side to side", "around", "number", "random"], &[along, along * 2.0 - 1.0, k / n, k + 1.0, maths::random(self.copy.0, now[which_copy::SEED] as u32)])))
+            }
+            REPEAT => self.repeat(),
 
             FORMULA => {
                 if self.kept.is_new {
@@ -1097,21 +1123,66 @@ impl<'a> Work<'a> {
         }
     }
 
-    /// Two at a time, back and forth between two textures.
+    /// All copies together. They are of one type, as they come from the same node.
+    fn repeat(&mut self) -> Two {
+        let now = self.now;
+        let all: Vec<Value> = self.inputs.iter().filter(|it| !matches!(it, Value::Nothing)).cloned().collect();
+        let Some(first) = all.first() else { return one(Value::Nothing) };
+        match first {
+            Value::Nothing => one(Value::Nothing),
+            _ if all.len() == 1 => one(first.clone()),
+            Value::Signal(_) => {
+                let list: Vec<Rc<Signal>> = all.iter().filter_map(|it| match it { Value::Signal(it) => Some(it.clone()), _ => None }).collect();
+                one(Value::signal(signals::together(now, &list)))
+            }
+            Value::Event(_) => one(Value::Event(Rc::new(all.iter().flat_map(|it| match it { Value::Event(it) => it.to_vec(), _ => Vec::new() }).collect()))),
+            Value::Points(_) => {
+                let list: Vec<Rc<Vec<Point>>> = all.iter().filter_map(|it| match it { Value::Points(it) => Some(it.clone()), _ => None }).collect();
+                self.with_points(|_, into| points::joined(&list, into))
+            }
+            Value::Mesh(_) => {
+                let list: Vec<Rc<Mesh>> = all.iter().filter_map(|it| match it { Value::Mesh(it) => Some(it.clone()), _ => None }).collect();
+                one(Value::Mesh(Rc::new(meshes::together(&list))))
+            }
+            Value::Table(it) => {
+                // The columns are those of the first copy.
+                let mut table = (**it).clone();
+                for other in &all[1..] {
+                    let Value::Table(other) = other else { continue };
+                    let places: Vec<Option<usize>> = table.columns.iter().map(|name| other.columns.iter().position(|it| it == name)).collect();
+                    table.rows.extend(other.rows.iter().map(|row| places.iter().map(|at| at.and_then(|at| row.get(at).cloned()).unwrap_or_default()).collect()));
+                }
+                one(Value::Table(Rc::new(table)))
+            }
+            Value::Shape(_) => {
+                // The numbers of the same blends in the ygga format. It has no Add, and Screen is the nearest.
+                let blend = [0.0, 2.0, 2.0, 1.0, 10.0, 5.0, 4.0][(now[repeat::BLEND] as usize).min(6)];
+                let layers = all.iter().enumerate().filter_map(|(i, it)| match it { Value::Shape(it) => Some(Layer { blend: if i == 0 { 0.0 } else { blend }, opacity: 1.0, shape: it.clone() }), _ => None }).collect();
+                one(Value::Shape(Rc::new(Shape::Layers(layers))))
+            }
+            Value::Image(_) => {
+                let pictures: Vec<(u32, f32)> = all.iter().filter_map(|it| match it { Value::Image(it) => Some((it.texture, 1.0)), _ => None }).collect();
+                self.piled(now[repeat::BLEND], &pictures)
+            }
+        }
+    }
+
     fn layers(&mut self) -> Two {
         let now = self.now;
+        let pictures: Vec<(u32, f32)> = (0..4).map(|i| (self.picture(i), now[layers::FIRST + i])).filter(|it| it.0 != 0).collect();
+        self.piled(now[layers::MODE], &pictures)
+    }
+
+    /// Images over each other, each with how much of it there is. Two at a time, back and forth between two textures.
+    fn piled(&mut self, mode: f32, pictures: &[(u32, f32)]) -> Two {
         let mut below = 0;
         let mut which = 0;
-        for i in 0..4 {
-            let above = self.picture(i);
-            if above == 0 {
-                continue;
-            }
+        for (above, amount) in pictures {
             let target = self.texture(which);
             let pipeline = self.pipeline(0, images::code(BLEND));
             // The lowest one goes over nothing, whatever the mode is.
-            let mode = if below == 0 { 0.0 } else { now[layers::MODE] };
-            gpu::filter(target, pipeline, below, above, &[mode, now[layers::FIRST + i]]);
+            let mode = if below == 0 { 0.0 } else { mode };
+            gpu::filter(target, pipeline, below, *above, &[mode, *amount]);
             below = target;
             which = 1 - which;
         }
