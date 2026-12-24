@@ -226,7 +226,11 @@
      0.0392156862745098,
      0.10196078431372549
     ],
-    "opacity": 1
+    "opacity": 1,
+    "power": 1,
+    "shadows": 0,
+    "mirrors": 1,
+    "behind": 0
    },
    "inputs": {
     "0": {

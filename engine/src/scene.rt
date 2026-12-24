@@ -3,7 +3,10 @@
 use crate::gpu;
 use crate::kinds::render;
 use crate::maths::{self, TURN, Vec3, cross, dot, minus, unit};
-use crate::value::{Mesh, Point};
+use crate::value::{Light, Mesh, Point};
+
+/// How many lights a picture can have, besides its own.
+pub const LIGHTS: usize = 8;
 
 /// Where the camera is, and what it looks like there.
 pub struct View {
@@ -19,6 +22,11 @@ pub struct View {
     pub back: [f32; 4],
     pub point_size: f32,
     pub glows: bool,
+    /// How strong its own light is, how dark its shadows are, and how much is seen of what is around.
+    pub power: f32,
+    pub shadows: f32,
+    pub mirrors: f32,
+    pub shows_around: bool,
 }
 
 const DEGREE: f32 = TURN / 360.0;
@@ -32,11 +40,12 @@ impl View {
             around: now[render::AROUND], above: now[render::ABOVE], distance: now[render::DISTANCE], lens: now[render::LENS],
             look_at: [0.0, now[render::LOOK_UP], 0.0], light: now[render::LIGHT], shade: now[render::SHADE], shine: now[render::SHINE],
             color: three(render::COLOR), back: [back[0] * o, back[1] * o, back[2] * o, o], point_size: now[render::POINTS], glows: now[render::GLOW] > 0.5,
+            power: now[render::POWER], shadows: now[render::SHADOWS], mirrors: now[render::MIRRORS], shows_around: now[render::BEHIND] > 0.5,
         }
     }
 
-    /// The numbers of the shader's `View`: a matrix, and then vectors of four.
-    fn numbers(&self, aspect: f32) -> Vec<f32> {
+    /// The numbers of the shader's `View`: a matrix, vectors of four, the light's own matrix, and the lights.
+    fn numbers(&self, aspect: f32, meshes: &[&Mesh], around: u32) -> Vec<f32> {
         let (a, e) = (self.around * DEGREE, self.above.max(-89.0).min(89.0) * DEGREE);
         let away = [maths::sin(a) * maths::cos(e), maths::sin(e), maths::cos(a) * maths::cos(e)];
         let eye = [0, 1, 2].map(|k| self.look_at[k] + away[k] * self.distance);
@@ -48,7 +57,7 @@ impl View {
         let f = maths::cos(half) / maths::sin(half);
         let (fx, zz, zw) = (f / aspect, far / (near - far), near * far / (near - far));
         let t = [-dot(x, eye), -dot(y, eye), -dot(z, eye)];
-        let mut it = Vec::with_capacity(48);
+        let mut it = Vec::with_capacity(156);
         for k in 0..3 {
             it.extend_from_slice(&[x[k] * fx, y[k] * f, z[k] * zz, -z[k]]);
         }
@@ -59,28 +68,65 @@ impl View {
         it.extend_from_slice(&[eye[0], eye[1], eye[2], self.shade]);
         it.extend_from_slice(&[light[0], light[1], light[2], self.shine]);
         it.extend_from_slice(&[self.color[0], self.color[1], self.color[2], self.point_size * 0.01]);
-        it.extend_from_slice(&[x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0]);
+        it.extend_from_slice(&[x[0], x[1], x[2], aspect / f, y[0], y[1], y[2], 1.0 / f]);
         it.extend_from_slice(&self.back);
+        let lights: Vec<Light> = meshes.iter().flat_map(|it| it.lights.iter().copied()).take(LIGHTS).collect();
+        // The last one: the image around counts, and it is seen behind the scene too.
+        it.extend_from_slice(&[lights.len() as f32, self.shadows, self.power, self.mirrors]);
+        it.extend_from_slice(&if self.shadows > 0.0 { self.sun(light, meshes) } else { [0.0; 16] });
+        for l in &lights {
+            it.extend_from_slice(&[l.at[0], l.at[1], l.at[2], l.how, l.from[0], l.from[1], l.from[2], l.cone, l.color[0], l.color[1], l.color[2], l.reach]);
+        }
+        it.resize(156, 0.0);
+        it.extend_from_slice(&[(around != 0) as u32 as f32, (around != 0 && self.shows_around) as u32 as f32]);
         it
+    }
+
+    /// Where things are for the picture that the light sees: across and up from -1 to 1, and from 0 for the nearest to 1.
+    fn sun(&self, light: Vec3, meshes: &[&Mesh]) -> [f32; 16] {
+        let (mut low, mut high) = ([f32::MAX; 3], [f32::MIN; 3]);
+        for part in meshes.iter().flat_map(|it| it.parts.iter()) {
+            let far = part.geometry.far();
+            for c in part.copies.iter() {
+                let r = far * c.scale[0].abs().max(c.scale[1].abs()).max(c.scale[2].abs());
+                for k in 0..3 {
+                    low[k] = low[k].min(c.at[k] - r);
+                    high[k] = high[k].max(c.at[k] + r);
+                }
+            }
+        }
+        let (mut middle, mut r) = ([0, 1, 2].map(|k| (low[k] + high[k]) * 0.5), { let d = minus(high, low); dot(d, d).sqrt() * 0.5 });
+        // A wide floor would leave few pixels for what stands on it.
+        let most = self.distance * 1.2;
+        if !(r <= most) {
+            (middle, r) = (self.look_at, most);
+        }
+        let x = unit(cross([0.0, 1.0, 0.0], light));
+        let y = cross(light, x);
+        let r = r.max(0.001);
+        [
+            x[0] / r, y[0] / r, -light[0] * 0.25 / r, 0.0, x[1] / r, y[1] / r, -light[1] * 0.25 / r, 0.0, x[2] / r, y[2] / r, -light[2] * 0.25 / r, 0.0,
+            -dot(x, middle) / r, -dot(y, middle) / r, 0.5 + dot(light, middle) * 0.25 / r, 1.0,
+        ]
     }
 }
 
 /// `buffers` are the copies and the points of this picture, which are written again each time.
-pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: Option<&[Point]>, buffers: &mut Vec<u32>) {
+pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: Option<&[Point]>, around: u32, buffers: &mut Vec<u32>) {
     let mut jobs = Vec::new();
     for part in meshes.iter().flat_map(|it| it.parts.iter()) {
         if part.copies.is_empty() || part.geometry.indices.is_empty() {
             continue;
         }
-        jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies), part.image));
+        jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies), part.image, part.stuff));
     }
     let dots = match points {
         Some(it) if !it.is_empty() => Some((written(buffers, 0, it), it.len())),
         _ => None,
     };
-    gpu::scene(target, &view.numbers(aspect));
-    for (geometry, count, how_many, copies, image) in jobs {
-        gpu::scene_mesh(geometry, count, copies, how_many, image);
+    gpu::scene(target, &view.numbers(aspect, meshes, around), around);
+    for (geometry, count, how_many, copies, image, stuff) in jobs {
+        gpu::scene_mesh(geometry, count, copies, how_many, image, &stuff);
     }
     if let Some((buffer, count)) = dots {
         gpu::scene_points(buffer, count, view.glows);

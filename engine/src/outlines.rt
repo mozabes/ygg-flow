@@ -78,6 +78,23 @@ fn leaves(shape: &Shape, aspect: f64, m: &Affine, blend: f32, opacity: f32, into
     }
 }
 
+/// What a shape fills, as closed lines around the middle of the picture, in heights of it and down.
+pub struct Flat {
+    pub lines: Vec<Vec<[f64; 2]>>,
+    pub color: [f32; 3],
+}
+
+/// Lines that lie on each other are joined. A shape that has only an outline is filled with its color.
+pub fn flat(shape: &Shape, aspect: f64) -> Vec<Flat> {
+    all_leaves(shape, aspect).iter().map(|it| {
+        let paint = it.paints.iter().rev().find(|it| !it.is_outline).or(it.paints.last());
+        Flat {
+            lines: combine_paths(&[it.outline.clone()], BooleanOp::Add).iter().map(|line| along(line, 1).iter().map(|p| [p[0] / HIGH, p[1] / HIGH]).collect()).collect(),
+            color: paint.map_or([1.0; 3], |it| it.color),
+        }
+    }).collect()
+}
+
 fn all_leaves(shape: &Shape, aspect: f64) -> Vec<Leaf> {
     let mut all = Vec::new();
     leaves(shape, aspect, &Affine::IDENTITY, 0.0, 1.0, &mut all);

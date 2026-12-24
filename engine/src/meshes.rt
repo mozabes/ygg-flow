@@ -2,13 +2,14 @@
 
 use crate::kinds::*;
 use crate::maths::{self, TURN, Vec3, cross, minus, unit};
-use crate::value::{Copy1, Geometry, Mesh, ONE, Part, Point, Vertex};
+use crate::scene::LIGHTS;
+use crate::value::{Copy1, Geometry, Light, Mesh, ONE, PLAIN, Part, Point, Stuff, Vertex};
 use crate::points::{Near, Place};
 use std::collections::HashSet;
 use std::rc::Rc;
 
 pub fn mesh_of(geometry: Geometry) -> Mesh {
-    Mesh { parts: vec![Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]), image: 0 }] }
+    Mesh { parts: vec![Part::of(geometry)], ..Mesh::default() }
 }
 
 /// A sheet of `across` by `up` squares, whose corners this puts somewhere.
@@ -159,9 +160,9 @@ pub fn deform(now: &[f32], mesh: &Mesh, time: f32) -> Mesh {
         let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: bent(v.at), ..*v }).collect();
         let mut it = Geometry::new(vertices, part.geometry.indices.clone());
         straighten(&mut it);
-        Part { geometry: Rc::new(it), copies: part.copies.clone(), image: part.image }
+        Part { geometry: Rc::new(it), ..part.clone() }
     }).collect();
-    Mesh { parts }
+    Mesh { parts, lights: mesh.lights.clone() }
 }
 
 pub fn copies(now: &[f32], mesh: &Mesh, points: &[Point], time: f32) -> Mesh {
@@ -175,7 +176,8 @@ pub fn copies(now: &[f32], mesh: &Mesh, points: &[Point], time: f32) -> Mesh {
         Copy1 { at: [it.at[0], y, it.at[2]], turn, scale: [s, tall, s], own: 1.0, color: it.color }
     }).collect();
     let all = Rc::new(all);
-    Mesh { parts: mesh.parts.iter().map(|it| Part { geometry: it.geometry.clone(), copies: all.clone(), image: it.image }).collect() }
+    let lights = points.iter().filter(|it| it.size > 0.0).take(LIGHTS).flat_map(|p| mesh.lights.iter().map(move |it| Light { at: [0, 1, 2].map(|k| it.at[k] * size * p.size + p.at[k]), ..*it })).collect();
+    Mesh { parts: mesh.parts.iter().map(|it| Part { copies: all.clone(), ..it.clone() }).collect(), lights }
 }
 
 pub fn moved(now: &[f32], mesh: &Mesh) -> Mesh {
@@ -184,17 +186,18 @@ pub fn moved(now: &[f32], mesh: &Mesh) -> Mesh {
         // One mesh is turned itself. Of many copies, their places are, as each one can only turn around.
         if part.copies.len() == 1 && part.copies[0].at == [0.0; 3] && part.copies[0].turn == 0.0 && part.copies[0].scale == [1.0; 3] {
             let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: place.at(v.at), normal: place.turned(v.normal), uv: v.uv }).collect();
-            Part { geometry: Rc::new(Geometry::new(vertices, part.geometry.indices.clone())), copies: part.copies.clone(), image: part.image }
+            Part { geometry: Rc::new(Geometry::new(vertices, part.geometry.indices.clone())), ..part.clone() }
         } else {
             let copies = part.copies.iter().map(|c| Copy1 { at: place.at(c.at), turn: c.turn + place.around, scale: c.scale.map(|x| x * place.scale), ..*c }).collect();
-            Part { geometry: part.geometry.clone(), copies: Rc::new(copies), image: part.image }
+            Part { copies: Rc::new(copies), ..part.clone() }
         }
     }).collect();
-    Mesh { parts }
+    let lights = mesh.lights.iter().map(|it| Light { at: place.at(it.at), from: place.turned(it.from), ..*it }).collect();
+    Mesh { parts, lights }
 }
 
 pub fn together(all: &[Rc<Mesh>]) -> Mesh {
-    Mesh { parts: all.iter().flat_map(|it| it.parts.iter().cloned()).collect() }
+    Mesh { parts: all.iter().flat_map(|it| it.parts.iter().cloned()).collect(), lights: all.iter().flat_map(|it| it.lights.iter().copied()).collect() }
 }
 
 /// A line as two thin sheets that cross, which can be seen from everywhere.
@@ -240,7 +243,7 @@ pub fn links(now: &[f32], points: &[Point]) -> Mesh {
         }
     }
     let color = [now[links::COLOR], now[links::COLOR + 1], now[links::COLOR + 2], 1.0];
-    Mesh { parts: vec![Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: Rc::new(vec![Copy1 { own: 1.0, color, ..ONE }]), image: 0 }] }
+    Mesh { parts: vec![Part { copies: Rc::new(vec![Copy1 { own: 1.0, color, ..ONE }]), ..Part::of(Geometry::new(vertices, indices)) }], ..Mesh::default() }
 }
 
 pub fn wireframe(now: &[f32], mesh: &Mesh) -> Mesh {
@@ -253,9 +256,9 @@ pub fn wireframe(now: &[f32], mesh: &Mesh) -> Mesh {
                 }
             }
         }
-        Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: part.copies.clone(), image: part.image }
+        Part { geometry: Rc::new(Geometry::new(vertices, indices)), ..part.clone() }
     }).collect();
-    Mesh { parts }
+    Mesh { parts, lights: mesh.lights.clone() }
 }
 
 /// Tube `k` of `n` goes through the points `k`, `k + n`, `k + 2n` and so on.
@@ -306,12 +309,46 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
             }
         }
         let c = path[0].color;
-        parts.push(Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: Rc::new(vec![Copy1 { own: 1.0, color: [c[0], c[1], c[2], 1.0], ..ONE }]), image: 0 });
+        parts.push(Part { copies: Rc::new(vec![Copy1 { own: 1.0, color: [c[0], c[1], c[2], 1.0], ..ONE }]), ..Part::of(Geometry::new(vertices, indices)) });
     }
-    Mesh { parts }
+    Mesh { parts, ..Mesh::default() }
 }
 
 /// The same mesh with an image on it.
 pub fn wrapped(mesh: &Mesh, image: u32) -> Mesh {
-    Mesh { parts: mesh.parts.iter().map(|it| Part { image, ..it.clone() }).collect() }
+    Mesh { parts: mesh.parts.iter().map(|it| Part { image, ..it.clone() }).collect(), lights: mesh.lights.clone() }
+}
+
+/// The same mesh, made of something else.
+pub fn made_of(now: &[f32], mesh: &Mesh) -> Mesh {
+    let c = material::COLOR;
+    let stuff = Stuff { color: [now[c], now[c + 1], now[c + 2]], own: now[material::OWN], rough: now[material::ROUGH], metal: now[material::METAL], glow: now[material::GLOW], is_set: 1.0 };
+    Mesh { parts: mesh.parts.iter().map(|it| Part { stuff, ..it.clone() }).collect(), lights: mesh.lights.clone() }
+}
+
+/// A light with a small bulb to see it by, or one at each of the first points in their colors.
+pub fn light(now: &[f32], points: Option<&[Point]>) -> Mesh {
+    use light::*;
+    let (own, strength) = ([now[COLOR], now[COLOR + 1], now[COLOR + 2]], now[STRENGTH]);
+    let at = [now[X], now[Y], now[Z]];
+    let places: Vec<(Vec3, Vec3)> = match points {
+        Some(it) => it.iter().take(LIGHTS).map(|p| (p.at, [0, 1, 2].map(|k| p.color[k] * own[k]))).collect(),
+        None => vec![(at, own)],
+    };
+    let lights: Vec<Light> = places.iter().map(|(at, color)| Light {
+        at: *at, how: now[HOW], from: unit(minus(*at, [now[AIM_X], now[AIM_Y], now[AIM_Z]])), cone: maths::cos(now[CONE] * 0.5 * TURN / 360.0),
+        color: color.map(|x| x * strength), reach: now[REACH],
+    }).collect();
+    let bulb = now[BULB];
+    if bulb <= 0.0 || now[HOW] > 1.5 {
+        return Mesh { parts: Vec::new(), lights };
+    }
+    let mut ball = sheet(24, 12, |u, v| {
+        let (a, b) = (u * TURN, v * TURN * 0.5);
+        [maths::sin(b) * maths::cos(a), maths::cos(b), maths::sin(b) * maths::sin(a)]
+    });
+    straighten(&mut ball);
+    let copies = places.iter().map(|(at, color)| Copy1 { at: *at, scale: [bulb; 3], own: 1.0, color: [color[0], color[1], color[2], 1.0], ..ONE }).collect();
+    let stuff = Stuff { glow: 1.0, is_set: 1.0, ..PLAIN };
+    Mesh { parts: vec![Part { copies: Rc::new(copies), stuff, ..Part::of(ball) }], lights }
 }

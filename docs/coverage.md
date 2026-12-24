@@ -7,12 +7,12 @@ This says what a node is for, not that every option is there. Nobody has compare
 |---|---|---|---|---|
 | Images (TOPs) | 42 | 24 | 82 | 148 |
 | Signals (CHOPs) | 45 | 24 | 102 | 171 |
-| Meshes (SOPs) | 21 | 9 | 83 | 113 |
+| Meshes (SOPs) | 24 | 9 | 80 | 113 |
 | Points (POPs) | 20 | 8 | 78 | 106 |
 | Tables and text (DATs) | 9 | 12 | 53 | 74 |
-| Components (COMPs) | 14 | 6 | 23 | 43 |
-| Materials (MATs) | 3 | 3 | 7 | 13 |
-| All | 154 | 86 | 428 | 668 |
+| Components (COMPs) | 17 | 4 | 22 | 43 |
+| Materials (MATs) | 4 | 2 | 7 | 13 |
+| All | 161 | 83 | 424 | 668 |
 
 ## Images (TOPs)
 
@@ -172,11 +172,12 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Circle | Simple mesh | Partly. A flat cylinder |
 | Copy | Copies |  |
 | DAT to | Points from table |  |
+| Extrude | Extrude |  |
 | File In | Model | Partly. glTF only |
 | Force | Push | Partly |
 | Grid | Simple mesh | Sheet, or the Grid node for points |
 | In | In the editor |  |
-| Material | Wrap | Partly. An image, and one shine for all |
+| Material | Material |  |
 | Merge | Join meshes |  |
 | Noise | Deform |  |
 | Null | In the editor |  |
@@ -190,15 +191,17 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Subdivide | Simple mesh | Partly. Detail |
 | Sweep | Tube | Partly. A round tube along points |
 | Switch | Switch | Up to 4 |
+| Text | Extrude | With Text shape |
 | Texture | Wrap | Partly. With the shape’s own way of laying it on |
 | Torus | Simple mesh | Ring |
+| Trace | Extrude | Partly. From shapes, not from an image |
 | Trail | Trails | For points, with Tube for a mesh |
 | Transform | Move mesh |  |
 | Tube | Simple mesh | Cylinder and Cone |
 | Twist | Deform |  |
 | Wireframe | Wireframe |  |
 
-Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bone Group, Boolean, Bridge, CPlusPlus, Cache, Cap, Capture, Capture Region, Carve, Clay, Clip, Convert, Creep, Curveclay, Curvesect, Deform, Delete, Divide, Extrude, Face Track, Facet, Fillet, Fit, Font, Fractal, Group, Hole, Import Select, Inverse Curve, Iso Surface, Join, Joint, Kinect, LOD, LSystem, Lattice, Limit, Line, Line Thick, Magnet, Metaball, Model, Oculus Rift, OpenVR, POP to, Point, Polyloft, Polypatch, Polyreduce, Polyspline, Polystitch, Primitive, Profile, Project, Rails, Raster, Ray, Refine, Resample, Revolve, Script, Sequence Blend, Skin, Sort, Spring, Sprite, Stitch, Superquad, Surfsect, Text, Trace, Trim, Tristrip, Vertex, ZED.
+Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bone Group, Boolean, Bridge, CPlusPlus, Cache, Cap, Capture, Capture Region, Carve, Clay, Clip, Convert, Creep, Curveclay, Curvesect, Deform, Delete, Divide, Face Track, Facet, Fillet, Fit, Font, Fractal, Group, Hole, Import Select, Inverse Curve, Iso Surface, Join, Joint, Kinect, LOD, LSystem, Lattice, Limit, Line, Line Thick, Magnet, Metaball, Model, Oculus Rift, OpenVR, POP to, Point, Polyloft, Polypatch, Polyreduce, Polyspline, Polystitch, Primitive, Profile, Project, Rails, Raster, Ray, Refine, Resample, Revolve, Script, Sequence Blend, Skin, Sort, Spring, Sprite, Stitch, Superquad, Surfsect, Trim, Tristrip, Vertex, ZED.
 
 ## Points (POPs)
 
@@ -274,10 +277,11 @@ Missing: Art-Net, Audio Devices, CHOP to, CPlusPlus, Clip, Convert, DAT Execute,
 | Button | Button |  |
 | Camera | Render |  |
 | Container | In the editor | Partly. Groups, without a panel of their own |
-| Geo Text | Text | Partly. Flat |
+| Environment Light | Render | An image around |
+| Geo Text | Extrude | With Text shape |
 | Geometry | Render |  |
 | GlTF In | Model | Partly. Its shape, without its materials or motion |
-| Light | Render | Partly. One light |
+| Light | Light | Shadows from the light of Render only |
 | Null | In the editor |  |
 | OP Viewer | In the editor |  |
 | Parameter | In the editor | Partly. A group shows any setting |
@@ -288,7 +292,7 @@ Missing: Art-Net, Audio Devices, CHOP to, CPlusPlus, Clip, Convert, DAT Execute,
 | Time | In the editor | Partly. A clip has its own time |
 | Window | In the editor | Show |
 
-Missing: Actor, Blend, Bone, Bullet Solver, Camera Blend, Constraint, Engine, Environment Light, FBX, Field, Force, GLSL, GlTF Out, Handle, Impulse Force, List, NVIDIA Flex Solver, NVIDIA Flow Emitter, Shared Mem In, Shared Mem Out, Table, USD, Widget.
+Missing: Actor, Blend, Bone, Bullet Solver, Camera Blend, Constraint, Engine, FBX, Field, Force, GLSL, GlTF Out, Handle, Impulse Force, List, NVIDIA Flex Solver, NVIDIA Flow Emitter, Shared Mem In, Shared Mem Out, Table, USD, Widget.
 
 ## Materials (MATs)
 
@@ -296,7 +300,7 @@ Missing: Actor, Blend, Bone, Bullet Solver, Camera Blend, Constraint, Engine, En
 |---|---|---|
 | Constant | Render | Partly. Light in shadows at 1 |
 | GLSL | Shader | Partly. On the image, not on a mesh |
-| PBR | Wrap | Partly. An image and shine |
+| PBR | Material | One roughness for a whole mesh, without maps |
 | Phong | Render |  |
 | Point Sprite | Render | Points |
 | Wireframe | Wireframe | As a mesh |

@@ -43,7 +43,7 @@ const MATCHES: Record<string, Record<string, Match>> = {
   SOP: {
     Circle: ['partly', 'shapes', 'A flat cylinder'], Sphere: ['yes', 'shapes'], Torus: ['yes', 'shapes', 'Ring'], Grid: ['yes', 'shapes', 'Sheet, or the Grid node for points'], Box: ['yes', 'shapes'], Tube: ['yes', 'shapes', 'Cylinder and Cone'], Rectangle: ['yes', 'shapes', 'Sheet'], Noise: ['yes', 'deform'], Twist: ['yes', 'deform'],
     Copy: ['yes', 'copies'], Sprinkle: ['yes', 'scatter'], Particle: ['yes', 'emit'], Force: ['partly', 'push'], 'File In': ['partly', 'model', 'glTF only'], Trail: ['yes', 'trails', 'For points, with Tube for a mesh'], Transform: ['yes', 'moveMesh'], Switch: ['yes', 'switch', 'Up to 4'], Merge: ['yes', 'joinMeshes'],
-    'DAT to': ['yes', 'pointsFromTable'], 'CHOP to': ['partly', 'grid', 'Raised by a signal'], Null: ['yes', EDITOR], In: ['yes', EDITOR], Out: ['yes', EDITOR], Select: ['yes', EDITOR], 'Object Merge': ['partly', 'render', 'Two meshes'], Material: ['partly', 'wrap', 'An image, and one shine for all'], Subdivide: ['partly', 'shapes', 'Detail'],
+    'DAT to': ['yes', 'pointsFromTable'], 'CHOP to': ['partly', 'grid', 'Raised by a signal'], Null: ['yes', EDITOR], In: ['yes', EDITOR], Out: ['yes', EDITOR], Select: ['yes', EDITOR], 'Object Merge': ['partly', 'render', 'Two meshes'], Material: ['yes', 'material'], Extrude: ['yes', 'extrude'], Text: ['yes', 'extrude', 'With Text shape'], Trace: ['partly', 'extrude', 'From shapes, not from an image'], Subdivide: ['partly', 'shapes', 'Detail'],
     Sweep: ['partly', 'tube', 'A round tube along points'],
     Wireframe: ['yes', 'wireframe'],
     Texture: ['partly', 'wrap', 'With the shape’s own way of laying it on'],
@@ -63,15 +63,15 @@ const MATCHES: Record<string, Record<string, Match>> = {
     WebSocket: ['partly', 'messages', 'Numbers in, nothing out'],
   },
   COMP: {
-    Base: ['yes', EDITOR, 'Groups'], Container: ['partly', EDITOR, 'Groups, without a panel of their own'], Animation: ['yes', EDITOR, 'The timeline'], Time: ['partly', EDITOR, 'A clip has its own time'], Geometry: ['yes', 'render'], Camera: ['yes', 'render'], Light: ['partly', 'render', 'One light'], 'Ambient Light': ['yes', 'render', 'Light in shadows'], 'GlTF In': ['partly', 'model', 'Its shape, without its materials or motion'],
-    Window: ['yes', EDITOR, 'Show'], Select: ['yes', EDITOR], Null: ['yes', EDITOR], Parameter: ['partly', EDITOR, 'A group shows any setting'], Text: ['yes', 'text'], 'Geo Text': ['partly', 'text', 'Flat'], 'OP Viewer': ['yes', EDITOR],
+    Base: ['yes', EDITOR, 'Groups'], Container: ['partly', EDITOR, 'Groups, without a panel of their own'], Animation: ['yes', EDITOR, 'The timeline'], Time: ['partly', EDITOR, 'A clip has its own time'], Geometry: ['yes', 'render'], Camera: ['yes', 'render'], Light: ['yes', 'light', 'Shadows from the light of Render only'], 'Environment Light': ['yes', 'render', 'An image around'], 'Ambient Light': ['yes', 'render', 'Light in shadows'], 'GlTF In': ['partly', 'model', 'Its shape, without its materials or motion'],
+    Window: ['yes', EDITOR, 'Show'], Select: ['yes', EDITOR], Null: ['yes', EDITOR], Parameter: ['partly', EDITOR, 'A group shows any setting'], Text: ['yes', 'text'], 'Geo Text': ['yes', 'extrude', 'With Text shape'], 'OP Viewer': ['yes', EDITOR],
     Button: ['yes', 'button'],
     Slider: ['yes', 'slider', 'And Pad for two at once'],
     Annotate: ['yes', 'note'],
     Replicator: ['yes', 'repeat', 'With a number of copies, not a row of a table for each'],
   },
   MAT: {
-    Phong: ['yes', 'render'], Constant: ['partly', 'render', 'Light in shadows at 1'], 'Point Sprite': ['yes', 'render', 'Points'], PBR: ['partly', 'wrap', 'An image and shine'], GLSL: ['partly', 'shader', 'On the image, not on a mesh'],
+    Phong: ['yes', 'render'], Constant: ['partly', 'render', 'Light in shadows at 1'], 'Point Sprite': ['yes', 'render', 'Points'], PBR: ['yes', 'material', 'One roughness for a whole mesh, without maps'], GLSL: ['partly', 'shader', 'On the image, not on a mesh'],
     Wireframe: ['yes', 'wireframe', 'As a mesh'],
   },
 };

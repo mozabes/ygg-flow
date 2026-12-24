@@ -512,6 +512,44 @@ mkdirSync('public/examples', { recursive: true });
   write('echoes', 'You, cut out, with your last second in colors behind you. It asks for your camera.', it);
 }
 {
+  const it = new Build('Gold', 24);
+  const time = it.add('time', { tempo: 60 });
+  const words = it.add('words', { text: 'Ygg', size: 0.62 }, [], 'Word');
+  const solid = it.add('extrude', { size: 2, depth: 0.32, bevel: 0.022 }, [words]);
+  const gold = it.add('material', { color: '#f0b24a', rough: 0.16, metal: 1 }, [solid], 'Gold');
+  const word = it.add('moveMesh', { y: 0.02 }, [gold], 'Stands');
+  const sway = it.add('wave', { speed: 0.125, low: -24, high: 24 }, [], 'Sway');
+  it.drive(word, 'turnY', sway, 1);
+  const floor = it.add('material', { color: '#2a1b3d', rough: 0.42 }, [it.add('moveMesh', { y: -0.58 }, [it.add('shapes', { shape: 'Sheet', width: 10, height: 10, depth: 10 }, [], 'Sheet')])], 'Dark floor');
+  const lamp = it.add('light', { color: '#ff5f8f', strength: 1.2, reach: 5, y: 0.1, bulb: 0.05 }, [], 'Pink lamp');
+  const second = it.add('light', { color: '#ffe2b8', strength: 1.2, reach: 5, y: 0.1, bulb: 0.05 }, [], 'Warm lamp');
+  const way = it.add('formula', { code: 'x = sin(a * 0.785) * 1.7\nz = cos(a * 0.785) * 1.3\nx2 = -x\nz2 = -z' }, [time], 'Around the word');
+  it.drive(lamp, 'x', way, 1, 0);
+  it.drive(lamp, 'z', way, 1, 1);
+  it.drive(second, 'x', way, 1, 2);
+  it.drive(second, 'z', way, 1, 3);
+  const all = it.add('joinMeshes', {}, [word, lamp, second], 'All of it');
+  const film = it.add('render', { around: 0, above: 9, distance: 3.1, lens: 40, shade: 0.15, shadows: 0.85, power: 0.8, light: 35, back: '#0b0714', mirrors: 0.9 }, [all, floor]);
+  it.add('screen', {}, [it.add('blur', { size: 0.05, glow: 0.35 }, [film], 'A little glow')]);
+  write('gold', 'A word in gold, with two lamps that go around it.', it);
+}
+{
+  const it = new Build('Lanterns', 40);
+  const time = it.add('time', { tempo: 60 });
+  const sky = it.add('gradient', { shape: 'Straight', from: '#0a1030', middle: '#b8456a', to: '#120a1c', angle: 270 }, [], 'Evening');
+  const places = it.add('scatter', { count: 8, shape: 'Disc', width: 3.6, size: 1, vary: 0, seed: 11, from: '#ffb35c', to: '#ff6a3d' }, [], 'Where they float');
+  const floating = it.add('push', { wander: 0.35, swirl: 0.12, home: 0.5, scale: 0.6 }, [it.add('movePoints', { y: 0.35 }, [places])], 'Float');
+  const lanterns = it.add('light', { color: '#ffffff', strength: 0.5, reach: 3, bulb: 0.055 }, [floating], 'Lanterns');
+  const stones = it.add('copies', { size: 0.16, vary: 1 }, [it.add('shapes', { shape: 'Ball', detail: 48 }, [], 'Ball'), it.add('scatter', { count: 70, shape: 'Disc', width: 5, size: 1, vary: 0.8, seed: 4, from: '#ffffff', to: '#c8d0e8' }, [], 'Where they lie')], 'Stones');
+  const wet = it.add('material', { color: '#c9d2e6', rough: 0.12, metal: 0.9 }, [stones], 'Polished');
+  const water = it.add('material', { color: '#0d1a30', rough: 0.3, metal: 0.2 }, [it.add('deform', { how: 'Waves', amount: 0.05, scale: 3, speed: 0.4 }, [it.add('shapes', { shape: 'Sheet', width: 10, height: 10, depth: 10, detail: 120 }, [], 'Sheet')], 'Waves')], 'Dark water');
+  const all = it.add('joinMeshes', {}, [wet, lanterns, water], 'All of it');
+  const film = it.add('render', { above: 12, distance: 4.2, lens: 42, lookUp: 0.15, shade: 0.1, power: 0.15, mirrors: 0.7, behind: true }, [all, null, null, sky]);
+  it.drive(film, 'around', time, 4);
+  it.add('screen', {}, [it.add('blur', { size: 0.04, glow: 0.3 }, [film], 'A little glow')]);
+  write('lanterns', 'Eight lamps over dark water, under an evening sky that the stones mirror.', it);
+}
+{
   // Four looks for one song, each in a group of its own.
   const it = new Build('Set list', 64);
   const music = it.add('audio', { file: MUSIC }, [], 'Music');

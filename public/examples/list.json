@@ -117,6 +117,18 @@
   "about": "You, cut out, with your last second in colors behind you. It asks for your camera."
  },
  {
+  "file": "gold.yggf",
+  "name": "Gold",
+  "about": "A word in gold, with two lamps that go around it.",
+  "picture": "gold.webp"
+ },
+ {
+  "file": "lanterns.yggf",
+  "name": "Lanterns",
+  "about": "Eight lamps over dark water, under an evening sky that the stones mirror.",
+  "picture": "lanterns.webp"
+ },
+ {
   "file": "set-list.yggf",
   "name": "Set list",
   "about": "Four looks and one song. Every 8th beat goes to the next, and so do the keys 1 to 4.",

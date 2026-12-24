@@ -365,7 +365,7 @@ impl Graph {
 
     fn run_node(&mut self, at: usize, time: f32, dt: f32) {
         let Graph { nodes, outputs, room, width, height, frame, .. } = self;
-        let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | SWITCH | REPEAT);
+        let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | SWITCH | REPEAT | EXTRUDE);
         let ids: Vec<u32> = nodes[at].inputs.iter().map(|it| it.map_or(0, |it| nodes[it.0].id)).collect();
         let node = &mut nodes[at];
         let time = time - node.later;
@@ -396,7 +396,7 @@ impl Graph {
         // Some nodes only have to run when something changed.
         let is_still = node.kind == REPEAT && inputs.iter().all(|it| matches!(it, Value::Shape(_) | Value::Mesh(_) | Value::Table(_) | Value::Nothing));
         if is_still || matches!(node.kind, TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES | WRAP
-            | RECTANGLE | ELLIPSE | STAR | PATH | SVG | FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK) {
+            | RECTANGLE | ELLIPSE | STAR | PATH | SVG | FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | EXTRUDE | MATERIAL) {
             let kept = &mut node.kept;
             let has_same = kept.made_for == (*width, *height) && kept.made_of.len() == inputs.len() && kept.made_of.iter().zip(&inputs).all(|(a, b)| a.is_same(b));
             if has_same && !kept.is_new && kept.made_with == node.now && !matches!(outputs[at][0], Value::Nothing) {
@@ -450,12 +450,12 @@ impl Graph {
         let kept = &mut self.nodes[at].kept;
         let target = texture_at(&mut kept.small, 0, SMALL);
         let view = View {
-            around, above, distance, lens: 40.0, look_at: [0.0; 3], light: 40.0, shade: 0.3, shine: 0.3, color: [0.87, 0.9, 1.0], back: [0.0; 4], point_size: 1.6, glows: false,
+            around, above, distance, lens: 40.0, look_at: [0.0; 3], light: 40.0, shade: 0.3, shine: 0.3, color: [0.87, 0.9, 1.0], back: [0.0; 4], point_size: 1.6, glows: false, power: 1.0, shadows: 0.0, mirrors: 1.0, shows_around: false,
         };
         let aspect = SMALL.0 as f32 / SMALL.1 as f32;
         match &output {
-            Value::Points(it) => scene::film(target, aspect, &view, &[], Some(it), &mut kept.small_buffers),
-            Value::Mesh(it) => scene::film(target, aspect, &view, &[it], None, &mut kept.small_buffers),
+            Value::Points(it) => scene::film(target, aspect, &view, &[], Some(it), 0, &mut kept.small_buffers),
+            Value::Mesh(it) => scene::film(target, aspect, &view, &[it], None, 0, &mut kept.small_buffers),
             _ => return 0,
         }
         target
@@ -1055,6 +1055,15 @@ impl<'a> Work<'a> {
             MODEL => {
                 if self.kept.indices.is_empty() { one(Value::Nothing) } else { one(Value::Mesh(Rc::new(meshes::model(&self.kept.corners, &self.kept.indices, now[model::SIZE])))) }
             }
+            EXTRUDE => match self.shape(0) {
+                Some(it) => one(Value::Mesh(Rc::new(crate::solid::extrude(now, &it, self.size.0 as f32 / self.size.1 as f32)))),
+                None => one(Value::Nothing),
+            },
+            MATERIAL => match self.mesh(0) {
+                Some(it) => one(Value::Mesh(Rc::new(meshes::made_of(now, &it)))),
+                None => one(Value::Nothing),
+            },
+            LIGHT => one(Value::Mesh(Rc::new(meshes::light(now, self.points(0).as_ref().map(|it| it.as_slice()))))),
             DEFORM => match self.mesh(0) {
                 Some(it) => one(Value::Mesh(Rc::new(meshes::deform(now, &it, time)))),
                 None => one(Value::Nothing),
@@ -1067,7 +1076,7 @@ impl<'a> Work<'a> {
                 let (a, b, dots) = (self.mesh(0), self.mesh(1), self.points(2));
                 let target = self.texture(0);
                 let all: Vec<&Mesh> = [&a, &b].into_iter().filter_map(|it| it.as_deref()).collect();
-                scene::film(target, self.size.0 as f32 / self.size.1 as f32, &View::of(now), &all, dots.as_ref().map(|it| it.as_slice()), &mut self.kept.buffers);
+                scene::film(target, self.size.0 as f32 / self.size.1 as f32, &View::of(now), &all, dots.as_ref().map(|it| it.as_slice()), self.picture(3), &mut self.kept.buffers);
                 self.image(target)
             }
 
@@ -1286,11 +1295,10 @@ impl<'a> Work<'a> {
             m = vec![0.0; 5];
             self.kept.pixels.clear();
         }
-        let share = |seconds: f32, dt: f32| if seconds <= 0.0 { 1.0 } else { 1.0 - 0.37f32.powf(dt / seconds) };
         let averages = [self.texture(1), self.texture(2)];
         let (before, after) = (averages[m[0] as usize], averages[1 - m[0] as usize]);
         let (target, mix) = (self.texture(0), self.pipeline(0, "fn color(uv: vec2f) -> vec4f { return mix(b(uv), a(uv), n(0)); }"));
-        gpu::filter(after, mix, picture, before, &[if is_new { 1.0 } else { share(now[SECONDS], self.dt) }]);
+        gpu::filter(after, mix, picture, before, &[if is_new { 1.0 } else { maths::share(self.dt, now[SECONDS]) }]);
         let moved = self.pipeline(1, images::code(MOVEMENT));
         gpu::filter(target, moved, picture, if is_new { after } else { before }, now);
         gpu::read(target, self.id, 64, 36, 0.0, 0.0);
@@ -1302,7 +1310,7 @@ impl<'a> Work<'a> {
             x += part * ((i % columns) as f32 + 0.5);
             y += part * ((i / columns) as f32 + 0.5);
         }
-        let k = share(now[SMOOTH], self.dt);
+        let k = maths::share(self.dt, now[SMOOTH]);
         let amount = sum / (columns * rows).max(1) as f32;
         // With nothing that moves, it stays where it was.
         if amount > 0.0005 {

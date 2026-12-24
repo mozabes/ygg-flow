@@ -95,11 +95,19 @@ pub struct Geometry {
     pub indices: Vec<u32>,
     /// Its buffers on the GPU, once something has drawn it.
     buffers: Cell<(u32, u32)>,
+    far: Cell<f32>,
 }
 
 impl Geometry {
     pub fn new(vertices: Vec<Vertex>, indices: Vec<u32>) -> Geometry {
-        Geometry { vertices, indices, buffers: Cell::new((0, 0)) }
+        Geometry { vertices, indices, buffers: Cell::new((0, 0)), far: Cell::new(-1.0) }
+    }
+    /// How far its furthest corner is from its middle.
+    pub fn far(&self) -> f32 {
+        if self.far.get() < 0.0 {
+            self.far.set(self.vertices.iter().map(|v| v.at[0] * v.at[0] + v.at[1] * v.at[1] + v.at[2] * v.at[2]).fold(0.0, f32::max).sqrt());
+        }
+        self.far.get()
     }
     pub fn buffers(&self) -> (u32, u32) {
         if self.buffers.get().0 == 0 {
@@ -120,17 +128,56 @@ impl Drop for Geometry {
     }
 }
 
+/// What a mesh is made of.
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Stuff {
+    pub color: [f32; 3],
+    /// 1 if the color above goes before the mesh's own.
+    pub own: f32,
+    pub rough: f32,
+    pub metal: f32,
+    pub glow: f32,
+    /// 0 for a mesh that no Material has been at.
+    pub is_set: f32,
+}
+
+pub const PLAIN: Stuff = Stuff { color: [1.0; 3], own: 0.0, rough: 0.5, metal: 0.0, glow: 0.0, is_set: 0.0 };
+
+/// A light goes along with meshes.
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Light {
+    pub at: [f32; 3],
+    /// 0 is a lamp, 1 a spot, and 2 shines from far away.
+    pub how: f32,
+    /// Where it shines from, seen from what it shines at.
+    pub from: [f32; 3],
+    /// The cosine of half its cone.
+    pub cone: f32,
+    pub color: [f32; 3],
+    pub reach: f32,
+}
+
 #[derive(Clone)]
 pub struct Part {
     pub geometry: Rc<Geometry>,
     pub copies: Rc<Vec<Copy1>>,
     /// The texture that lies on it, or 0.
     pub image: u32,
+    pub stuff: Stuff,
+}
+
+impl Part {
+    pub fn of(geometry: Geometry) -> Part {
+        Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]), image: 0, stuff: PLAIN }
+    }
 }
 
 #[derive(Clone, Default)]
 pub struct Mesh {
     pub parts: Vec<Part>,
+    pub lights: Vec<Light>,
 }
 
 #[derive(Clone, Default)]

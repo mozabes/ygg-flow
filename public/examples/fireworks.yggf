@@ -282,7 +282,7 @@
    "id": 12,
    "kind": "render",
    "x": 1960,
-   "y": 196,
+   "y": 189,
    "settings": {
     "around": 0,
     "above": 2,
@@ -304,7 +304,11 @@
      0.01568627450980392,
      0.050980392156862744
     ],
-    "opacity": 1
+    "opacity": 1,
+    "power": 1,
+    "shadows": 0,
+    "mirrors": 1,
+    "behind": 0
    },
    "inputs": {
     "2": {
@@ -319,7 +323,7 @@
    "id": 13,
    "kind": "feedback",
    "x": 1960,
-   "y": 490,
+   "y": 511,
    "settings": {
     "keep": 0.88,
     "zoom": 1,
@@ -340,7 +344,7 @@
    "id": 14,
    "kind": "blend",
    "x": 2240,
-   "y": 343,
+   "y": 350,
    "settings": {
     "mode": 5,
     "amount": 1
@@ -363,7 +367,7 @@
    "id": 15,
    "kind": "blur",
    "x": 2520,
-   "y": 343,
+   "y": 350,
    "settings": {
     "size": 0.02,
     "glow": 0.8
@@ -382,7 +386,7 @@
    "id": 16,
    "kind": "screen",
    "x": 2800,
-   "y": 343,
+   "y": 350,
    "settings": {},
    "inputs": {
     "0": {

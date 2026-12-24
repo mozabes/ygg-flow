@@ -10,14 +10,17 @@ export interface Given { rate: number; channels: number[][]; events?: number[] }
 
 export async function openFake(given: (node: number, time: number, dt: number) => Given | null = () => null) {
   let memory: WebAssembly.Memory, next = 1;
-  const live = new Set<number>(), calls = new Map<string, number>(), problems = new Map<number, string>(), spoken: number[] = [], words: [number, string][] = [], shapes = new Map<number, number[]>();
+  const live = new Set<number>(), calls = new Map<string, number>(), problems = new Map<number, string>(), buffers = new Map<number, Uint8Array>(), spoken: number[] = [], words: [number, string][] = [], shapes = new Map<number, number[]>();
   const text = (at: number, size: number) => new TextDecoder().decode(new Uint8Array(memory.buffer, at, size).slice());
   const make = () => { live.add(next); return next++; };
+  let onScene = (_: number[]) => {}, onMesh = (_stuff: number[], _corners: number, _triangles: number) => {};
   const env: Record<string, (...args: number[]) => number | void> = {
-    gpu_texture: make, gpu_atlas: make, gpu_buffer: make, gpu_pipeline: make,
+    gpu_texture: make, gpu_atlas: make, gpu_buffer: (_kind, at, size) => { const it = make(); buffers.set(it, new Uint8Array(memory.buffer, at, size).slice()); return it; }, gpu_pipeline: make,
     gpu_write: (it) => it,
     gpu_free: (it) => { if (!live.delete(it)) throw new Error(`${it} was freed twice`); },
     host_texture: () => 0,
+    gpu_scene: (_target, at, count) => onScene([...new Float32Array(memory.buffer, at, count)]),
+    gpu_scene_mesh: (corners, triangles, _count, _copies, _howMany, _image, at) => onMesh([...new Float32Array(memory.buffer, at, 8)], corners, triangles),
     host_shape: (node, at, count) => { shapes.set(node, [...new Float32Array(memory.buffer, at, count)]); return 0; },
     host_words: (node, at, size) => { words.push([node, text(at, size)]); },
     host_signal: (node, _n, _c, time, dt, room, size) => {
@@ -44,7 +47,9 @@ export async function openFake(given: (node: number, time: number, dt: number) =
   let out = spread(emptyFlow(), names);
   const give = (data: Uint8Array) => new Uint8Array(memory.buffer, p.room(app, data.length), data.length).set(data);
   return {
-    live, calls, problems, spoken, words, shapes, program: p, app, give,
+    live, calls, problems, buffers, spoken, words, shapes, program: p, app, give,
+    /** Tells what each Render says about its view and lights, and what each of its meshes is made of. */
+    scene: (view: typeof onScene, mesh: typeof onMesh = () => {}) => { [onScene, onMesh] = [view, mesh]; },
     /** An output as it is outside of the Repeats around it. */
     outside: (node: number, viewer: number, output = 0) => out.outputOf({ node, output }, viewer).node,
     spread: () => out,

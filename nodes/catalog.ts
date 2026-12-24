@@ -720,6 +720,28 @@ export const CATALOG: NodeKind[] = [
     inputs: [], outputs: [{ name: 'Mesh', type: 'mesh' }], settings: [file('.glb,.gltf'), num('size', 'Size', 1.5, 0.01, 20)],
   },
   {
+    kind: 'extrude', label: 'Extrude', group: 'Points and meshes', about: 'Gives a shape or words a depth, with round edges.',
+    inputs: [{ name: 'Shape', type: 'shape' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [
+      num('size', 'Size', 2, 0.01, 20, 0.01, 'How high the whole picture that it was drawn on is.'), num('depth', 'Depth', 0.25, 0, 10), num('bevel', 'Round edge', 0.015, 0, 0.5, 0.001, 'Less, if thin parts of it look torn.'),
+      num('raise', 'Raise each layer', 0.02, -2, 2, 0.001, 'For a drawing of many shapes.'), toggle('keep', 'Keeps its colors', true),
+    ],
+  },
+  {
+    kind: 'material', label: 'Material', group: 'Points and meshes', about: 'What a mesh is made of: matt, shiny, metal, or glowing.',
+    inputs: [{ name: 'Mesh', type: 'mesh' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [color('color', 'Color', '#e8b04a'), toggle('own', 'Use this color', true, 'Off keeps the mesh’s own.'), num('rough', 'Roughness', 0.3, 0, 1, 0.01, 'At 0 it mirrors what is around.'), num('metal', 'Metal', 0, 0, 1), num('glow', 'Glow', 0, 0, 20)],
+  },
+  {
+    kind: 'light', label: 'Light', group: 'Points and meshes', about: 'A lamp, a spot, or light from far away. It goes along with meshes into Render, up to eight of them.',
+    inputs: [{ name: 'At points', type: 'points', optional: true }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [
+      choice('how', 'Shines', ['All around', 'Like a spot', 'From far away']), color('color', 'Color', '#ffd9a8'), num('strength', 'Strength', 2, 0, 50), num('reach', 'Reach', 6, 0.01, 100),
+      num('x', 'Across', 1.2, -20, 20), num('y', 'Up', 1.2, -20, 20), num('z', 'Nearer', 1.2, -20, 20), num('cone', 'Cone', 40, 1, 170, 1, 'In degrees.'),
+      num('aimX', 'Aims across', 0, -20, 20), num('aimY', 'Aims up', 0, -20, 20), num('aimZ', 'Aims nearer', 0, -20, 20), num('bulb', 'Bulb', 0.04, 0, 2, 0.001, 'How large the lamp itself is. 0 hides it.'),
+    ],
+  },
+  {
     kind: 'deform', label: 'Deform', group: 'Points and meshes', about: 'Bends a mesh.',
     inputs: [{ name: 'Mesh', type: 'mesh' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
     settings: [choice('how', 'How', ['Noise', 'Twist', 'Waves', 'Puff up']), num('amount', 'Amount', 0.3, -5, 5), num('scale', 'Scale', 1.5, 0.1, 20), num('speed', 'Speed', 0.5, -5, 5)],
@@ -748,12 +770,13 @@ export const CATALOG: NodeKind[] = [
   },
   {
     kind: 'render', label: 'Render', group: 'Points and meshes', about: 'Films meshes and points with a camera.',
-    inputs: [{ name: 'Mesh', type: 'mesh', optional: true }, { name: 'Mesh 2', type: 'mesh', optional: true }, { name: 'Points', type: 'points', optional: true }],
+    inputs: [{ name: 'Mesh', type: 'mesh', optional: true }, { name: 'Mesh 2', type: 'mesh', optional: true }, { name: 'Points', type: 'points', optional: true }, { name: 'Around', type: 'image', optional: true }],
     outputs: [{ name: 'Image', type: 'image' }],
     settings: [
       num('around', 'Camera around', 30, -720, 720, 1), num('above', 'Camera above', 20, -89, 89, 1), num('distance', 'Camera distance', 4, 0.1, 50), num('lens', 'Lens', 45, 10, 120, 1, 'In degrees.'),
       num('lookUp', 'Look up', 0, -5, 5), num('light', 'Light around', 40, -180, 180, 1), num('shade', 'Light in shadows', 0.25, 0, 1), num('shine', 'Shine', 0.4, 0, 1),
       color('color', 'Mesh color', '#dfe6ff'), num('points', 'Point size', 1, 0, 20), toggle('glow', 'Points add light', true), color('back', 'Background', '#05070d'), num('opacity', 'Background opacity', 1, 0, 1),
+      num('power', 'Light', 1, 0, 10, 0.01, 'The one that every Render has. Light nodes come on top.'), num('shadows', 'Shadows', 0, 0, 1, 0.01, 'Of that light.'), num('mirrors', 'Reflections', 1, 0, 5, 0.01, 'How bright what is around is, for a Material.'), toggle('behind', 'Around is seen behind', false),
     ],
   },
 

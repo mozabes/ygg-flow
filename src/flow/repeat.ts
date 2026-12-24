@@ -7,6 +7,7 @@ import { REPEAT, isFold, newNode, type Flow, type FlowNode, type From } from './
 /** These don't look at the timeline, so each copy has the same, however much later it is. */
 const STILL = new Set([
   'slider', 'button', 'pad', 'mouse', 'keyboard', 'gamepad', 'clock', 'messages', 'microphone', 'tabSound', 'audio', 'camera', 'window', 'midi', 'picture', 'table', 'svg', 'model', 'whichCopy',
+  'extrude', 'material', 'light', 'movement', 'hands', 'body', 'people',
 ]);
 /** The ids of copies start here. The engine reads them as f32s in places, which are exact up to twice this. */
 const FIRST = 2 ** 23;

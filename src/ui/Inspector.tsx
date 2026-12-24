@@ -134,6 +134,12 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'shapeCopies.across': case 'shapeCopies.up': return s.how !== 2;
     case 'shapeCopies.radius': case 'shapeCopies.part': return s.how === 2;
     case 'shapeCopies.each': case 'shapeCopies.grow': case 'shapeCopies.fade': return s.how !== 1;
+    case 'light.cone': return s.how === 1;
+    case 'light.aimX': case 'light.aimY': case 'light.aimZ': return s.how !== 0;
+    case 'light.reach': case 'light.bulb': return s.how !== 2;
+    case 'light.x': case 'light.y': case 'light.z': return !node.inputs[0];
+    case 'material.color': return !!s.own;
+    case 'render.behind': return !!node.inputs[3];
     case 'scenes.angle': return s.how === 2 || s.how === 3;
     case 'scenes.order': return !!node.inputs[8];
     case 'frames.echoes': case 'frames.fade': case 'frames.mix': return s.how === 1;
