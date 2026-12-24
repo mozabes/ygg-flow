@@ -818,7 +818,7 @@ impl<'a> Work<'a> {
             }
             SLIDER => one(Value::signal(Signal::of(&now[slider::VALUE..slider::VALUE + 1]))),
             PAD => one(Value::signal(Signal::named(&["across", "up"], &[now[pad::X], now[pad::Y]]))),
-            TONE => one(Value::signal(signals::tone(now, time, dt, &mut self.kept.memory))),
+            TONE => one(Value::signal(signals::tone(now, dt, &mut self.kept.memory))),
             BUTTON | GAMEPAD | CLOCK | MESSAGES | MOUSE | KEYBOARD | MIDI | MICROPHONE | TAB_SOUND | AUDIO => {
                 let (mut it, events) = self.heard();
                 it.names = match self.kind {
@@ -916,7 +916,7 @@ impl<'a> Work<'a> {
                 let b = self.signal(1);
                 let memory = &mut self.kept.memory;
                 one(Value::signal(match self.kind {
-                    MATH => signals::math(now, &a, b.as_deref()),
+                    MATH => signals::math(now, &a, b.as_deref(), dt, memory),
                     REMAP => signals::remap(now, &a),
                     SMOOTH => signals::smooth(now, &a, dt, memory),
                     SPRING => signals::spring(now, &a, dt, memory),

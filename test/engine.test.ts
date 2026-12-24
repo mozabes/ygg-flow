@@ -246,3 +246,14 @@ test('a chart gets a table once, and the names of a signal once', async () => {
   for (let i = 0; i < 5; i++) it.run([2, 4], i / 60);
   assert.deepEqual(it.words, [[2, 'day\x1fsold\x1e' + 'Mon\x1f3\x1eTue\x1f7'], [4, '1\x1f2\x1f3']]);
 });
+
+test('a sound times a control glides, and does not step from frame to frame', async () => {
+  const it = await openFake((_, _time, dt) => ({ rate: RATE, channels: [new Array(Math.round(dt * RATE)).fill(1)] }));
+  it.setFlow(flowOf(['audio', { file: 'x' }], ['formula', { code: 'x = clamp(t, 0, 1)' }], ['math', { does: 2 }, [[1, 0], [2, 0]]], ['speaker', { volume: 1 }, [[3, 0]]]));
+  for (let i = 0; i < 50; i++) it.run([4], i / 60);
+  const all = it.spoken;
+  let most = 0;
+  for (let i = 1; i < all.length; i++) most = Math.max(most, Math.abs(all[i] - all[i - 1]));
+  // One frame is 1/60 more than the one before, in 800 small steps.
+  assert.ok(all.length === 40_000 && all.at(-1)! > 0.7 && most < 0.0001, `${all.length} samples up to ${all.at(-1)}, by ${most}`);
+});

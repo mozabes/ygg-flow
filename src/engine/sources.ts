@@ -23,6 +23,9 @@ interface Kept {
   raw?: { texture: number; width: number; height: number; isOld: boolean };
   stream?: MediaStream;
   sound?: AudioBuffer;
+  /** Where the next frame of a sound starts, and how loud the last one was. */
+  next?: number;
+  gain?: number;
   ear?: Ear;
   chart?: TextureChart;
   font?: Font;
@@ -570,12 +573,11 @@ export class Sources {
         return write(0, [[picks.at(-1) ?? 0]]);
       }
       case 'microphone': {
-        const count = Math.max(1, Math.round(dt * RATE));
-        return write(RATE, [this.sound.listen(id, count, numbers[0])]);
+        return write(RATE, [this.sound.listen(id, Math.max(1, Math.round(dt * RATE)), numbers[0], dt > 0)]);
       }
       case 'tabSound': {
         const ear = this.kept.get(id)?.ear;
-        return ear ? write(RATE, [this.sound.hear(ear, Math.max(1, Math.round(dt * RATE)), numbers[0])]) : 0;
+        return ear ? write(RATE, [this.sound.hear(ear, id, Math.max(1, Math.round(dt * RATE)), numbers[0], dt > 0)]) : 0;
       }
       case 'audio': return this.audio(node, numbers, time, dt, write);
       default: return 0;
@@ -588,16 +590,24 @@ export class Sources {
     const it = this.of(node, this.fileKey(name));
     this.start(node.id, it, async () => (it.sound = await decodeSound(await this.file(name))));
     if (!it.sound) return 0;
-    const from = Math.floor(time * RATE + 0.5), count = Math.max(1, Math.floor((time + dt) * RATE + 0.5) - from), total = it.sound.length;
+    // The engine's time is rounded, by more than a sample after a while. So a frame goes on where the last one ended.
+    const count = Math.max(1, Math.round(dt * RATE)), total = it.sound.length;
+    let from = Math.round(time * RATE);
+    if (it.next !== undefined && Math.abs(from - it.next) <= 16) from = it.next;
+    const before = it.gain ?? gain;
+    if (dt > 0) [it.next, it.gain] = [from + count, gain];
     const channels = [0, Math.min(1, it.sound.numberOfChannels - 1)].map((c) => {
       const all = it.sound!.getChannelData(c), part = new Float32Array(count);
       if (dt > 0) for (let i = 0; i < count; i++) {
         const at = from + i;
-        part[i] = (loop > 0.5 ? all[at % total] : (all[at] ?? 0)) * gain;
+        part[i] = (loop > 0.5 ? all[at % total] : (all[at] ?? 0)) * (before + ((gain - before) * (i + 1)) / count);
       }
       return part;
     });
     return write(RATE, channels);
+  }
+  isRecord(id: number) {
+    return this.nodes.get(id)?.kind === 'record';
   }
   /** The whole sound of a node, for the drawing on the timeline. */
   soundOf(id: number) {

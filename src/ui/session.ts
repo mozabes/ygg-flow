@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Engine, Summary } from '../engine/engine.ts';
+import { RATE } from '../engine/sound.ts';
 import { isFold, outputType, type From } from '../flow/types.ts';
 import { byId } from '../flow/edits.ts';
 import type { Store } from '../flow/store.ts';
@@ -37,6 +38,8 @@ export class Session {
   stats = { frames: 0, engine: 0 };
   private request = 0;
   private last = performance.now();
+  /** The part of a sample that the last frame left. */
+  private rest = 0;
   private count = 0;
   private spent = 0;
   private since = performance.now();
@@ -67,7 +70,10 @@ export class Session {
     this.last = now;
     if (this.isPaused || passed <= 0) return;
     const from = performance.now();
-    this.frame(this.isPlaying ? passed : 0);
+    // A whole number of samples, so that the sound of one frame ends where the next one starts. The rest is for the next frame.
+    const samples = Math.floor(passed * RATE + this.rest);
+    this.rest = passed * RATE + this.rest - samples;
+    this.frame(this.isPlaying ? samples / RATE : 0);
     this.spent += performance.now() - from;
     this.frames++;
     if (now - this.since > 500) {

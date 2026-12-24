@@ -86,7 +86,10 @@ export class Engine {
       host_words: (node: number, from: number, size: number) => sources.takeWords(node, new TextDecoder().decode(at.bytes(from, size).slice())),
       host_signal: (node: number, from: number, count: number, time: number, dt: number, room: number, size: number) =>
         sources.signal(node, at.floats(from, count).slice(), time, dt, at.floats(room, size)),
-      host_speak: (node: number, left: number, right: number, count: number, volume: number) => sound.speak(node, at.floats(left, count).slice(), at.floats(right, count).slice(), volume),
+      host_speak: (node: number, left: number, right: number, count: number, volume: number) => {
+        // Record only has sound for its video. Speaker is for the ears.
+        if (sound.captured || !sources.isRecord(node)) sound.speak(node, at.floats(left, count).slice(), at.floats(right, count).slice(), volume);
+      },
       host_problem: (node: number, from: number, size: number) => problem(node, new TextDecoder().decode(at.bytes(from, size).slice())),
     };
     const { instance } = await WebAssembly.instantiateStreaming(fetch(wasm), { env, rattle: host.rattle });

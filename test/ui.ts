@@ -274,6 +274,57 @@ steps.push(['live sound, without gaps', async () => {
   });
   assert.ok(it.gaps === 0 && it.loud > 0.05 && it.seconds > 1.5, JSON.stringify(it));
 }]);
+steps.push(['sound has no seams, and Record is silent until it records', async () => {
+  const it = await page.evaluate(async () => {
+    const flow = (window as any).flow, { sound, sources } = flow.engine, { nodes } = flow.store.flow, id = (kind: string) => nodes.find((n: any) => n.kind === kind).id;
+    const parts: Float32Array[] = [], ids = new Set<number>(), speak = sound.speak;
+    flow.seek(25);
+    sound.speak = function (node: number, left: Float32Array, right: Float32Array, volume: number) { ids.add(node); parts.push(left); return speak.call(this, node, left, right, volume); };
+    await new Promise((done) => setTimeout(done, 2500));
+    sound.speak = speak;
+    const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0)), file = sources.soundOf(id('audio')).getChannelData(0), gain = nodes.find((n: any) => n.kind === 'audio').settings.gain ?? 1;
+    let at = 0;
+    for (const p of parts) { all.set(p, at); at += p.length; }
+    let start = 0, best = Infinity;
+    for (let from = 25 * 48000 - 4800; from < 25 * 48000 + 9600; from++) { let e = 0; for (let i = 0; i < 400 && e < best; i++) e += Math.abs(all[i] - file[from + i] * gain); if (e < best) [best, start] = [e, from]; }
+    let wrong = 0;
+    for (let i = 0; i < all.length; i++) wrong = Math.max(wrong, Math.abs(all[i] - file[(start + i) % file.length] * gain));
+    return { wrong, seconds: all.length / 48000, ids: [...ids], speaker: id('speaker') };
+  });
+  assert.ok(it.wrong < 1e-4 && it.seconds > 2 && it.seconds < 3, JSON.stringify(it));
+  assert.deepEqual(it.ids, [it.speaker]);
+}]);
+steps.push(['a live sound comes whole, and late frames only fade it', async () => {
+  const it = await page.evaluate(async () => {
+    const { sound } = (window as any).flow.engine, context = sound.context as AudioContext, rest = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    const tone = new OscillatorNode(context, { frequency: 200 }), out = context.createMediaStreamDestination();
+    tone.connect(out); tone.start();
+    const ear = sound.ear(out.stream), heard: number[] = [];
+    await rest(600);
+    // Frames of uneven length, as they come.
+    let last = performance.now();
+    for (let i = 0; i < 60; i++) { await rest(8 + (i % 3) * 8); const now = performance.now(); heard.push(...sound.hear(ear, 1, Math.round((now - last) * 48), 1, true)); last = now; }
+    ear.source.disconnect();
+    /** The largest corner in a tone. A click has one far above that of the tone itself. */
+    const corner = (list: number[]) => { let most = 0; for (let i = 2; i < list.length; i++) most = Math.max(most, Math.abs(list[i] - 2 * list[i - 1] + list[i - 2])); return most; };
+    // A speaker of our own, which gets nothing for a while in the middle.
+    const code = `registerProcessor('tap2', class extends AudioWorkletProcessor { process([i]) { if (i[0]) this.port.postMessage(i[0].slice()); return true; } })`;
+    await context.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    let place = 0;
+    const give = (n: number) => { const p = Float32Array.from({ length: n }, () => Math.sin((place++ * 2 * Math.PI * 200) / 48000) * 0.5); sound.speak(-7, p, p, 1); };
+    give(800);
+    const tap = new AudioWorkletNode(context, 'tap2'), played: number[] = [];
+    tap.port.onmessage = (e) => { for (const v of e.data) played.push(v); };
+    sound.speakers.get(-7).connect(tap);
+    const start = performance.now();
+    let given = 0;
+    while (performance.now() - start < 2000) { await rest(12); const now = performance.now() - start; if (now > 900 && now < 1020) continue; const n = Math.round(Math.min(100, now - given) * 48); give(n); given = now; }
+    sound.speakers.get(-7).disconnect(); sound.speakers.delete(-7);
+    return { heard: corner(heard), loud: Math.max(...heard), played: corner(played), loudest: Math.max(...played), seconds: played.length / 48000 };
+  });
+  assert.ok(it.loud > 0.5 && it.heard < 0.01, JSON.stringify(it));
+  assert.ok(it.loudest > 0.45 && it.seconds > 1.5 && it.played < 0.02, JSON.stringify(it));
+}]);
 steps.push(['pictures, videos, models and animations from files', async () => {
   const kinds = await page.evaluate(async () => {
     const session = (window as any).flow, { store, engine } = session, path = '/src/ui/files.ts', edits = await import('/src/flow/edits.ts' as string);

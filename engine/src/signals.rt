@@ -51,11 +51,36 @@ fn both(a: &Signal, b: &Signal, does: impl Fn(f32, f32) -> f32) -> Signal {
     Signal { names, rate: a.rate.max(b.rate), channels }
 }
 
-pub fn math(now: &[f32], a: &Signal, b: Option<&Signal>) -> Signal {
+/// A control beside a sound: it goes from what it was to what it is over the frame, as a step in each frame would buzz.
+fn gliding(it: &Signal, samples: usize, dt: f32, before: &mut Vec<f32>) -> Signal {
+    if it.samples() != 1 || samples < 2 {
+        return it.clone();
+    }
+    for c in before.len()..it.channels.len() {
+        before.push(it.at(c, 0));
+    }
+    let channels = it.channels.iter().enumerate().map(|(c, list)| (0..samples).map(|i| mix(before[c], list[0], (i + 1) as f32 / samples as f32)).collect()).collect();
+    if dt > 0.0 {
+        *before = it.channels.iter().map(|list| list[0]).collect();
+    }
+    Signal { names: it.names.clone(), rate: it.rate, channels }
+}
+
+pub fn math(now: &[f32], a: &Signal, b: Option<&Signal>, dt: f32, memory: &mut Memory) -> Signal {
     let plain = Signal::of(&[now[math::B]]);
+    let b = b.unwrap_or(&plain);
+    if a.rate > 0.0 && b.rate == 0.0 {
+        return combined(now, a, &gliding(b, a.samples(), dt, &mut memory.numbers));
+    }
+    if b.rate > 0.0 && a.rate == 0.0 {
+        return combined(now, &gliding(a, b.samples(), dt, &mut memory.numbers), b);
+    }
+    combined(now, a, b)
+}
+fn combined(now: &[f32], a: &Signal, b: &Signal) -> Signal {
     let does = now[math::DOES] as u32;
     let add = now[math::ADD];
-    both(a, b.unwrap_or(&plain), |a, b| add + match does {
+    both(a, b, |a, b| add + match does {
         0 => a + b,
         1 => a - b,
         2 => a * b,
@@ -388,21 +413,17 @@ fn transform(real: &mut [f32], imaginary: &mut [f32]) {
     }
 }
 
-/// How many samples of sound this frame has. It is counted from the start, so that none is lost.
-fn sound_samples(time: f32, dt: f32) -> usize {
-    if dt <= 0.0 {
-        return 1;
-    }
-    let at = |t: f32| (t as f64 * RATE as f64 + 0.5).floor();
-    (at(time + dt) - at(time)).max(1.0).min(48_000.0) as usize
+/// How many samples of sound this frame has. The page gives frames that are a whole number of them.
+fn sound_samples(dt: f32) -> usize {
+    (dt * RATE + 0.5).floor().max(1.0).min(48_000.0) as usize
 }
 const RATE: f32 = 48_000.0;
 
 /// `numbers` are the place in the wave, the volume before, and what the hiss is at.
-pub fn tone(now: &[f32], time: f32, dt: f32, memory: &mut Memory) -> Signal {
+pub fn tone(now: &[f32], dt: f32, memory: &mut Memory) -> Signal {
     memory.numbers.resize(3, 0.0);
     let step = 440.0 * maths::power(2.0, (now[tone::NOTE] - 69.0) / 12.0) / RATE;
-    let count = sound_samples(time, dt);
+    let count = sound_samples(dt);
     let (mut place, from, to) = (memory.numbers[0], memory.numbers[1], now[tone::VOLUME]);
     let mut seed = memory.numbers[2] as u32;
     let shape = now[tone::SHAPE] as u32;
