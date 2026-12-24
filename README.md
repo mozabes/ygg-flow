@@ -18,6 +18,7 @@ It needs `ygg-rattle-wasm`, a built `ygg-animation` and `ygg-animation-rattle` b
 | Signal | Numbers that change over time, in one or more channels. Sound is one too |
 | Event | Something that happens at a moment, such as a beat |
 | Image, Points, Mesh, Table | What they say |
+| Shape | A drawing made of outlines and colors, which can still be changed. It becomes an image where one is needed |
 | Drive | A signal that moves a setting. Drop its wire on a node |
 | Key, clip | A setting's value at a time, and the part of the timeline in which a node runs |
 | Feedback | The image from the frame before, to make loops |
