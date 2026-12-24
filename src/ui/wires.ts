@@ -1,6 +1,6 @@
 import type { Wire } from '../../nodes/catalog.ts';
-import { HEADER, PORT, PREVIEW, WIDTH } from '../flow/edits.ts';
-import { GROUP, outputType, portsOf, type Flow, type FlowNode } from '../flow/types.ts';
+import { HEADER, PORT, WIDTH, previewOf } from '../flow/edits.ts';
+import { outputType, portsOf, type Flow, type FlowNode } from '../flow/types.ts';
 
 /** Each type of wire has a color, which its ports and its nodes share. */
 export const COLORS: Record<Wire | 'any', string> = {
@@ -12,10 +12,10 @@ export interface Nodes extends Map<number, FlowNode> {}
 
 export function heightOf(nodes: Nodes, node: FlowNode): number {
   const { inputs, outputs } = portsOf(nodes, node);
-  return HEADER + (node.kind === GROUP ? 0 : PREVIEW) + Math.max(inputs.length, outputs.length) * PORT + 10;
+  return HEADER + previewOf(node) + Math.max(inputs.length, outputs.length) * PORT + 10;
 }
 export function portPlace(node: FlowNode, side: 'input' | 'output', index: number): [number, number] {
-  return [node.x + (side === 'input' ? 0 : WIDTH), node.y + HEADER + (node.kind === GROUP ? 0 : PREVIEW) + PORT * (index + 0.5) + 2];
+  return [node.x + (side === 'input' ? 0 : WIDTH), node.y + HEADER + previewOf(node) + PORT * (index + 0.5) + 2];
 }
 /** Where a drive comes in: the node's title. */
 export const drivePlace = (node: FlowNode): [number, number] => [node.x, node.y + HEADER / 2];

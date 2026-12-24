@@ -62,14 +62,14 @@ export class Store {
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
 
-  open(flow: Flow) {
+  open(flow: Flow, isSaved = true) {
     this.opened++;
     this.flow = flow;
     this.past = [];
     this.future = [];
     this.selected = new Set();
     this.within = undefined;
-    this.isSaved = true;
+    this.isSaved = isSaved;
     this.tell();
   }
   markSaved() {

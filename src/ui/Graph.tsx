@@ -260,9 +260,9 @@ const isSameNode = (a: NodeProps, b: NodeProps) => {
 
 const Node = memo(function Node({ node, nodes, isSelected, onPress, onPort, fits }: NodeProps) {
   const session = useSession(), { store } = session;
-  const { inputs, outputs } = portsOf(nodes, node), type = session.typeOf(node.id), kind = kindOf(node);
+  const { inputs, outputs } = portsOf(nodes, node), made = node.shows?.outputs[0] ?? { node: node.id, output: 0 }, type = session.typeOf(made.node, made.output), kind = kindOf(node);
   const problem = useProblem(node.id);
-  const color = COLORS[node.kind === GROUP ? 'any' : type];
+  const color = COLORS[type];
   return (
     <section
       className={styles.node} data-node={node.id} data-selected={isSelected || undefined} data-group={node.kind === GROUP || undefined} data-problem={problem ? '' : undefined}
@@ -275,9 +275,9 @@ const Node = memo(function Node({ node, nodes, isSelected, onPress, onPort, fits
         {node.name && node.kind !== GROUP && <span className={styles.kind}>{kind.label}</span>}
         {node.kind === GROUP && <span className={styles.kind}>{[...nodes.values()].filter((it) => it.within === node.id).length} nodes</span>}
       </header>
-      {node.kind !== GROUP && (
+      {edits.previewOf(node) > 0 && (
         <div className={styles.preview}>
-          {problem ? <div className={styles.problem}><Text size="small">{problem}</Text></div> : <Preview node={node.id} type={type} label={`${nameOf(node)}, now`} />}
+          {problem ? <div className={styles.problem}><Text size="small">{problem}</Text></div> : <Preview node={made.node} output={made.output} type={type} label={`${nameOf(node)}, now`} />}
         </div>
       )}
       {(['input', 'output'] as const).map((side) => (side === 'input' ? inputs : outputs).map(({ port, node: owner, index }, i) => {
@@ -287,7 +287,7 @@ const Node = memo(function Node({ node, nodes, isSelected, onPress, onPort, fits
             key={`${side}${i}`} className={styles.port} data-side={side} title={port.optional ? `${port.name} (can stay empty)` : port.name}
             data-owner={owner} {...(side === 'input' && { 'data-input': index })} data-fits={side === 'input' && fits ? fits(owner, index) : undefined}
             data-wired={side === 'output' || nodes.get(owner)?.inputs[index] ? '' : undefined}
-            style={{ top: edits.HEADER + (node.kind === GROUP ? 0 : edits.PREVIEW) + i * edits.PORT, height: edits.PORT, '--port': COLORS[wireType] } as React.CSSProperties}
+            style={{ top: edits.HEADER + edits.previewOf(node) + i * edits.PORT, height: edits.PORT, '--port': COLORS[wireType] } as React.CSSProperties}
             onPointerDown={(e) => onPort(e, node, side, i)}
           >
             <span className={styles.portName}>{port.name}</span>

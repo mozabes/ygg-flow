@@ -2,7 +2,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { KINDS, rgb } from '../nodes/catalog.ts';
 import * as edits from '../src/flow/edits.ts';
-import { GROUP, canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
+import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
 
 type Ref = number | [number, number];
 const from = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
@@ -47,7 +47,7 @@ const height = (flow: Flow) => {
   const nodes = edits.byId(flow);
   return (node: Flow['nodes'][number]) => {
     const { inputs, outputs } = portsOf(nodes, node);
-    return edits.HEADER + (node.kind === GROUP ? 0 : edits.PREVIEW) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
+    return edits.HEADER + edits.previewOf(node) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
   };
 };
 const list: { file: string; name: string; about: string }[] = [];

@@ -43,12 +43,12 @@ export function App({ examples }: { examples: files.Example[] }) {
   useEffect(() => { void files.savedGroups().then(setSaved); }, []);
   // What is open is kept, a moment after each change.
   useEffect(() => {
-    let timer = 0, last = store.flow;
+    let timer = 0, last = store.flow, wasSaved = store.isSaved;
     const stop = store.subscribe(() => {
-      if (store.flow === last) return;
-      last = store.flow;
+      if (store.flow === last && store.isSaved === wasSaved) return;
+      [last, wasSaved] = [store.flow, store.isSaved];
       clearTimeout(timer);
-      timer = window.setTimeout(() => void files.keepOpen(store.flow), 600);
+      timer = window.setTimeout(() => void files.keepOpen(store), 600);
     });
     return () => { stop(); clearTimeout(timer); };
   }, [store]);
@@ -74,7 +74,7 @@ export function App({ examples }: { examples: files.Example[] }) {
     engine.restart();
     store.open(flow);
     session.seek(0);
-    void files.keepOpen(flow);
+    void files.keepOpen(store);
     // After the menu has given the focus back to its button.
     setTimeout(() => document.querySelector<HTMLElement>('[aria-label=Graph]')?.focus(), 50);
   };

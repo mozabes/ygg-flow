@@ -167,6 +167,7 @@ const steps: [string, () => Promise<void>][] = [
     await page.goto(new URL('/', page.url()).href);
     await page.waitForFunction('window.flow');
     assert.equal(await count(), n);
+    assert.equal(await page.evaluate(() => (window as any).flow.store.isSaved), false);
   }],
   ['a recording has all of its frames and its sound', async () => {
     const it = await page.evaluate(async () => {

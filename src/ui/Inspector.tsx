@@ -248,9 +248,9 @@ function ShownOnGroup({ node, group }: { node: FlowNode; group: FlowNode }) {
   return (
     <Stack gap="medium">
       <Heading level={3} size="small">Show on {nameOf(group)}</Heading>
-      {kind.inputs.map((it, i) => <Switch key={`i${i}`} label={`Input: ${it.name}`} checked={!!shows?.inputs.some((s) => s.node === node.id && s.input === i)} onChange={() => toggle('inputs', i)} />)}
-      {kind.outputs.map((it, i) => <Switch key={`o${i}`} label={`Output: ${it.name}`} checked={!!shows?.outputs.some((s) => s.node === node.id && s.output === i)} onChange={() => toggle('outputs', i)} />)}
-      {kind.settings.map((it) => <Switch key={it.key} label={it.label} checked={!!shows?.settings.some((s) => s.node === node.id && s.key === it.key)} onChange={() => toggle('settings', it.key)} />)}
+      {kind.inputs.map((it, i) => <Switch size="small" key={`i${i}`} label={`Input: ${it.name}`} checked={!!shows?.inputs.some((s) => s.node === node.id && s.input === i)} onChange={() => toggle('inputs', i)} />)}
+      {kind.outputs.map((it, i) => <Switch size="small" key={`o${i}`} label={`Output: ${it.name}`} checked={!!shows?.outputs.some((s) => s.node === node.id && s.output === i)} onChange={() => toggle('outputs', i)} />)}
+      {kind.settings.map((it) => <Switch size="small" key={it.key} label={it.label} checked={!!shows?.settings.some((s) => s.node === node.id && s.key === it.key)} onChange={() => toggle('settings', it.key)} />)}
     </Stack>
   );
 }

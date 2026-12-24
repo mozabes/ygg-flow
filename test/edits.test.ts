@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as edits from '../src/flow/edits.ts';
 import { Store } from '../src/flow/store.ts';
-import { canConnect, forEngine, outputType, portsOf, readFlow } from '../src/flow/types.ts';
+import { canConnect, emptyFlow, forEngine, outputType, portsOf, readFlow } from '../src/flow/types.ts';
 import { flowOf } from './fake.ts';
 
 test('wires only join the same types, and only Feedback closes a circle', () => {
@@ -58,4 +58,11 @@ test('a project is the same after saving it, and other files are refused', () =>
   assert.match(forEngine(flow), /words 0 a \\\\ b\\nc/);
   assert.throws(() => readFlow('{"nodes":[]}'), /isn’t a ygg-flow project/);
   assert.equal(readFlow(JSON.stringify({ ...flow, nodes: [{ id: 1, kind: 'nonsense' }, { id: 2, kind: 'wave' }] })).nodes.length, 1);
+});
+
+test('a group shows what it makes, and has no picture without an output', () => {
+  let [flow, wave] = edits.add(emptyFlow(), 'wave', 0, 0);
+  const [grouped, id] = edits.group(flow, new Set([wave]), 'Group'), node = edits.byId(grouped).get(id)!;
+  assert.equal(edits.previewOf(node), edits.PREVIEW);
+  assert.equal(edits.previewOf(edits.byId(edits.toggleShown(grouped, id, 'outputs', wave, 0)).get(id)!), 0);
 });

@@ -101,11 +101,11 @@ async function ask<T>(mode: IDBTransactionMode, job: (it: IDBObjectStore) => IDB
     open.close();
   }
 }
-export const keepOpen = (flow: Flow) => ask('readwrite', (it) => it.put(JSON.stringify(flow), 'open')).catch(() => {});
-export async function lastOpen(): Promise<Flow | null> {
+export const keepOpen = ({ flow, isSaved }: Store) => ask('readwrite', (it) => it.put({ text: JSON.stringify(flow), isSaved }, 'open')).catch(() => {});
+export async function lastOpen(): Promise<{ flow: Flow; isSaved: boolean } | null> {
   try {
-    const it = await ask<string | undefined>('readonly', (s) => s.get('open'));
-    return it ? readFlow(it) : null;
+    const it = await ask<{ text: string; isSaved: boolean } | undefined>('readonly', (s) => s.get('open'));
+    return it ? { flow: readFlow(it.text), isSaved: it.isSaved } : null;
   } catch {
     return null;
   }

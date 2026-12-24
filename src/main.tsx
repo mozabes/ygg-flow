@@ -16,9 +16,10 @@ async function open() {
   const examples = await files.examples();
   // `?example=` opens that one, and otherwise it is what was open last.
   const asked = new URLSearchParams(location.search).get('example');
-  const flow = (!asked && (await files.lastOpen())) || (await files.openExample(asked ? `${asked}.yggf` : examples[0].file));
+  const last = asked ? null : await files.lastOpen();
+  const flow = last?.flow ?? (await files.openExample(asked ? `${asked}.yggf` : examples[0].file));
   const store = new Store();
-  store.open(flow);
+  store.open(flow, last?.isSaved);
   const engine = await Engine.open(flow, './engine.wasm');
   if (!engine) return sorry('This browser has no WebGPU', 'ygg-flow draws with it. A recent Chrome or Edge has it.');
   const session = new Session(store, engine);

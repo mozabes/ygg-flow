@@ -180,6 +180,8 @@ export const WIDTH = 216;
 export const HEADER = 38;
 export const PREVIEW = 122;
 export const PORT = 28;
+/** The height of a node's picture. A group shows what its first output makes, if it has one. */
+export const previewOf = (node: FlowNode) => (node.kind === GROUP && !node.shows?.outputs.length ? 0 : PREVIEW);
 /** Lays nodes out from left to right, each one after what goes into it. */
 export function tidy(flow: Flow, within: number | undefined, heightOf: (node: FlowNode) => number): Flow {
   const shown = flow.nodes.filter((it) => it.within === within), ids = new Map<number, number>(), nodes = byId(flow);
