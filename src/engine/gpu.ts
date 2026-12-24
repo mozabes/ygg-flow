@@ -1,6 +1,6 @@
 /** The page's half of `engine/src/gpu.rt`: it keeps the GPU's objects and does what the engine asks. */
 
-const FORMAT: GPUTextureFormat = 'rgba16float';
+export const FORMAT: GPUTextureFormat = 'rgba16float';
 
 /** What comes before each image node's code. */
 const PRELUDE = `struct In { time: f32, aspect: f32, size: vec2f, n: array<vec4f, 15> }
@@ -207,6 +207,14 @@ export class Gpu {
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
     });
     return this.keep({ texture, view: texture.createView() });
+  }
+  /** A texture for something else that draws with this device, once all that goes into it is on its way. */
+  textureOf(number: number) {
+    this.submit();
+    return this.kept[number]!.texture!;
+  }
+  viewOf(number: number) {
+    return this.kept[number]!.view!;
   }
   drop(number: number) {
     const it = this.kept[number];
@@ -420,10 +428,6 @@ export class Gpu {
   upload(source: GPUCopyExternalImageSource, number: number) {
     const texture = this.kept[number]!.texture!;
     this.device.queue.copyExternalImageToTexture({ source }, { texture, premultipliedAlpha: true }, [texture.width, texture.height]);
-  }
-  /** Draws a texture on a canvas with this device, for something that wants a picture. */
-  toCanvas(number: number, context: GPUCanvasContext) {
-    this.show(number, context);
   }
   get copy() {
     return this.copyPipeline;

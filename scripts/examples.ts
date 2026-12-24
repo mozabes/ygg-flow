@@ -348,6 +348,55 @@ mkdirSync('public/examples', { recursive: true });
   write('camera', 'Four looks at you, one after the other. It asks for your camera.', it);
 }
 {
+  const it = new Build('Living room', 32);
+  it.add('note', { text: 'The room is one ygga file. The graph makes the picture on the television, and moves the speaker.' });
+  const music = it.add('audio', { file: MUSIC }, [], 'Music');
+  const bands = it.add('spectrum', { bands: 20, low: 45, high: 9000, gain: 1.5, fall: 0.2 }, [music]);
+  const smooth = it.add('smooth', { rise: 0.03, fall: 0.25 }, [bands]);
+  const bars = it.add('chart', { type: 'Bars', words: false, colors: 'From one to the other', one: '#38d6ff', two: '#ff4f8b', text: 0.05 }, [null, smooth], 'Now');
+  const past = it.add('chart', { type: 'Surface', words: false, one: '#3a6bff', two: '#ffd166', seconds: 4, tilt: 28, text: 0.03 }, [null, smooth], 'The last seconds');
+  const time = it.add('time', { tempo: 90 });
+  it.drive(past, 'turn', time, 9);
+  const closer = it.add('transform', { scale: 1.7 }, [past], 'Closer');
+  const some = it.add('someEvents', { every: 12 }, [[time, 1]], 'Every 12 beats');
+  const which = it.add('count', { until: 2 }, [some]);
+  const chosen = it.add('switch', { which: 1 }, [bars, closer], 'Channel');
+  it.drive(chosen, 'which', which, 1);
+  const sky = it.add('gradient', { shape: 'Straight', from: '#0b1030', middle: '#1b1440', to: '#2a1038' });
+  const show = it.add('blend', { mode: 'Over' }, [sky, chosen]);
+  const old = it.add('style', { how: 'Scan lines', size: 9, amount: 0.35 }, [show], 'Old screen');
+  const low = it.add('spectrum', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.05 }, [music], 'Bass');
+  const push = it.add('remap', { toLow: 94, toHigh: 124 }, [low], 'Push');
+  const room = it.add('animation', { file: './examples/living-room.yggab', layer: 'woofer', property: 'transform.scale' }, [push, old], 'Room');
+  const glow = it.add('blur', { size: 0.02, glow: 0.22 }, [room], 'Glow');
+  it.add('screen', {}, [glow]);
+  it.add('speaker', { volume: 0.7 }, [music]);
+  write('living-room', 'A ygga file with a graph inside: its television shows the music, and its speaker moves.', it);
+}
+{
+  const it = new Build('Charts', 32);
+  const music = it.add('audio', { file: MUSIC }, [], 'Music');
+  const bands = it.add('spectrum', { bands: 20, low: 45, high: 9000, gain: 1.5, fall: 0.2 }, [music]);
+  const smooth = it.add('smooth', { rise: 0.03, fall: 0.25 }, [bands]);
+  const land = it.add('chart', { type: 'Surface', words: false, one: '#2b4bff', two: '#ff6f91', seconds: 5, tilt: 24, text: 0.03 }, [null, smooth], 'Music as land');
+  const time = it.add('time');
+  it.drive(land, 'turn', time, 6);
+  const middle = it.add('transform', { scale: 1.3, y: 0.3 }, [land], 'In the middle');
+  const few = it.add('spectrum', { bands: 5, low: 45, high: 9000, gain: 1.5, fall: 0.3 }, [music], 'Five bands');
+  const stream = it.add('chart', { type: 'Stream', colors: 'From one to the other', one: '#38d6ff', two: '#ff6f91', seconds: 8, words: false, text: 0.05 }, [null, it.add('smooth', { rise: 0.1, fall: 0.5 }, [few])], 'Bands over time');
+  const right = it.add('transform', { scale: 0.36, x: 0.58, y: -0.62 }, [stream], 'On the right');
+  const planets = it.add('table', { rows: 'planet,size\nJupiter,11.2\nSaturn,9.4\nUranus,4\nNeptune,3.9\nEarth,1' }, [], 'Widths, in Earths');
+  const bars = it.add('chart', { type: 'Bars', sideways: true, colors: 'From one to the other', one: '#ffd166', two: '#ff6f91', text: 0.075 }, [planets], 'Planets');
+  it.keys(bars, 'share', [[0, 0.1], [2, 1]]);
+  const left = it.add('transform', { scale: 0.36, x: -0.58, y: -0.62 }, [bars], 'On the left');
+  const night = it.add('gradient', { shape: 'Round', from: '#1a1f4a', middle: '#0d1028', to: '#06070f' }, [], 'Night');
+  const all = it.add('layers', {}, [night, middle, left, right], 'All of it');
+  const glow = it.add('blur', { size: 0.02, glow: 0.35 }, [all], 'Glow');
+  it.add('screen', {}, [glow]);
+  it.add('speaker', { volume: 0.7 }, [music]);
+  write('charts', 'Three charts from ygg-charts: two follow the music, and one shows a table.', it);
+}
+{
   const it = new Build('Tab music', 60);
   it.add('note', { text: 'Play music in another tab. Then select Tab sound, and press Choose a tab.' });
   const sound = it.add('tabSound');

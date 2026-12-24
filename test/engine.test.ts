@@ -27,7 +27,7 @@ test('every kind of node runs, with and without its inputs, and frees what it ma
       it.names(id);
       it.program.restart(it.app);
       it.run([id], 0);
-      if (isWired && kind.outputs.length && !['camera', 'window', 'picture', 'video', 'animation', 'text', 'model'].includes(kind.kind)) assert.notEqual(it.list(id)[0], 0, `${kind.kind} has nothing`);
+      if (isWired && kind.outputs.length && !['camera', 'window', 'picture', 'video', 'animation', 'text', 'model', 'chart'].includes(kind.kind)) assert.notEqual(it.list(id)[0], 0, `${kind.kind} has nothing`);
     }
   }
   it.setFlow(flowOf());
@@ -238,4 +238,11 @@ test('Spring goes past, then settles; Channels takes some', async () => {
   assert.deepEqual([...it.values(3)], [4, 7]);
   near(it.values(4)[0], 5.5);
   near(it.values(5)[0], 0);
+});
+
+test('a chart gets a table once, and the names of a signal once', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(['table', { rows: 'day,sold\nMon,3\nTue,7' }], ['chart', {}, [[1, 0]]], ['wave', { channels: 3 }], ['chart', {}, [null, [3, 0]]]));
+  for (let i = 0; i < 5; i++) it.run([2, 4], i / 60);
+  assert.deepEqual(it.words, [[2, 'day\x1fsold\x1e' + 'Mon\x1f3\x1eTue\x1f7'], [4, '1\x1f2\x1f3']]);
 });

@@ -75,6 +75,7 @@ export class Engine {
     const env = {
       ...gpu.imports(at),
       host_texture: (node: number, from: number, count: number, time: number, picture: number) => sources.texture(node, at.floats(from, count).slice(), time, picture),
+      host_words: (node: number, from: number, size: number) => sources.takeWords(node, new TextDecoder().decode(at.bytes(from, size).slice())),
       host_signal: (node: number, from: number, count: number, time: number, dt: number, room: number, size: number) =>
         sources.signal(node, at.floats(from, count).slice(), time, dt, at.floats(room, size)),
       host_speak: (node: number, left: number, right: number, count: number, volume: number) => sound.speak(node, at.floats(left, count).slice(), at.floats(right, count).slice(), volume),
@@ -103,6 +104,7 @@ export class Engine {
   }
   restart() {
     this.program.restart(this.app);
+    this.sources.restart();
   }
   /** Runs these nodes and all that they need. It isn't sent to the GPU before `gpu.submit`. */
   run(wanted: number[], time: number, dt: number) {

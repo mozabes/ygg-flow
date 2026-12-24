@@ -463,6 +463,26 @@ steps.push(['messages, a gamepad, the clock, a window and the sound of a tab', a
   }
 }]);
 
+steps.push(['a chart of a table, drawn from left to right', async () => {
+  const seen = await page.evaluate(async () => {
+    const { store, engine } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let it = emptyFlow();
+    for (const [i, kind] of ['table', 'chart', 'sample', 'screen'].entries()) [it] = edits.add(it, kind, i * 300, 0);
+    it = edits.set(edits.set(it, 1, 'rows', 'name,value\nA,10\nB,10'), 2, 'words', 0);
+    it = edits.connect(edits.connect(edits.connect(it, { node: 1, output: 0 }, 2, 0), { node: 2, output: 0 }, 3, 0), { node: 2, output: 0 }, 4, 0);
+    // In the middle of the second bar.
+    it = edits.set(it, 3, 'x', 0.5);
+    store.open(it);
+    const wait = () => new Promise((done) => setTimeout(done, 500));
+    await wait();
+    const whole = engine.summary(3).last;
+    store.edit((flow: any) => edits.set(flow, 2, 'share', 0.5));
+    await wait();
+    return { whole, half: engine.summary(3).last, problems: [...engine.problems] };
+  });
+  assert.deepEqual(seen.problems, []);
+  assert.ok(seen.whole[2] > 0.5 && seen.half[2] < 0.05, JSON.stringify(seen));
+}]);
 steps.push(['a node dropped on a wire goes into it', async () => {
   await page.evaluate(async () => {
     const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);

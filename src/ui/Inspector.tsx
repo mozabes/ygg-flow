@@ -2,7 +2,7 @@ import {
   Button, CloseIcon, ColorPicker, Combobox, DiamondIcon, EditableText, FileButton, Heading, Input, LinkIcon, NumberInput, Range, Select, Stack, Switch, Text, Textarea, Tooltip,
 } from '@mozabes/ygg-ui';
 import { useCallback, useRef } from 'react';
-import { hex, isWords, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
+import { CHARTS, hex, isWords, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
 import * as edits from '../flow/edits.ts';
 import { useStore } from '../flow/store.ts';
 import { GROUP, dependsOn, kindOf, nameOf, outputType, type Drive, type FlowNode, type SettingValue } from '../flow/types.ts';
@@ -92,9 +92,27 @@ function ChooseTab({ node }: { node: number }) {
   );
 }
 
+function isUsedByChart({ settings: s, inputs }: FlowNode, key: string): boolean {
+  const type = CHARTS[Number(s.type)], isTable = !!inputs[0], is = (...list: (typeof CHARTS)[number][]) => list.includes(type), hasRamp = is('Honeycomb', 'Contours', 'Horizon', 'Surface');
+  switch (key) {
+    case 'x': case 'y': return isTable && !is('Surface') && !(key === 'x' && is('Histogram', 'Gauge'));
+    case 'series': return isTable && is('Bars', 'Stacked bars', 'Lines', 'Areas', 'Stream', 'Dots', 'Radar', 'Horizon');
+    case 'sideways': return is('Bars', 'Stacked bars', 'Lollipops');
+    case 'seconds': return !isTable;
+    case 'range': return is('Bars', 'Stacked bars', 'Lollipops', 'Lines', 'Areas', 'Dots', 'Histogram', 'Violins', 'Swarm', 'Ridges', 'Gauge', 'Rings', 'Radar');
+    case 'low': return s.range === 1 && !is('Rings', 'Radar') && isUsedByChart({ settings: s, inputs } as FlowNode, 'range');
+    case 'high': return s.range === 1 && isUsedByChart({ settings: s, inputs } as FlowNode, 'range');
+    case 'colors': return !hasRamp;
+    case 'one': case 'two': return hasRamp || s.colors === 1;
+    case 'turn': case 'tilt': return is('Surface');
+    default: return true;
+  }
+}
+
 /** Settings that do nothing for now aren't shown. */
 function isUsed(node: FlowNode, it: Setting): boolean {
   const s = node.settings;
+  if (node.kind === 'chart') return isUsedByChart(node, it.key);
   switch (`${node.kind}.${it.key}`) {
     case 'table.rows': return s.from === 0;
     case 'table.file': return s.from === 1;

@@ -48,6 +48,12 @@ export const hex = (c: readonly number[]) =>
 
 const FIT = ['Fit inside', 'Fill', 'Stretch'];
 
+/** The types of the Chart node. New ones go at the end, as projects keep the number. */
+export const CHARTS = [
+  'Bars', 'Stacked bars', 'Lollipops', 'Lines', 'Areas', 'Stream', 'Dots', 'Honeycomb', 'Contours', 'Donut', 'Rose', 'Rings', 'Radar', 'Gauge', 'Bubbles', 'Blocks',
+  'Histogram', 'Violins', 'Swarm', 'Ridges', 'Horizon', 'Surface', 'Funnel',
+] as const;
+
 export const SHADER = `// Called for each pixel. uv goes from 0 to 1, with 0, 0 at the top left.
 // a(uv) and b(uv) read the images. time is in seconds, and x, y, z, w are the settings.
 fn color(uv: vec2f) -> vec4f {
@@ -631,6 +637,19 @@ export const CATALOG: NodeKind[] = [
     kind: 'tally', label: 'Tally', group: 'Tables', about: 'One row for each different value of a column, with a count or a sum.',
     inputs: [{ name: 'Table', type: 'table' }], outputs: [{ name: 'Table', type: 'table' }],
     settings: [column('by', 'For each'), choice('how', 'How', ['Count', 'Sum', 'Average', 'Highest', 'Lowest']), column('column', 'Of column')],
+  },
+
+  {
+    kind: 'chart', label: 'Chart', group: 'Tables', about: 'A table or a signal as a chart, with nothing behind it.',
+    inputs: [{ name: 'Table', type: 'table', optional: true }, { name: 'Signal', type: 'signal', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('type', 'Type', [...CHARTS]), column('x', 'Names or across'), column('y', 'Numbers'), column('series', 'A color for each'),
+      toggle('sideways', 'Sideways', false), num('seconds', 'Seconds', 6, 0.5, 60, 0.5, 'How much of the past a signal shows.'),
+      choice('range', 'Range', ['From the numbers', 'My own']), num('low', 'Low', 0, -1000, 1000), num('high', 'High', 1, -1000, 1000),
+      choice('colors', 'Colors', ['Many', 'From one to the other']), color('one', 'Color', '#4da3ff'), color('two', 'Other color', '#ff5f8f'), color('ink', 'Text color', '#dfe6f5'),
+      num('text', 'Text size', 0.036, 0.01, 0.15, 0.001, 'Lines and dots grow with it.'), toggle('words', 'Names, numbers and grid', true),
+      num('share', 'Shown', 1, 0, 1, 0.01, 'From left to right. Keys on it draw the chart over time.'), num('turn', 'Turn', -35, -360, 360, 1), num('tilt', 'Tilt', 30, 0, 90, 1),
+    ],
   },
 
   // ── Code ──

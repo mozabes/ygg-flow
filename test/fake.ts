@@ -9,7 +9,7 @@ export interface Given { rate: number; channels: number[][]; events?: number[] }
 
 export async function openFake(given: (node: number, time: number, dt: number) => Given | null = () => null) {
   let memory: WebAssembly.Memory, next = 1;
-  const live = new Set<number>(), calls = new Map<string, number>(), problems = new Map<number, string>(), spoken: number[] = [];
+  const live = new Set<number>(), calls = new Map<string, number>(), problems = new Map<number, string>(), spoken: number[] = [], words: [number, string][] = [];
   const text = (at: number, size: number) => new TextDecoder().decode(new Uint8Array(memory.buffer, at, size).slice());
   const make = () => { live.add(next); return next++; };
   const env: Record<string, (...args: number[]) => number | void> = {
@@ -17,6 +17,7 @@ export async function openFake(given: (node: number, time: number, dt: number) =
     gpu_write: (it) => it,
     gpu_free: (it) => { if (!live.delete(it)) throw new Error(`${it} was freed twice`); },
     host_texture: () => 0,
+    host_words: (node, at, size) => { words.push([node, text(at, size)]); },
     host_signal: (node, _n, _c, time, dt, room, size) => {
       const it = given(node, time, dt);
       if (!it) return 0;
@@ -40,7 +41,7 @@ export async function openFake(given: (node: number, time: number, dt: number) =
   const app = p.start();
   const give = (data: Uint8Array) => new Uint8Array(memory.buffer, p.room(app, data.length), data.length).set(data);
   return {
-    live, calls, problems, spoken, program: p, app, give,
+    live, calls, problems, spoken, words, program: p, app, give,
     setFlow: (flow: Flow) => { give(new TextEncoder().encode(forEngine(flow))); p.set_graph(app); },
     run: (wanted: number[], time: number, dt = 1 / 60) => { give(new Uint8Array(new Uint32Array(wanted).buffer)); p.run(app, time, dt); },
     list: (node: number, output = 0): number[] => { const size = p.summary(app, node, output); return [...new Float32Array(memory.buffer, p.list_at(app), size)]; },

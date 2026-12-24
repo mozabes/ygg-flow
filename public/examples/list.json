@@ -77,6 +77,18 @@
   "about": "Four looks at you, one after the other. It asks for your camera."
  },
  {
+  "file": "living-room.yggf",
+  "name": "Living room",
+  "about": "A ygga file with a graph inside: its television shows the music, and its speaker moves.",
+  "picture": "living-room.webp"
+ },
+ {
+  "file": "charts.yggf",
+  "name": "Charts",
+  "about": "Three charts from ygg-charts: two follow the music, and one shows a table.",
+  "picture": "charts.webp"
+ },
+ {
   "file": "tab-music.yggf",
   "name": "Tab music",
   "about": "Rings that move to whatever another tab plays. You choose the tab.",

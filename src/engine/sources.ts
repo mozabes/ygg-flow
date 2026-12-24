@@ -1,6 +1,8 @@
 import { decode, createPlayerFromAnimation, type YggPlayer } from 'ygg-animation-rattle';
 import type { Asset, Flow, FlowNode } from '../flow/types.ts';
-import type { Gpu } from './gpu.ts';
+import { createTextureChart, type TextureChart } from '@mozabes/ygg-charts';
+import { chartOf, readCells, type ChartData } from './chart.ts';
+import { FORMAT, type Gpu } from './gpu.ts';
 import { readModel } from './model.ts';
 import { RATE, decodeSound, type Ear, type Sound } from './sound.ts';
 
@@ -15,9 +17,9 @@ interface Kept {
   stream?: MediaStream;
   sound?: AudioBuffer;
   ear?: Ear;
+  chart?: TextureChart;
   player?: YggPlayer;
   box?: HTMLElement;
-  picture?: { canvas: OffscreenCanvas; context: GPUCanvasContext };
   drawn?: string;
   timer?: number;
   url?: string;
@@ -97,6 +99,8 @@ export class Sources {
   private nodes = new Map<number, FlowNode>();
   private kept = new Map<number, Kept>();
   private loads = new Set<Promise<unknown>>();
+  /** What Chart nodes show. The engine only sends a table when it is another one. */
+  private charts = new Map<number, ChartData>();
   private midi = { asked: false, note: 0, strength: 0, held: new Set<number>(), knobs: new Map<string, number>(), presses: [] as { channel: number; strength: number }[] };
   isRecording = false;
 
@@ -113,6 +117,7 @@ export class Sources {
     this.flow = flow;
     this.nodes = new Map(flow.nodes.map((it) => [it.id, it]));
     for (const [id, it] of this.kept) if (!this.nodes.has(id) || (!sameSize && !it.ear)) this.forget(id, it);
+    for (const id of this.charts.keys()) if (this.nodes.get(id)?.kind !== 'chart') this.charts.delete(id);
     this.sound.hush(new Set(this.nodes.keys()));
     if (!flow.nodes.some((it) => it.kind === 'microphone')) this.sound.deafen();
     for (const it of flow.nodes) if (it.kind === 'table' || it.kind === 'model') this.load(it);
@@ -123,6 +128,7 @@ export class Sources {
     it.video?.pause();
     it.image?.close();
     it.player?.destroy();
+    it.chart?.destroy();
     it.box?.remove();
     if (it.url) URL.revokeObjectURL(it.url);
     clearInterval(it.timer);
@@ -195,6 +201,14 @@ export class Sources {
     }
   }
 
+  /** The words of a Chart: a table, or only the names of a signal's channels. */
+  takeWords(id: number, text: string) {
+    this.charts.set(id, { ...readCells(text), history: this.charts.get(id)?.history ?? [], count: (this.charts.get(id)?.count ?? 0) + 1 });
+  }
+  restart() {
+    for (const it of this.charts.values()) it.history = [];
+  }
+
   // ── Pictures ──
 
   /** The engine wants a picture now: `numbers` are the node's settings, and then what a signal gives it. */
@@ -203,6 +217,7 @@ export class Sources {
     if (!node) return 0;
     switch (node.kind) {
       case 'text': return this.words(node, numbers);
+      case 'chart': return this.chart(node, numbers, time);
       case 'picture': return this.picture(node, numbers);
       case 'video': return this.video(node, numbers, time);
       case 'window': return this.window(node, numbers);
@@ -246,6 +261,22 @@ export class Sources {
     const lines = text.split('\n'), across = (0.5 + x * 0.5 + (Math.round(align) - 1) * 0.46) * w;
     lines.forEach((line, i) => context.fillText(line, across, (0.5 - y * 0.5) * h + (i - (lines.length - 1) / 2) * high * 1.15));
     return this.send(it);
+  }
+
+  private chart(node: FlowNode, numbers: Float32Array, time: number): number {
+    const data = this.charts.get(node.id), it = this.of(node, '');
+    this.start(node.id, it, async () => (it.chart = await createTextureChart(this.gpu.device, FORMAT)));
+    if (!data || !it.chart) return 0;
+    const { x, y, series } = node.settings, columns = { x: String(x), y: String(y), series: String(series) };
+    // A signal goes on by itself, and a table is only drawn again when something is different.
+    const key = [data.count, x, y, series, data.rows.length ? '' : time, ...numbers].join('|');
+    if (it.drawn === key) return it.texture;
+    it.drawn = key;
+    const chart = chartOf(data, numbers, columns, time, this.flow.width, this.flow.height);
+    if (!chart) return 0;
+    it.texture ||= this.gpu.makeTexture(this.flow.width, this.flow.height);
+    it.chart.draw(this.gpu.viewOf(it.texture), chart.def, chart.props, chart.options);
+    return it.texture;
   }
 
   private picture(node: FlowNode, [fit]: Float32Array): number {
@@ -382,6 +413,9 @@ export class Sources {
     });
     const player = it.player as (YggPlayer & { frameRate?: number }) | undefined;
     if (!player) return 0;
+    if (picture && player.imageIds.length) player.setTexture(player.imageIds[0], this.gpu.textureOf(picture));
+    const info = player as unknown as { inPoint: number; outPoint: number; frameRate: number };
+    const first = info.inPoint ?? 0, rate = info.frameRate || 60, frame = first + this.place(time, speed, (info.outPoint - first) / rate, loop > 0.5) * rate;
     const layer = String(node.settings.layer);
     if (layer && value !== undefined) {
       const property = String(node.settings.property), key = `${layer} ${property} ${value.toFixed(3)}`;
@@ -389,21 +423,13 @@ export class Sources {
         it.drawn = key;
         const now = player.read(layer, property);
         const isPair = now !== null && typeof now === 'object' && 'x' in now;
+        // This draws too, so the frame has to be right by now.
+        player.currentFrame = frame;
         player.setOverrides({ [layer]: { [property]: isPair ? [value, value] : value } });
+        return it.texture;
       }
     }
-    if (picture && player.imageIds.length) {
-      if (!it.picture) {
-        const canvas = new OffscreenCanvas(width, height);
-        it.picture = { canvas, context: this.gpu.openCanvas(canvas) };
-      }
-      this.gpu.show(picture, it.picture.context);
-      this.gpu.submit();
-      void player.setImage(player.imageIds[0], it.picture.canvas as never);
-    }
-    const info = player as unknown as { inPoint: number; outPoint: number; frameRate: number };
-    const first = info.inPoint ?? 0, rate = info.frameRate || 60;
-    player.seek(first + this.place(time, speed, (info.outPoint - first) / rate, loop > 0.5) * rate);
+    player.seek(frame);
     return it.texture;
   }
 

@@ -1,0 +1,484 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Charts",
+ "width": 1280,
+ "height": 720,
+ "length": 32,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 565,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 327,
+   "settings": {
+    "bands": 20,
+    "low": 45,
+    "high": 9000,
+    "gain": 1.5,
+    "fall": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "smooth",
+   "x": 560,
+   "y": 384,
+   "settings": {
+    "rise": 0.03,
+    "fall": 0.25
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "chart",
+   "x": 840,
+   "y": 242,
+   "settings": {
+    "type": 21,
+    "x": "",
+    "y": "",
+    "series": "",
+    "sideways": 0,
+    "seconds": 5,
+    "range": 0,
+    "low": 0,
+    "high": 1,
+    "colors": 0,
+    "one": [
+     0.16862745098039217,
+     0.29411764705882354,
+     1
+    ],
+    "two": [
+     1,
+     0.43529411764705883,
+     0.5686274509803921
+    ],
+    "ink": [
+     0.8745098039215686,
+     0.9019607843137255,
+     0.9607843137254902
+    ],
+    "text": 0.03,
+    "words": 0,
+    "share": 1,
+    "turn": -35,
+    "tilt": 24
+   },
+   "inputs": {
+    "1": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 6
+    }
+   ],
+   "keys": {},
+   "name": "Music as land"
+  },
+  {
+   "id": 5,
+   "kind": "time",
+   "x": 560,
+   "y": 118,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "transform",
+   "x": 1120,
+   "y": 176,
+   "settings": {
+    "x": 0,
+    "y": 0.3,
+    "scale": 1.3,
+    "turn": 0,
+    "edges": 0,
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In the middle"
+  },
+  {
+   "id": 7,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 803,
+   "settings": {
+    "bands": 5,
+    "low": 45,
+    "high": 9000,
+    "gain": 1.5,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Five bands"
+  },
+  {
+   "id": 8,
+   "kind": "smooth",
+   "x": 560,
+   "y": 860,
+   "settings": {
+    "rise": 0.1,
+    "fall": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "chart",
+   "x": 840,
+   "y": 879,
+   "settings": {
+    "type": 5,
+    "x": "",
+    "y": "",
+    "series": "",
+    "sideways": 0,
+    "seconds": 8,
+    "range": 0,
+    "low": 0,
+    "high": 1,
+    "colors": 1,
+    "one": [
+     0.2196078431372549,
+     0.8392156862745098,
+     1
+    ],
+    "two": [
+     1,
+     0.43529411764705883,
+     0.5686274509803921
+    ],
+    "ink": [
+     0.8745098039215686,
+     0.9019607843137255,
+     0.9607843137254902
+    ],
+    "text": 0.05,
+    "words": 0,
+    "share": 1,
+    "turn": -35,
+    "tilt": 30
+   },
+   "inputs": {
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bands over time"
+  },
+  {
+   "id": 10,
+   "kind": "transform",
+   "x": 1120,
+   "y": 890,
+   "settings": {
+    "x": 0.58,
+    "y": -0.62,
+    "scale": 0.36,
+    "turn": 0,
+    "edges": 0,
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "On the right"
+  },
+  {
+   "id": 11,
+   "kind": "table",
+   "x": 560,
+   "y": 622,
+   "settings": {
+    "from": 0,
+    "rows": "planet,size\nJupiter,11.2\nSaturn,9.4\nUranus,4\nNeptune,3.9\nEarth,1",
+    "file": "",
+    "url": "",
+    "refresh": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Widths, in Earths"
+  },
+  {
+   "id": 12,
+   "kind": "chart",
+   "x": 840,
+   "y": 613,
+   "settings": {
+    "type": 0,
+    "x": "",
+    "y": "",
+    "series": "",
+    "sideways": 1,
+    "seconds": 6,
+    "range": 0,
+    "low": 0,
+    "high": 1,
+    "colors": 1,
+    "one": [
+     1,
+     0.8196078431372549,
+     0.4
+    ],
+    "two": [
+     1,
+     0.43529411764705883,
+     0.5686274509803921
+    ],
+    "ink": [
+     0.8745098039215686,
+     0.9019607843137255,
+     0.9607843137254902
+    ],
+    "text": 0.075,
+    "words": 1,
+    "share": 1,
+    "turn": -35,
+    "tilt": 30
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "share": [
+     {
+      "time": 0,
+      "value": 0.1,
+      "ease": "smooth"
+     },
+     {
+      "time": 2,
+      "value": 1,
+      "ease": "smooth"
+     }
+    ]
+   },
+   "name": "Planets"
+  },
+  {
+   "id": 13,
+   "kind": "transform",
+   "x": 1120,
+   "y": 652,
+   "settings": {
+    "x": -0.58,
+    "y": -0.62,
+    "scale": 0.36,
+    "turn": 0,
+    "edges": 0,
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "On the left"
+  },
+  {
+   "id": 14,
+   "kind": "gradient",
+   "x": 1120,
+   "y": 414,
+   "settings": {
+    "shape": 1,
+    "from": [
+     0.10196078431372549,
+     0.12156862745098039,
+     0.2901960784313726
+    ],
+    "middle": [
+     0.050980392156862744,
+     0.06274509803921569,
+     0.1568627450980392
+    ],
+    "to": [
+     0.023529411764705882,
+     0.027450980392156862,
+     0.058823529411764705
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Night"
+  },
+  {
+   "id": 15,
+   "kind": "layers",
+   "x": 1400,
+   "y": 533,
+   "settings": {
+    "mode": 0,
+    "first": 1,
+    "second": 1,
+    "third": 1,
+    "fourth": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    },
+    "1": {
+     "node": 6,
+     "output": 0
+    },
+    "2": {
+     "node": 13,
+     "output": 0
+    },
+    "3": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All of it"
+  },
+  {
+   "id": 16,
+   "kind": "blur",
+   "x": 1680,
+   "y": 533,
+   "settings": {
+    "size": 0.02,
+    "glow": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 17,
+   "kind": "screen",
+   "x": 1960,
+   "y": 533,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 16,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 18,
+   "kind": "speaker",
+   "x": 280,
+   "y": 565,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}
