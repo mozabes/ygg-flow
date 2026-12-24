@@ -12,7 +12,7 @@ export async function openApp(path = '/', width = 1600, height = 1000) {
   const page = await browser.newPage(), problems: string[] = [];
   page.on('pageerror', (error) => problems.push(`error: ${(error as Error).message}`));
   page.on('console', (it) => { if (['error', 'warn'].includes(it.type())) problems.push(it.text()); });
-  await page.goto(ADDRESS + path);
+  await page.goto(`${ADDRESS}/editor${path}`);
   await page.waitForFunction('window.flow', { timeout: 30_000 }).catch(() => problems.push('The app did not open.'));
   return { browser, page, problems };
 }

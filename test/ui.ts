@@ -219,7 +219,7 @@ const steps: [string, () => Promise<void>][] = [
   ['what was open is there after a reload', async () => {
     await wait(800);
     const n = await count();
-    await page.goto(new URL('/', page.url()).href);
+    await page.goto(new URL('/editor/', page.url()).href);
     await page.waitForFunction('window.flow');
     assert.equal(await count(), n);
     assert.equal(await page.evaluate(() => (window as any).flow.store.isSaved), false);
@@ -252,7 +252,7 @@ const steps: [string, () => Promise<void>][] = [
 ];
 
 steps.push(['live sound, without gaps', async () => {
-  await page.goto(new URL('/?example=night-city', page.url()).href);
+  await page.goto(new URL('/editor/?example=night-city', page.url()).href);
   await page.waitForFunction('window.flow');
   await page.mouse.click(700, 100);
   await wait(1200);
@@ -682,7 +682,7 @@ steps.push(['every example opens from its picture, and runs without a problem', 
 }]);
 
 steps.push(['the output in its own window, and a tapped tempo', async () => {
-  await page.goto(new URL('/?example=kaleidoscope', page.url()).href);
+  await page.goto(new URL('/editor/?example=kaleidoscope', page.url()).href);
   await page.waitForFunction('window.flow');
   await wait(500);
   const opened = new Promise<any>((done) => page.once('popup', done));

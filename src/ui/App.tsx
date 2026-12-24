@@ -319,7 +319,7 @@ export function App({ examples }: { examples: files.Example[] }) {
   return (
     <div className={styles.app}>
       <header className={styles.top}>
-        <Text weight="bold">ygg-flow</Text>
+        <Button size="small" variant="text" href="/" aria-label="ygg-flow, the front page"><Text as="span" weight="bold">ygg-flow</Text></Button>
         <Dropdown trigger={<Button size="small" variant="text" caret>File</Button>}>
           <Menu>
             <MenuItem onSelect={() => leave(() => open(emptyFlow()))}>New</MenuItem>

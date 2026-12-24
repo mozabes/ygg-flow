@@ -7,7 +7,7 @@ const only = process.argv.slice(2), list: { file: string }[] = JSON.parse(readFi
 const names = list.map((it) => it.file.replace('.yggf', '')).filter((it) => it !== 'camera' && (!only.length || only.includes(it)));
 const { browser, page } = await openApp('/');
 for (const name of names) {
-  await page.goto(new URL(`/?example=${name}`, page.url()).href);
+  await page.goto(new URL(`/editor/?example=${name}`, page.url()).href);
   await page.waitForFunction('window.flow');
   // There is no other tab here, so the examples' own music stands in for one.
   await page.evaluate(async () => {

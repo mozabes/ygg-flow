@@ -6,7 +6,7 @@ It is a take on TouchDesigner with plainer words. The engine is written in [Ratt
 
 ```sh
 npm install
-npm run dev        # http://localhost:5206
+npm run dev        # http://localhost:5206, and the editor is at /editor/
 ```
 
 It needs `ygg-rattle-wasm`, a built `ygg-animation` and `ygg-animation-rattle` beside it, the packed `ygg-ui` and `ygg-charts`, a built Rattle compiler, and a browser with WebGPU.
