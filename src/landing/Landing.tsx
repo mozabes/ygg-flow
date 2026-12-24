@@ -5,7 +5,7 @@ import { examples, type Example } from '../ui/files.ts';
 import { Look } from './Look.tsx';
 import { Story } from './Story.tsx';
 
-const GALLERY = ['ribbons', 'night-city', 'lanterns', 'swarm', 'stained-glass', 'earthquakes', 'coral', 'living-room', 'butterfly', 'ink', 'gold', 'planet'];
+const GALLERY = ['opal', 'veil', 'tremor', 'whorl', 'ribbons', 'swarm', 'stained-glass', 'earthquakes', 'coral', 'living-room', 'kaleidoscope', 'ink'];
 
 const IN: [string, string][] = [
   ['Sound', 'A song, a microphone, or whatever another tab is playing.'],
