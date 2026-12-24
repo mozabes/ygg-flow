@@ -1,5 +1,6 @@
 //! Shapes: drawings that are still made of lines and colors. The page turns one into a small ygga file and
-//! has the ygga player draw it, so what is seen is what a file of it would show.
+//! has the ygga player draw it, so what is seen is what a file of it would show. Combine and Morph make new
+//! outlines (`outlines.rt`), and all the others only say what has to be done.
 
 use std::rc::Rc;
 
@@ -17,6 +18,14 @@ pub struct Paint {
     pub width: f32,
     pub ends: f32,
     pub corners: f32,
+    /// A fill that leaves out what is inside an even number of lines.
+    pub is_even_odd: bool,
+}
+
+impl Paint {
+    pub fn fill(color: [f32; 3], opacity: f32) -> Paint {
+        Paint { is_outline: false, color, opacity, width: 0.0, ends: 0.0, corners: 0.0, is_even_odd: false }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -43,10 +52,35 @@ pub struct Layer {
     pub shape: Rc<Shape>,
 }
 
+/// Copies that each go on from the one before.
+#[derive(Clone, Copy)]
+pub struct Repeat {
+    pub count: usize,
+    /// The step, in heights of the picture, down and not up.
+    pub step: [f32; 2],
+    pub turn: f32,
+    pub grow: f32,
+    pub fade: f32,
+}
+
+#[derive(Clone)]
+pub struct Copies {
+    /// Where all of them are, and how they are turned.
+    pub place: [f32; 3],
+    /// How far the first is from there, in heights of the picture, down and not up.
+    pub first: [f32; 2],
+    /// The second one repeats what the first one made.
+    pub repeats: Vec<Repeat>,
+    pub shape: Rc<Shape>,
+}
+
 pub enum Shape {
     Single(Single),
     /// The first is the lowest.
     Layers(Vec<Layer>),
+    Copies(Copies),
+    /// A shape that is only seen where another one is, or where it isn't.
+    Masked { shape: Rc<Shape>, mask: Rc<Shape>, is_inverted: bool, soft: f32 },
 }
 
 impl Shape {
@@ -59,6 +93,8 @@ impl Shape {
                 Shape::Single(it)
             }
             Shape::Layers(all) => Shape::Layers(all.iter().map(|it| Layer { blend: it.blend, opacity: it.opacity, shape: Rc::new(it.shape.each(change)) }).collect()),
+            Shape::Copies(it) => Shape::Copies(Copies { shape: Rc::new(it.shape.each(change)), ..it.clone() }),
+            Shape::Masked { shape, mask, is_inverted, soft } => Shape::Masked { shape: Rc::new(shape.each(change)), mask: mask.clone(), is_inverted: *is_inverted, soft: *soft },
         }
     }
 
@@ -66,6 +102,8 @@ impl Shape {
         match self {
             Shape::Single(_) => 1,
             Shape::Layers(all) => all.iter().map(|it| it.shape.count()).sum(),
+            Shape::Copies(it) => it.repeats.iter().fold(it.shape.count(), |n, it| n * it.count),
+            Shape::Masked { shape, .. } => shape.count(),
         }
     }
 
@@ -81,7 +119,7 @@ impl Shape {
                 }
                 into.push(it.paints.len() as f32);
                 for p in &it.paints {
-                    into.extend_from_slice(&[p.is_outline as u32 as f32, p.color[0], p.color[1], p.color[2], p.opacity, p.width, p.ends, p.corners]);
+                    into.extend_from_slice(&[p.is_outline as u32 as f32, p.color[0], p.color[1], p.color[2], p.opacity, p.width, p.ends, p.corners, p.is_even_odd as u32 as f32]);
                 }
             }
             Shape::Layers(all) => {
@@ -90,6 +128,21 @@ impl Shape {
                     into.extend_from_slice(&[it.blend, it.opacity]);
                     it.shape.write(into);
                 }
+            }
+            Shape::Copies(it) => {
+                into.push(2.0);
+                into.extend_from_slice(&it.place);
+                into.extend_from_slice(&it.first);
+                into.push(it.repeats.len() as f32);
+                for r in &it.repeats {
+                    into.extend_from_slice(&[r.count as f32, r.step[0], r.step[1], r.turn, r.grow, r.fade]);
+                }
+                it.shape.write(into);
+            }
+            Shape::Masked { shape, mask, is_inverted, soft } => {
+                into.extend_from_slice(&[3.0, *is_inverted as u32 as f32, *soft]);
+                shape.write(into);
+                mask.write(into);
             }
         }
     }
@@ -328,8 +381,8 @@ pub fn read_path(text: &str) -> Vec<Line> {
     pen.lines
 }
 
-/// Puts the middle of a path at 0, 0 and makes its longer side 1.
-pub fn fitted(lines: &mut [Line]) {
+/// Puts the middle of a path at 0, 0 and makes its longer side 1. Returns how long that was.
+pub fn fitted(lines: &mut [Line]) -> f32 {
     let (mut low, mut high) = ([f32::MAX; 2], [f32::MIN; 2]);
     for line in lines.iter() {
         let n = line.corners.len();
@@ -354,4 +407,70 @@ pub fn fitted(lines: &mut [Line]) {
             *it /= size;
         }
     }
+    size
+}
+
+/// Lines as numbers: how many there are, and for each whether it is closed, its corners' number, and the corners.
+pub fn listed(lines: &[Line]) -> Vec<f32> {
+    let mut list = vec![lines.len() as f32];
+    for it in lines {
+        list.extend_from_slice(&[it.is_closed as u32 as f32, it.corners.len() as f32]);
+        list.extend(it.corners.iter().flatten());
+    }
+    list
+}
+
+// ── What the page has read: words in a font, and SVG files ──
+
+/// The outlines of one thing in a drawing, for a size of 1, and its own colors.
+pub struct Part {
+    pub lines: Vec<f32>,
+    pub paints: Vec<Paint>,
+}
+
+/// Reads a drawing of `src/engine/drawings.ts`. The first line says whether it is `fitted`. Each other line is
+/// a part: a matrix, a fill, an outline (each may be empty) and a path, with `|` between them.
+pub fn read_drawing(text: &str) -> Vec<Part> {
+    let mut rows = text.lines();
+    let is_fitted = rows.next() == Some("fitted");
+    let numbers = |it: &str| it.split(' ').filter_map(|it| it.parse::<f32>().ok()).collect::<Vec<f32>>();
+    let mut lines: Vec<Line> = Vec::new();
+    let mut parts: Vec<(usize, Vec<Paint>)> = Vec::new();
+    for row in rows {
+        let mut cells = row.split('|');
+        let (Some(matrix), Some(fill), Some(outline), Some(path)) = (cells.next(), cells.next(), cells.next(), cells.next()) else { continue };
+        let (Ok(m), fill, outline) = (<[f32; 6]>::try_from(numbers(matrix)), numbers(fill), numbers(outline)) else { continue };
+        let made = read_path(path);
+        if made.is_empty() {
+            continue;
+        }
+        let turned = |x: f32, y: f32| [m[0] * x + m[2] * y, m[1] * x + m[3] * y];
+        let count = made.len();
+        lines.extend(made.into_iter().map(|it| Line {
+            is_closed: it.is_closed,
+            corners: it.corners.iter().map(|c| {
+                let (at, a, b) = (turned(c[0], c[1]), turned(c[2], c[3]), turned(c[4], c[5]));
+                [at[0] + m[4], at[1] + m[5], a[0], a[1], b[0], b[1]]
+            }).collect(),
+        }));
+        let mut paints = Vec::new();
+        if let [r, g, b, opacity, rule] = fill[..] {
+            paints.push(Paint { is_even_odd: rule > 0.5, ..Paint::fill([r, g, b], opacity) });
+        }
+        if let [r, g, b, opacity, width, ends, corners] = outline[..] {
+            let scale = (m[0] * m[3] - m[1] * m[2]).abs().sqrt();
+            paints.push(Paint { is_outline: true, color: [r, g, b], opacity, width: width * scale, ends, corners, is_even_odd: false });
+        }
+        parts.push((count, paints));
+    }
+    if lines.is_empty() {
+        return Vec::new();
+    }
+    let size = if is_fitted { fitted(&mut lines) } else { 1.0 };
+    let mut from = 0;
+    parts.into_iter().map(|(count, mut paints)| {
+        paints.iter_mut().for_each(|it| it.width /= size);
+        from += count;
+        Part { lines: listed(&lines[from - count..from]), paints }
+    }).collect()
 }

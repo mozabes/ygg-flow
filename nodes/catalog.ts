@@ -37,7 +37,7 @@ const color = (key: string, label: string, hex: string): Setting => ({ key, labe
 const text = (key: string, label: string, value = '', help?: string): Setting => ({ key, label, kind: 'text', value, help });
 const code = (key: string, label: string, value: string, help?: string): Setting => ({ key, label, kind: 'code', value, help });
 const column = (key: string, label: string, value = '', help?: string): Setting => ({ key, label, kind: 'column', value, help });
-const file = (accept: string, value = '', help?: string): Setting => ({ key: 'file', label: 'File', kind: 'file', value, accept, help });
+const file = (accept: string, value = '', help?: string, label = 'File'): Setting => ({ key: 'file', label, kind: 'file', value, accept, help });
 
 export function rgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
@@ -49,6 +49,8 @@ export const hex = (c: readonly number[]) =>
 /** How a shape is laid over what is below it. They have the numbers that the ygga format gives them. */
 export const BLENDS = ['Normal', 'Multiply', 'Screen', 'Overlay', 'Darken', 'Lighten', 'Color dodge', 'Color burn', 'Hard light', 'Soft light', 'Difference', 'Exclusion', 'Hue', 'Saturation', 'Color', 'Luminosity'];
 const PLACE: Setting[] = [num('x', 'Across', 0, -2, 2), num('y', 'Up', 0, -2, 2), num('turn', 'Turn', 0, -360, 360, 1)];
+/** The fonts that come along, for shapes of words. New ones go at the end, as projects keep the number. */
+export const FONTS = ['Inter', 'Inter, bold', 'Anton', 'Space Grotesk, bold', 'Playfair Display, bold', 'JetBrains Mono, bold', 'Pacifico'];
 const FIT = ['Fit inside', 'Fill', 'Stretch'];
 
 /** The types of the Chart node. New ones go at the end, as projects keep the number. */
@@ -503,6 +505,43 @@ export const CATALOG: NodeKind[] = [
       code('path', 'Path', 'M12 21 C5 15 2 12 2 8 A5 5 0 0 1 12 6 A5 5 0 0 1 22 8 C22 12 19 15 12 21 Z', 'The d of an SVG path. Most drawing apps can copy one.'),
       num('size', 'Size', 0.7, 0, 4, 0.01, 'Of its longer side.'), ...PLACE,
     ],
+  },
+  {
+    kind: 'words', label: 'Text shape', group: 'Shapes', about: 'Words as outlines, to fill, trim, morph and cut with. {1} shows the first channel of the signal.',
+    inputs: [{ name: 'Numbers', type: 'signal', optional: true }], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [
+      code('text', 'Text', 'Hello'), choice('font', 'Font', FONTS, 1), file('.ttf,.otf,.woff', '', 'Used instead of the one above.', 'Your own font'),
+      num('size', 'Size', 0.35, 0, 4, 0.01, 'Of its letters. 1 is the picture’s height.'), num('spacing', 'Space between letters', 0, -0.2, 2), choice('align', 'Align', ['Left', 'Center', 'Right'], 1), whole('decimals', 'Decimals', 0, 0, 6), ...PLACE,
+    ],
+  },
+  {
+    kind: 'svg', label: 'SVG file', group: 'Shapes', about: 'The shapes in an SVG file, in their own colors. Text, pictures and clips in it are left out, and a gradient becomes one color.',
+    inputs: [], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [file('.svg'), num('size', 'Size', 0.7, 0, 4, 0.01, 'Of its longer side.'), ...PLACE],
+  },
+  {
+    kind: 'morph', label: 'Morph', group: 'Shapes', about: 'Turns one shape into another, with its colors. Key the amount.',
+    inputs: [{ name: 'From', type: 'shape' }, { name: 'To', type: 'shape' }], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [num('amount', 'Amount', 0.5, 0, 1)],
+  },
+  {
+    kind: 'combine', label: 'Combine', group: 'Shapes', about: 'Makes one outline out of two, or cuts one out of the other.',
+    inputs: [{ name: 'Shape', type: 'shape' }, { name: 'With', type: 'shape' }], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [choice('how', 'How', ['Join them', 'Cut out', 'Only where both are', 'Only where one is'], 1)],
+  },
+  {
+    kind: 'shapeCopies', label: 'Shape copies', group: 'Shapes', about: 'The same shape many times, in a line, a grid or a circle.',
+    inputs: [{ name: 'Shape', type: 'shape' }], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [
+      choice('how', 'How', ['In a line', 'In a grid', 'Around a circle'], 2), whole('count', 'How many', 8, 0, 200), whole('rows', 'Rows', 3, 0, 100),
+      num('across', 'Step across', 0.2, -4, 4, 0.01, '1 is the picture’s height.'), num('up', 'Step up', 0, -4, 4), num('radius', 'Circle’s size', 0.3, -4, 4, 0.01, 'From its middle. 1 is the picture’s height.'), num('part', 'How far around', 1, -4, 4, 0.01, '1 is all the way.'),
+      num('each', 'Turn each', 0, -360, 360, 1, 'More than the one before it.'), num('grow', 'Size of each', 1, 0, 2, 0.01, 'Of the one before it.'), num('fade', 'Opacity of the last', 1, 0, 1), ...PLACE,
+    ],
+  },
+  {
+    kind: 'shapeMask', label: 'Mask', group: 'Shapes', about: 'Shows a shape only where another one is.',
+    inputs: [{ name: 'Shape', type: 'shape' }, { name: 'Mask', type: 'shape' }], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [toggle('invert', 'The other way around', false), num('soft', 'Soft edge', 0, 0, 1)],
   },
   {
     kind: 'fill', label: 'Fill', group: 'Shapes', about: 'Fills a shape with a color.',

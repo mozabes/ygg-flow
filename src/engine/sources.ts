@@ -2,6 +2,8 @@ import { decode, createPlayerFromAnimation, type YggPlayer } from 'ygg-animation
 import type { Asset, Flow, FlowNode } from '../flow/types.ts';
 import { createTextureChart, type TextureChart } from '@mozabes/ygg-charts';
 import { chartOf, readCells, type ChartData } from './chart.ts';
+import type { Font } from 'opentype.js';
+import { ownFont, readFont, svgAsDrawing, wordsAsDrawing } from './drawings.ts';
 import { FORMAT, type Gpu } from './gpu.ts';
 import { readModel } from './model.ts';
 import { Shapes } from './shapes.ts';
@@ -19,6 +21,7 @@ interface Kept {
   sound?: AudioBuffer;
   ear?: Ear;
   chart?: TextureChart;
+  font?: Font;
   player?: YggPlayer;
   box?: HTMLElement;
   drawn?: string;
@@ -103,12 +106,14 @@ export class Sources {
   /** What Chart nodes show. The engine only sends a table when it is another one. */
   private charts = new Map<number, ChartData>();
   private midi = { asked: false, note: 0, strength: 0, held: new Set<number>(), knobs: new Map<string, number>(), presses: [] as { channel: number; strength: number }[] };
+  /** Drawings that the engine gets after this frame, as it can't take them while it runs. */
+  private drawings = new Map<number, string>();
   isRecording = false;
   readonly shapes: Shapes;
 
   constructor(
     flow: Flow, private gpu: Gpu, private sound: Sound,
-    private give: { table(node: number, text: string): void; model(node: number, corners: Float32Array, indices: Uint32Array): void },
+    private give: { table(node: number, text: string): void; model(node: number, corners: Float32Array, indices: Uint32Array): void; drawing(node: number, text: string): void },
     private onProblem: (node: number, text: string) => void,
   ) {
     this.flow = flow;
@@ -127,7 +132,7 @@ export class Sources {
     for (const id of this.charts.keys()) if (this.nodes.get(id)?.kind !== 'chart') this.charts.delete(id);
     this.sound.hush(new Set(this.nodes.keys()));
     if (!flow.nodes.some((it) => it.kind === 'microphone')) this.sound.deafen();
-    for (const it of flow.nodes) if (it.kind === 'table' || it.kind === 'model') this.load(it);
+    for (const it of flow.nodes) if (it.kind === 'table' || it.kind === 'model' || it.kind === 'svg') this.load(it);
   }
 
   private forget(id: number, it: Kept) {
@@ -192,6 +197,10 @@ export class Sources {
         this.give.model(node.id, corners, indices);
       });
     }
+    if (node.kind === 'svg') {
+      if (!name) return;
+      return this.start(node.id, this.of(node, this.fileKey(name)), async () => this.give.drawing(node.id, svgAsDrawing(await (await this.file(name)).text())));
+    }
     if (s.from === 1 && name) {
       this.start(node.id, this.of(node, this.fileKey(name)), async () => this.give.table(node.id, tableText(await (await this.file(name)).text())));
     } else if (s.from === 2 && s.url) {
@@ -224,6 +233,7 @@ export class Sources {
     if (!node) return 0;
     switch (node.kind) {
       case 'text': return this.words(node, numbers);
+      case 'words': this.outlines(node, numbers); return 0;
       case 'chart': return this.chart(node, numbers, time);
       case 'picture': return this.picture(node, numbers);
       case 'video': return this.video(node, numbers, time);
@@ -254,8 +264,29 @@ export class Sources {
     context.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
   }
 
+  /** What a node says, with the numbers that it gets. */
+  private textOf(node: FlowNode, decimals: number, values: number[]) {
+    return String(node.settings.text).replace(/\{(\d+)\}/g, (_, n) => (values[Number(n) - 1] ?? 0).toFixed(Math.max(0, Math.min(6, Math.round(decimals)))));
+  }
+
+  /** Words as a shape. The engine places them, so only what changes the outlines is looked at here. */
+  private outlines(node: FlowNode, [font, , spacing, align, decimals, , , , ...values]: Float32Array | number[]) {
+    const file = String(node.settings.file ?? ''), it = this.of(node, file ? this.fileKey(file) : `${Math.round(font)}`);
+    this.start(node.id, it, async () => { it.font = file ? await readFont(await (await this.file(file)).arrayBuffer()) : await ownFont(Math.round(font)); });
+    if (!it.font) return;
+    const text = this.textOf(node, decimals, values), key = [text, spacing, Math.round(align)].join('|');
+    if (it.drawn === key) return;
+    it.drawn = key;
+    this.drawings.set(node.id, wordsAsDrawing(it.font, text, spacing, Math.round(align)));
+  }
+  /** After a frame. */
+  handOver() {
+    for (const [id, text] of this.drawings) this.give.drawing(id, text);
+    this.drawings.clear();
+  }
+
   private words(node: FlowNode, [size, weight, r, g, b, x, y, align, decimals, ...values]: Float32Array | number[]): number {
-    const text = String(node.settings.text).replace(/\{(\d+)\}/g, (_, n) => (values[Number(n) - 1] ?? 0).toFixed(Math.max(0, Math.min(6, Math.round(decimals)))));
+    const text = this.textOf(node, decimals, values);
     const it = this.of(node, '');
     const key = [text, node.settings.font, size, weight, r, g, b, x, y, align].join('|');
     if (it.drawn === key) return it.texture;

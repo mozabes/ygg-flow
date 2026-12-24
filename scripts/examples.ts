@@ -424,6 +424,28 @@ mkdirSync('public/examples', { recursive: true });
   write('mountain-badge', 'Drawn from shapes: outlines that draw themselves, a sun that rises, and layers that blend.', it);
 }
 {
+  const it = new Build('Shape shift', 12);
+  const time = it.add('time');
+  const disc = it.add('fill', { color: '#e4573d' }, [it.add('ellipse', { width: 0.94, height: 0.94 }, [], 'Disc')], 'Red');
+  const tooth = it.add('ellipse', { width: 0.07, height: 0.07 }, [], 'Hole');
+  it.keys(tooth, 'width', [[0, 0.02], [3, 0.09], [7, 0.09], [10, 0.02]], 'smooth');
+  const holes = it.add('shapeCopies', { how: 'Around a circle', count: 28, radius: 0.42 }, [tooth], 'Around the edge');
+  it.drive(holes, 'turn', time, 6);
+  const plate = it.add('combine', { how: 'Cut out' }, [disc, holes], 'Disc with holes');
+  const one = it.add('fill', { color: '#f6ead6' }, [it.add('words', { text: 'SHAPE', font: 'Anton', size: 0.5 }, [], 'SHAPE')], 'Cream');
+  const two = it.add('fill', { color: '#ffd166' }, [it.add('words', { text: 'SHIFT', font: 'Anton', size: 0.5 }, [], 'SHIFT')], 'Yellow');
+  const word = it.add('morph', {}, [one, two], 'One into the other');
+  it.keys(word, 'amount', [[1, 0], [3.5, 1], [6.5, 1], [9, 0]], 'smooth');
+  const dot = it.add('fill', { color: '#1d2a44' }, [it.add('ellipse', { width: 0.02, height: 0.02 }, [], 'Dot')], 'Navy');
+  const dots = it.add('shapeCopies', { how: 'In a grid', count: 34, rows: 16, across: 0.038, up: 0.038, turn: 30 }, [dot], 'Many dots');
+  const shade = it.add('shapeMask', {}, [dots, word], 'Dots in the word');
+  it.keys(dots, 'y', [[0, -0.75], [6, 0.05], [12, -0.75]], 'smooth');
+  const all = it.add('shapeLayers', { third: 0.85 }, [plate, word, shade], 'All of it');
+  const back = it.add('gradient', { shape: 'Straight', from: '#1d2a44', middle: '#1d2a44', to: '#141d31' }, [], 'Behind');
+  it.add('screen', {}, [it.add('blend', { mode: 'Over' }, [back, all])]);
+  write('shape-shift', 'One word turns into another. Made of words, a cut out disc, copies and a mask.', it);
+}
+{
   const it = new Build('Tab music', 60);
   it.add('note', { text: 'Play music in another tab. Then select Tab sound, and press Choose a tab.' });
   const sound = it.add('tabSound');

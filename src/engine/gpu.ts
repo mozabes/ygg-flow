@@ -80,9 +80,9 @@ const SHOW = `@group(0) @binding(1) var smooth_sampler: sampler;
 @vertex fn vertex_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   return vec4f(f32((i << 1u) & 2u) * 2.0 - 1.0, 1.0 - f32(i & 2u) * 2.0, 0.0, 1.0);
 }
-@group(0) @binding(0) var<uniform> size: vec4f;
+@group(0) @binding(0) var<uniform> box: vec4f;
 @fragment fn fragment_main(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  let it = clamp(textureSampleLevel(image, smooth_sampler, at.xy / size.xy, 0.0), vec4f(0.0), vec4f(1.0));
+  let it = clamp(textureSampleLevel(image, smooth_sampler, (at.xy - box.xy) / box.zw, 0.0), vec4f(0.0), vec4f(1.0));
   return vec4f(it.rgb, max(it.a, max(it.r, max(it.g, it.b))));
 }`;
 
@@ -256,9 +256,15 @@ export class Gpu {
   show(number: number, context: GPUCanvasContext) {
     const { width, height } = context.canvas;
     const target = context.getCurrentTexture().createView();
-    const offset = this.uniform((to) => to.set([width, height]));
+    // A canvas may be wider or higher than the picture, which then keeps its shape in the middle of it.
+    const picture = this.kept[number]?.texture, scale = picture ? Math.min(width / picture.width, height / picture.height) : 1;
+    let [w, h] = picture ? [picture.width * scale, picture.height * scale] : [width, height];
+    if (Math.abs(w - width) <= 2 && Math.abs(h - height) <= 2) [w, h] = [width, height];
+    const box = [(width - w) / 2, (height - h) / 2, w, h] as const;
+    const offset = this.uniform((to) => to.set(box));
     const pass = this.commands().beginRenderPass({ colorAttachments: [{ view: target, loadOp: 'clear', storeOp: 'store' }] });
     if (this.kept[number]?.view) {
+      pass.setViewport(...box, 0, 1);
       pass.setPipeline(this.showPipeline);
       pass.setBindGroup(0, this.device.createBindGroup({ layout: this.layout, entries: [
         { binding: 0, resource: { buffer: this.uniforms, size: SLOT } }, { binding: 1, resource: this.sampler },

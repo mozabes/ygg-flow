@@ -512,6 +512,44 @@ steps.push(['a node without its preview is smaller, and only runs when something
   const after = await look();
   assert.ok(before.drawn > 3 && after.drawn === 0 && after.height < before.height, JSON.stringify({ before, after }));
 }]);
+steps.push(['a project gets its own size', async () => {
+  await page.evaluate(() => (window as any).flow.store.select([]));
+  await wait(200);
+  const choose = await page.evaluateHandle(() => [...document.querySelectorAll('aside select')].find((it) => it.textContent!.includes('Full HD')));
+  await (choose as any).select('-1');
+  await wait(150);
+  for (const [label, value] of [['Width', '1000'], ['Height', '401']]) {
+    const id = await page.evaluate((name) => [...document.querySelectorAll('aside label')].find((it) => it.textContent === name)!.getAttribute('for'), label);
+    await page.click(`[id="${id}"]`, { count: 3 });
+    await page.keyboard.type(value);
+    await page.keyboard.press('Tab');
+    await wait(150);
+  }
+  const { width, height } = await flow(), seen = await page.evaluate(() => { const it = document.querySelector('canvas[aria-label="Output"]')!.getBoundingClientRect(); return it.width / it.height; });
+  assert.deepEqual([width, height], [1000, 401]);
+  assert.ok(Math.abs(seen - 1000 / 401) < 0.05, String(seen));
+  await (choose as any).select('0');
+  await wait(150);
+  assert.deepEqual([(await flow()).width, (await flow()).height], [1280, 720]);
+}]);
+steps.push(['words follow a signal, and an SVG file keeps its colors', async () => {
+  const seen = await page.evaluate(async () => {
+    const { store, engine } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    const { readShape } = await import('/src/flow/shape.ts' as string), { svgAsDrawing } = await import('/src/engine/drawings.ts' as string);
+    let it = emptyFlow();
+    for (const [i, kind] of ['slider', 'words'].entries()) [it] = edits.add(it, kind, i * 300, 0);
+    it = edits.set(edits.connect(it, { node: 1, output: 0 }, 2, 0), 2, 'text', '{1}');
+    const shapes: any[] = [], real = engine.sources.shapes.draw.bind(engine.sources.shapes);
+    engine.sources.shapes.draw = (node: number, numbers: Float32Array, isSmall: boolean) => { shapes.push(readShape(numbers)); return real(node, numbers, isSmall); };
+    const look = async (value: number) => { store.open(edits.set(it, 1, 'value', value)); await new Promise((done) => setTimeout(done, 900)); return shapes.at(-1).source[5]; };
+    const counts = [await look(1), await look(8)];
+    engine.sources.shapes.draw = real;
+    const drawing = svgAsDrawing(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><style>.a{fill:#f00}</style><defs><path id="p" d="M0 0h1v1z"/></defs>
+      <g opacity=".5"><rect class="a" width="4" height="2" transform="translate(1 2) scale(2)"/></g><use xlink:href="#p" x="5" style="fill:none;stroke:currentColor;stroke-width:2"/><circle r="3" display="none"/><script>window.wasRun = 1</script></svg>`);
+    return { counts, rows: drawing.split('\n'), wasRun: !!(window as any).wasRun };
+  });
+  assert.deepEqual(seen, { counts: [1, 3], rows: ['fitted', '2 0 0 2 1 2|1 0 0 0.5 0||M0 0h4v2h-4z', '1 0 0 1 5 0||1 1 1 1 2 0 0|M0 0h1v1z'], wasRun: false }, JSON.stringify(seen));
+}]);
 steps.push(['a chart of a table, drawn from left to right', async () => {
   const seen = await page.evaluate(async () => {
     const { store, engine } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);

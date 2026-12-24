@@ -9,6 +9,7 @@ mod images;
 mod kinds;
 mod maths;
 mod meshes;
+mod outlines;
 mod points;
 mod scene;
 mod shape;
@@ -119,6 +120,14 @@ pub unsafe extern "C" fn take_table(app: *mut App, node: u32) {
     let app = unsafe { &mut *app };
     let text = String::from_utf8_lossy(&app.given).to_string();
     app.graph.take_table(node, &text);
+}
+
+/// What was given is a drawing, as `shape::read_drawing` reads it.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn take_drawing(app: *mut App, node: u32) {
+    let app = unsafe { &mut *app };
+    let text = String::from_utf8_lossy(&app.given).to_string();
+    app.graph.take_drawing(node, &text);
 }
 
 /// What was given are 8 numbers for each corner, and then the corners of each triangle.

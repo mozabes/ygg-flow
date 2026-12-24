@@ -22,6 +22,7 @@ interface Program {
   setting(app: number, node: number, slot: number): number;
   recall(app: number, node: number, which: number): number;
   take_table(app: number, node: number): void;
+  take_drawing(app: number, node: number): void;
   take_model(app: number, node: number, corners: number): void;
   take_pixels(app: number, node: number, columns: number, rows: number): void;
 }
@@ -58,6 +59,7 @@ export class Engine {
     const sound = new Sound(problem);
     const sources = new Sources(flow, gpu, sound, {
       table: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_table(app, node)),
+      drawing: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_drawing(app, node)),
       model: (node, corners, indices) => {
         const all = new Uint8Array(corners.byteLength + indices.byteLength);
         all.set(new Uint8Array(corners.buffer));
@@ -112,6 +114,7 @@ export class Engine {
   run(wanted: number[], time: number, dt: number) {
     this.gpu.time = time;
     this.given(new Uint8Array(new Uint32Array(wanted).buffer), (p, app) => p.run(app, time, dt));
+    this.sources.handOver();
     this.sources.endFrame();
   }
 

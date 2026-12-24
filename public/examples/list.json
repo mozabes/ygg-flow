@@ -95,6 +95,12 @@
   "picture": "mountain-badge.webp"
  },
  {
+  "file": "shape-shift.yggf",
+  "name": "Shape shift",
+  "about": "One word turns into another. Made of words, a cut out disc, copies and a mask.",
+  "picture": "shape-shift.webp"
+ },
+ {
   "file": "tab-music.yggf",
   "name": "Tab music",
   "about": "Rings that move to whatever another tab plays. You choose the tab.",

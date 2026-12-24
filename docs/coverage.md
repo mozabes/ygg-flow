@@ -5,14 +5,14 @@ This says what a node is for, not that every option is there. Nobody has compare
 
 | | Yes | Partly | Missing | All |
 |---|---|---|---|---|
-| Images (TOPs) | 38 | 25 | 85 | 148 |
+| Images (TOPs) | 39 | 24 | 85 | 148 |
 | Signals (CHOPs) | 45 | 21 | 105 | 171 |
 | Meshes (SOPs) | 21 | 9 | 83 | 113 |
 | Points (POPs) | 20 | 8 | 78 | 106 |
 | Tables and text (DATs) | 9 | 12 | 53 | 74 |
 | Components (COMPs) | 13 | 6 | 24 | 43 |
 | Materials (MATs) | 3 | 3 | 7 | 13 |
-| All | 149 | 84 | 435 | 668 |
+| All | 150 | 83 | 435 | 668 |
 
 ## Images (TOPs)
 
@@ -69,7 +69,7 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Rectangle | Flat shape |  |
 | Render | Render |  |
 | Render Simple | Render |  |
-| SVG | Image | Partly. As a picture |
+| SVG | SVG file | Or Image, as a picture |
 | Screen | Blend |  |
 | Screen Grab | Window | A window, tab or screen that you choose |
 | Select | In the editor | A wire can go anywhere |
@@ -161,14 +161,14 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 
 | Theirs | Here | |
 |---|---|---|
-| Box | Shapes |  |
+| Box | Simple mesh |  |
 | CHOP to | Grid | Partly. Raised by a signal |
-| Circle | Shapes | Partly. A flat cylinder |
+| Circle | Simple mesh | Partly. A flat cylinder |
 | Copy | Copies |  |
 | DAT to | Points from table |  |
 | File In | Model | Partly. glTF only |
 | Force | Push | Partly |
-| Grid | Shapes | Sheet, or the Grid node for points |
+| Grid | Simple mesh | Sheet, or the Grid node for points |
 | In | In the editor |  |
 | Material | Wrap | Partly. An image, and one shine for all |
 | Merge | Join meshes |  |
@@ -177,18 +177,18 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Object Merge | Render | Partly. Two meshes |
 | Out | In the editor |  |
 | Particle | Emit |  |
-| Rectangle | Shapes | Sheet |
+| Rectangle | Simple mesh | Sheet |
 | Select | In the editor |  |
-| Sphere | Shapes |  |
+| Sphere | Simple mesh |  |
 | Sprinkle | Scatter |  |
-| Subdivide | Shapes | Partly. Detail |
+| Subdivide | Simple mesh | Partly. Detail |
 | Sweep | Tube | Partly. A round tube along points |
 | Switch | Switch | Up to 4 |
 | Texture | Wrap | Partly. With the shape’s own way of laying it on |
-| Torus | Shapes | Ring |
+| Torus | Simple mesh | Ring |
 | Trail | Trails | For points, with Tube for a mesh |
 | Transform | Move mesh |  |
-| Tube | Shapes | Cylinder and Cone |
+| Tube | Simple mesh | Cylinder and Cone |
 | Twist | Deform |  |
 | Wireframe | Wireframe |  |
 

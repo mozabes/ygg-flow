@@ -1,7 +1,7 @@
 import {
   Button, CloseIcon, ColorPicker, Combobox, DiamondIcon, EditableText, FileButton, Heading, Input, LinkIcon, NumberInput, Range, Select, Stack, Switch, Text, Textarea, Tooltip,
 } from '@mozabes/ygg-ui';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { CHARTS, hex, isWords, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
 import * as edits from '../flow/edits.ts';
 import { useStore } from '../flow/store.ts';
@@ -32,18 +32,23 @@ const SIZES: [string, number, number][] = [['HD, 1280 × 720', 1280, 720], ['Ful
 function ProjectSettings() {
   const { store } = useSession();
   const flow = useStore(store, (it) => it.flow);
-  const size = SIZES.findIndex(([, w, h]) => w === flow.width && h === flow.height);
+  const known = SIZES.findIndex(([, w, h]) => w === flow.width && h === flow.height);
+  const [isOwn, setIsOwn] = useState(false), size = isOwn ? -1 : known;
+  const resize = (to: { width?: number; height?: number }) => store.edit((it) => ({ ...it, ...to }), 'size');
   return (
     <Stack gap="xLarge" className={styles.panel}>
       <ControlPanel />
       <Heading level={2} size="medium">Project</Heading>
       <Select label="Size" value={String(size)} onChange={(e) => {
         const [, width, height] = SIZES[Number(e.target.value)] ?? [];
+        setIsOwn(!width);
         if (width && height) store.edit((it) => ({ ...it, width, height }));
       }}>
-        {size < 0 && <option value="-1">{flow.width} × {flow.height}</option>}
         {SIZES.map(([name], i) => <option key={name} value={i}>{name}</option>)}
+        <option value="-1">Your own size</option>
       </Select>
+      {size < 0 && <NumberInput label="Width" value={flow.width} min={16} max={7680} onChange={(width) => resize({ width: Math.round(width) })} />}
+      {size < 0 && <NumberInput label="Height" value={flow.height} min={16} max={7680} onChange={(height) => resize({ height: Math.round(height) })} />}
       <NumberInput label="Length, in seconds" value={flow.length} min={1} max={3600} onChange={(length) => store.edit((it) => ({ ...it, length }))} />
       <Text tone="muted" size="small">Select a node to see its settings.</Text>
     </Stack>
@@ -123,6 +128,11 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'table.rows': return s.from === 0;
     case 'table.file': return s.from === 1;
     case 'table.url': case 'table.refresh': return s.from === 2;
+    case 'words.font': return !s.file;
+    case 'shapeCopies.rows': return s.how === 1;
+    case 'shapeCopies.across': case 'shapeCopies.up': return s.how !== 2;
+    case 'shapeCopies.radius': case 'shapeCopies.part': return s.how === 2;
+    case 'shapeCopies.each': case 'shapeCopies.grow': case 'shapeCopies.fade': return s.how !== 1;
     case 'star.inside': return s.shape === 0;
     case 'shapes.thick': return s.shape === 2;
     case 'mix.amount': return s.how !== 2;
