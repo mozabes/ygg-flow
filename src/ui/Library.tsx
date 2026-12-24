@@ -5,6 +5,7 @@ import type { Saved } from './files.ts';
 import { COLORS } from './wires.ts';
 import styles from './Library.module.css';
 
+export const Swatch = ({ color }: { color: string }) => <span className={styles.swatch} style={{ background: color }} />;
 export const colorOf = (kind: NodeKind) => COLORS[(kind.outputs[0] ?? kind.inputs[0])?.type ?? 'any'];
 const has = (kind: NodeKind, words: string) => words.toLowerCase().split(/\s+/).every((it) => `${kind.label} ${kind.about} ${kind.group}`.toLowerCase().includes(it));
 
@@ -21,7 +22,7 @@ export function Library({ saved, onAdd, onAddSaved, onRemoveSaved }: { saved: Sa
             <Heading level={3} size="small">Yours</Heading>
             {saved.map((it) => (
               <div key={it.name} className={styles.saved}>
-                <button type="button" className={styles.item} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-flow-saved', it.name)} onClick={() => onAddSaved(it)}>{it.name}</button>
+                <Button size="small" variant="text" block prefix={<Swatch color={COLORS.any} />} className={styles.item} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-flow-saved', it.name)} onClick={() => onAddSaved(it)}>{it.name}</Button>
                 <Button size="small" variant="text" circle aria-label={`Remove ${it.name} from the library`} onClick={() => onRemoveSaved(it.name)}><CloseIcon /></Button>
               </div>
             ))}
@@ -33,10 +34,10 @@ export function Library({ saved, onAdd, onAddSaved, onRemoveSaved }: { saved: Sa
             <section key={group}>
               <Heading level={3} size="small">{group}</Heading>
               {kinds.map((it) => (
-                <button
-                  key={it.kind} type="button" className={styles.item} title={it.about} draggable style={{ '--node': colorOf(it) } as React.CSSProperties}
+                <Button
+                  key={it.kind} size="small" variant="text" block prefix={<Swatch color={colorOf(it)} />} className={styles.item} title={it.about} draggable
                   onDragStart={(e) => e.dataTransfer.setData('text/x-flow-node', it.kind)} onClick={() => onAdd(it.kind)}
-                >{it.label}</button>
+                >{it.label}</Button>
               ))}
             </section>
           );

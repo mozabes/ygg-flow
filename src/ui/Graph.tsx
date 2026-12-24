@@ -110,7 +110,6 @@ export function Graph({ actions }: { actions: GraphActions }) {
 
   const pressBack = (e: React.PointerEvent) => {
     if (e.button === 2) return;
-    (document.activeElement as HTMLElement | null)?.blur?.();
     setChosenWire(null);
     if (e.button === 0 && e.shiftKey) {
       const [x, y] = place(e.clientX, e.clientY), before = new Set(store.selected);
@@ -210,8 +209,8 @@ export function Graph({ actions }: { actions: GraphActions }) {
 
   return (
     <div
-      ref={box} className={styles.graph} data-pulling={pull ? '' : undefined} role="application" aria-label="Graph"
-      onPointerDown={pressBack}
+      ref={box} className={styles.graph} data-pulling={pull ? '' : undefined} role="application" aria-label="Graph" tabIndex={-1}
+      onPointerDownCapture={() => box.current!.focus({ preventScroll: true })} onPointerDown={pressBack}
       onDoubleClick={(e) => { if (!(e.target as Element).closest('[data-node]')) actions.onAdd(place(e.clientX, e.clientY)); }}
     >
       <div ref={layer} className={styles.layer}>

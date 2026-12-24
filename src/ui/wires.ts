@@ -60,7 +60,11 @@ export function drawnWires(flow: Flow, nodes: Nodes, within: number | undefined)
 }
 
 export function curve([x1, y1]: [number, number], [x2, y2]: [number, number]): string {
-  const far = Math.abs(x2 - x1), back = x2 < x1;
-  const pull = back ? Math.min(220, 60 + far * 0.4) : Math.max(28, Math.min(160, far * 0.5));
+  if (x2 < x1 + 8) {
+    // A wire back, as in a loop: under the nodes and up again.
+    const low = Math.max(y1, y2) + 74, out = 46;
+    return `M${x1},${y1} C${x1 + out},${y1} ${x1 + out},${low} ${x1 - 10},${low} L${x2 + 10},${low} C${x2 - out},${low} ${x2 - out},${y2} ${x2},${y2}`;
+  }
+  const pull = Math.max(28, Math.min(160, (x2 - x1) * 0.5));
   return `M${x1},${y1} C${x1 + pull},${y1} ${x2 - pull},${y2} ${x2},${y2}`;
 }

@@ -11,10 +11,12 @@
     "build": "npm run engine && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "check": "tsc --noEmit && ygg-ui check",
+    "bench": "node --experimental-strip-types --no-warnings test/bench.ts",
+    "check:all": "bash scripts/check.sh",
     "test": "npm run engine && node --experimental-strip-types --no-warnings --test test/*.test.ts"
   },
   "dependencies": {
-    "@mozabes/ygg-charts": "file:../ygg-charts/mozabes-ygg-charts-0.2.0.tgz",
+    "@mozabes/ygg-charts": "file:../ygg-charts/mozabes-ygg-charts-0.2.1.tgz",
     "@mozabes/ygg-ui": "file:../ygg-ui/mozabes-ygg-ui-1.11.0.tgz",
     "mediabunny": "^1.0.0",
     "react": "^19.2.0",

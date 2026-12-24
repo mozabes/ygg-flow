@@ -26,9 +26,4 @@
 .noScreen { position: absolute; }
 .showButton { position: absolute; inset-block-end: var(--ygg-spacing-small); inset-inline-end: var(--ygg-spacing-small); opacity: 0; }
 .output:hover .showButton, .showButton:focus-within { opacity: 1; }
-.show { position: fixed; inset: 0; z-index: 50; background: black; outline: none; }
-.swatch { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: var(--ygg-border-radius-small); }
-.keys { display: grid; gap: var(--ygg-spacing-medium); margin: 0; }
-.keys > div { display: grid; grid-template-columns: 12rem 1fr; gap: var(--ygg-spacing-medium); }
-.keys dt { font-weight: var(--ygg-font-weight-medium); }
-.keys dd { margin: 0; color: var(--ygg-text-muted); }
+.show { position: fixed; inset: 0; z-index: 50; background: black; /* ygg-allow: a show has nothing around it */ outline: none; }

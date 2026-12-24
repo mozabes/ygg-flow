@@ -185,9 +185,9 @@ export class Gpu {
   texture(number: number): GPUTexture | undefined {
     return this.kept[number]?.texture;
   }
-  makeTexture(width: number, height: number): number {
+  makeTexture(width: number, height: number, format: GPUTextureFormat = FORMAT): number {
     const texture = this.device.createTexture({
-      size: [width, height], format: FORMAT,
+      size: [width, height], format,
       usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
     });
     return this.keep({ texture, view: texture.createView() });
@@ -242,6 +242,16 @@ export class Gpu {
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     context.configure({ device: this.device, format: this.canvasFormat, alphaMode: 'premultiplied' });
     return context;
+  }
+
+  /**
+   * Makes whoever draws on this canvas with this device draw into a texture of ours. Copying from a
+   * canvas makes the browser wait for the graphics card, about 10 ms each time.
+   */
+  drawInto(canvas: HTMLCanvasElement, width: number, height: number): number {
+    const number = this.makeTexture(width, height, this.canvasFormat), context = canvas.getContext('webgpu') as GPUCanvasContext;
+    context.getCurrentTexture = () => this.kept[number]!.texture!;
+    return number;
   }
 
   submit() {

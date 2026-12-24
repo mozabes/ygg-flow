@@ -14,7 +14,11 @@ export interface Preview {
   /** For points and meshes. */
   camera?: { around: number; above: number; distance: number };
   onSummary?: (it: Summary) => void;
+  /** The frame in which `onSummary` was last called. */
+  told?: number;
 }
+/** Charts and tables may take this many ms of a frame. With very many of them, each one is drawn less often. */
+const FOR_CHARTS = 4;
 
 /** Runs the project: the clock, the frames, and what is drawn where. */
 export class Session {
@@ -75,7 +79,7 @@ export class Session {
     const shown = screen ? engine.imageInto(screen.id) : 0;
     for (const it of this.screens) engine.gpu.show(shown, it.context);
 
-    // Half of the previews in each frame, and the ones made of text and charts less often.
+    // Half of the pictures in each frame.
     this.count++;
     let turn = 0;
     for (const it of seen) {
@@ -84,7 +88,12 @@ export class Session {
         if (it.camera) engine.gpu.show(engine.smallView(it.node, it.camera.around, it.camera.above, it.camera.distance), it.context);
         else engine.gpu.show(engine.image(it.node, it.output), it.context);
       }
-      if (it.onSummary && mine % 5 === 0) it.onSummary(engine.summary(it.node, it.output));
+    }
+    const from = performance.now();
+    for (const it of seen.filter((s) => s.onSummary && this.count - (s.told ?? 0) >= 5).sort((a, b) => (a.told ?? 0) - (b.told ?? 0))) {
+      it.told = this.count;
+      it.onSummary!(engine.summary(it.node, it.output));
+      if (performance.now() - from > FOR_CHARTS) break;
     }
     engine.gpu.submit();
     if (dt > 0) {

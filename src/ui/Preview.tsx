@@ -1,4 +1,4 @@
-import { Text } from '@mozabes/ygg-ui';
+import { SimpleTable, Text } from '@mozabes/ygg-ui';
 import { barDef, lineDef, mountChart, sparklineDef, type ChartHandle } from '@mozabes/ygg-charts';
 import { useEffect, useRef, useState } from 'react';
 import type { Wire } from '../../nodes/catalog.ts';
@@ -156,10 +156,10 @@ function Rows({ node, output = 0, isLarge }: Props) {
   return (
     <div ref={box} className={styles.table} data-large={isLarge || undefined}>
       {head ? (
-        <table>
+        <SimpleTable density="compact" bordered={false}>
           <thead><tr>{head.map((it, i) => <th key={i}>{it}</th>)}</tr></thead>
           <tbody>{rows.slice(0, isLarge ? 50 : 4).map((row, i) => <tr key={i}>{row.map((it, c) => <td key={c}>{it}</td>)}</tr>)}</tbody>
-        </table>
+        </SimpleTable>
       ) : <Empty>Nothing yet</Empty>}
       {head && <span className={styles.note}>{table.count.toLocaleString()} rows</span>}
     </div>

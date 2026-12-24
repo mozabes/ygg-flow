@@ -837,7 +837,7 @@ impl<'a> Work<'a> {
         }
         let radius = self.now[blur::SIZE].max(0.0) * self.size.1 as f32;
         let mut smaller = 1u32;
-        while radius / smaller as f32 > 20.0 && smaller < 16 {
+        while radius / smaller as f32 > 9.0 && smaller < 16 {
             smaller *= 2;
         }
         let size = ((self.size.0 / smaller).max(1), (self.size.1 / smaller).max(1));
@@ -845,7 +845,7 @@ impl<'a> Work<'a> {
         let (across, down) = (texture_at(&mut self.kept.textures, 1, size), texture_at(&mut self.kept.textures, 2, size));
         let (step, end) = (self.pipeline(0, images::BLUR), self.pipeline(1, images::BLUR_END));
         gpu::filter(across, step, from, 0, &[1.0, 0.0, half, 1.0]);
-        gpu::filter(down, step, across, 0, &[0.0, 1.0, half, 1.0]);
+        gpu::filter(down, step, across, 0, &[0.0, 1.0, half, 0.0]);
         let target = self.texture(0);
         gpu::filter(target, end, down, from, self.now);
         self.image(target)

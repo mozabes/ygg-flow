@@ -1,5 +1,5 @@
 import {
-  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, Dialog, Dropdown, EditableText, FileButton, Heading, Menu, MenuDivider, MenuItem, PlusIcon,
+  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, FileButton, Heading, Menu, MenuDivider, MenuItem, PlusIcon,
   Progress, RedoIcon, Splitter, Stack, Text, ThemeToggle, Tooltip, UndoIcon, useHotkeys, useToast, type Command,
 } from '@mozabes/ygg-ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { canConnect, emptyFlow, nameOf, newNode, readFlow, type Flow, type FlowN
 import * as files from './files.ts';
 import { Graph, NodeMenu, type GraphActions } from './Graph.tsx';
 import { Inspector, drivable } from './Inspector.tsx';
-import { Library, colorOf } from './Library.tsx';
+import { Library, Swatch, colorOf } from './Library.tsx';
 import { Output } from './Output.tsx';
 import { useSession } from './session.ts';
 import { Timeline } from './Timeline.tsx';
@@ -82,6 +82,8 @@ export function App({ examples }: { examples: files.Example[] }) {
     store.open(flow);
     session.seek(0);
     void files.keepOpen(flow);
+    // After the menu has given the focus back to its button.
+    setTimeout(() => document.querySelector<HTMLElement>('[aria-label=Graph]')?.focus(), 50);
   };
   /** Asks first if there is something that was never saved. */
   const leave = (then: () => void) => (store.isSaved ? then() : setPending(() => then));
@@ -173,9 +175,22 @@ export function App({ examples }: { examples: files.Example[] }) {
     'mod+c': run.copy, 'mod+x': () => { run.copy(); run.remove(); }, 'mod+v': paste, 'mod+d': run.duplicate, 'mod+g': run.group, 'mod+shift+g': run.ungroup,
     'mod+a': () => store.select(store.flow.nodes.filter((it) => it.within === store.within).map((it) => it.id)),
     delete: run.remove, backspace: run.remove, space: () => session.play(), home: () => session.seek(0),
-    tab: () => setAdding({ place: actions.middle!() }), 'mod+k': () => setAdding({ place: actions.middle!() }), f: openShow, h: () => actions.fit!(), '?': () => setIsHelp(true),
+    'mod+k': () => setAdding({ place: actions.middle!() }), f: openShow, h: () => actions.fit!(), '?': () => setIsHelp(true),
     escape: () => { if (isShow) closeShow(); else if (store.selected.size) store.select([]); else if (store.within !== undefined) store.enter(store.node(store.within)?.within); },
   }, { enabled: !recording && !adding && !driving && !pending && !isHelp });
+
+  // Tab moves between controls as always, and adds a node when the graph or nothing has the focus.
+  const isBusy = !!(recording || adding || driving || pending || isHelp || isShow);
+  useEffect(() => {
+    if (isBusy) return;
+    const tab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || e.shiftKey || !(document.activeElement === document.body || document.activeElement?.matches('[aria-label=Graph]'))) return;
+      e.preventDefault();
+      setAdding({ place: actions.middle!() });
+    };
+    addEventListener('keydown', tab);
+    return () => removeEventListener('keydown', tab);
+  }, [isBusy, actions]);
 
   const startRecording = async (node: number) => {
     const it = store.node(node)!, stop = new AbortController();
@@ -213,7 +228,7 @@ export function App({ examples }: { examples: files.Example[] }) {
       return canConnect(new Map([...edits.byId(flow), [-1, trial]]), from, -1, i);
     }));
     return fits.map((it) => ({
-      id: it.kind, label: it.label, description: it.about, group: it.group, icon: <span className={styles.swatch} style={{ background: colorOf(it) }} />,
+      id: it.kind, label: it.label, description: it.about, group: it.group, icon: <Swatch color={colorOf(it)} />,
       onSelect: () => addAt(it.kind, from ? [place[0], place[1] - edits.HEADER - edits.PREVIEW - edits.PORT / 2] : place, from),
     }));
   }, [adding]);
@@ -302,7 +317,7 @@ export function App({ examples }: { examples: files.Example[] }) {
         <Stack gap="large"><Progress label="Recorded" value={(recording?.share ?? 0) * 100} /><Text tone="muted" size="small">Every frame is drawn in turn, so nothing is skipped. Keep this tab open.</Text></Stack>
       </Dialog>
       <Dialog open={isHelp} onClose={() => setIsHelp(false)} label="Keys">
-        <dl className={styles.keys}>{KEYS.map(([key, what]) => <div key={key}><dt>{key}</dt><dd>{what}</dd></div>)}</dl>
+        <DescriptionList items={KEYS.map(([term, description]) => ({ term, description }))} />
       </Dialog>
     </div>
   );

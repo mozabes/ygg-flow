@@ -107,9 +107,9 @@ export function Timeline() {
         <div className={styles.names}>
           <div className={styles.corner} />
           {lanes.map((it) => (
-            <button key={it.id} type="button" className={styles.name} data-selected={selected.has(it.node.id) || undefined} onClick={() => { store.enter(it.node.within); store.select([it.node.id]); }}>
-              {nameOf(it.node)}{it.key ? <span className={styles.faint}> {settingOf(it.node, it.key)?.label.toLowerCase()}</span> : null}
-            </button>
+            <Button key={it.id} size="small" variant="text" block className={styles.name} data-selected={selected.has(it.node.id) || undefined} onClick={() => { store.enter(it.node.within); store.select([it.node.id]); }}>
+              <Text as="span" size="xSmall" lines={1}>{nameOf(it.node)}{it.key ? <span className={styles.faint}> {settingOf(it.node, it.key)?.label.toLowerCase()}</span> : null}</Text>
+            </Button>
           ))}
         </div>
         <div ref={scroller} className={styles.scroller} onWheel={(e) => { if (e.ctrlKey || e.altKey) setZoom((it) => Math.min(40, Math.max(1, it * Math.exp(-e.deltaY * 0.002)))); }}>
@@ -149,7 +149,7 @@ export function Timeline() {
                 }}>
                   <div className={styles.span} style={{ left: keys[0].time * perSecond, width: (keys.at(-1)!.time - keys[0].time) * perSecond }} />
                   {keys.map((k, i) => (
-                    <button
+                    <button /* ygg-allow: a key on the timeline is a drawn mark */
                       key={i} type="button" className={styles.key} style={{ left: k.time * perSecond }} aria-label={`Key at ${clock(k.time)}: ${k.value}`}
                       data-chosen={(chosen?.node === node.id && chosen.key === key && Math.abs(chosen.time - k.time) < 0.005) || undefined}
                       onDoubleClick={(e) => e.stopPropagation()}

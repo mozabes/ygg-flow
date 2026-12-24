@@ -35,8 +35,10 @@ fn color(uv: vec2f) -> vec4f {
     let far = f32(i) / f32(steps);
     let weight = exp(-4.0 * far * far);
     let at = uv + along * far * radius / size;
-    let half = n(3) * 0.25 / size;
-    sum += weight * 0.25 * (a(at + half) + a(at - half) + a(at + half * vec2f(1.0, -1.0)) + a(at + half * vec2f(-1.0, 1.0)));
+    if (n(3) > 0.0) {
+      let half = n(3) * 0.25 / size;
+      sum += weight * 0.25 * (a(at + half) + a(at - half) + a(at + half * vec2f(1.0, -1.0)) + a(at + half * vec2f(-1.0, 1.0)));
+    } else { sum += weight * a(at); }
     all += weight;
   }
   return sum / all;

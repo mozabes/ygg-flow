@@ -294,7 +294,10 @@ export class Sources {
       it.box.append(canvas);
       document.body.append(it.box);
       // A project may come from anyone, and expressions are JavaScript, so they stay off.
-      const player = createPlayerFromAnimation(canvas, animation, { autoplay: false, dpr: 1, fit: fit > 0.5 ? 'cover' : 'contain', muted: true, expressions: false });
+      canvas.width = width;
+      canvas.height = height;
+      it.texture = this.gpu.drawInto(canvas, width, height);
+      const player = createPlayerFromAnimation(canvas, animation, { gpuDevice: this.gpu.device as never, autoplay: false, dpr: 1, fit: fit > 0.5 ? 'cover' : 'contain', muted: true, expressions: false });
       await player.ready;
       it.player = player;
     });
@@ -322,7 +325,7 @@ export class Sources {
     const info = player as unknown as { inPoint: number; outPoint: number; frameRate: number };
     const first = info.inPoint ?? 0, rate = info.frameRate || 60;
     player.seek(first + this.place(time, speed, (info.outPoint - first) / rate, loop > 0.5) * rate);
-    return this.send(it, player.canvas);
+    return it.texture;
   }
 
   // ── Signals ──
