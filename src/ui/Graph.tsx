@@ -2,7 +2,7 @@ import { Button, Menu, MenuDivider, MenuItem, MenuLabel, Text } from '@mozabes/y
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as edits from '../flow/edits.ts';
 import { newDrag, useStore } from '../flow/store.ts';
-import { REPEAT, canConnect, isFold, kindOf, nameOf, outputType, portsOf, unskipped, type FlowNode, type From } from '../flow/types.ts';
+import { REPEAT, canConnect, isFold, kindOf, nameOf, outputType, portsOf, unskipped, type Flow, type FlowNode, type From } from '../flow/types.ts';
 import { Preview } from './Preview.tsx';
 import { CONTROLS, Control } from './Controls.tsx';
 import { useSession } from './session.ts';
@@ -25,9 +25,24 @@ export interface GraphActions {
   place?: (x: number, y: number) => [number, number];
 }
 
-export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: boolean }) {
+/** The project as it looks while all previews are off. The project itself stays as it is, and so do nodes that are used by hand. */
+const withoutPreviews = (flow: Flow): Flow => ({ ...flow, nodes: flow.nodes.map(withoutPreview) });
+const bare = new WeakMap<FlowNode, FlowNode>();
+function withoutPreview(node: FlowNode): FlowNode {
+  if (node.hidesPreview || CONTROLS.has(node.kind)) return node;
+  // The same one each time, so that a node that didn't change isn't drawn again.
+  if (!bare.has(node)) bare.set(node, { ...node, hidesPreview: true });
+  return bare.get(node)!;
+}
+
+export function Graph({ actions, isClear, hidesPreviews = false }: { actions: GraphActions; isClear?: boolean; hidesPreviews?: boolean }) {
   const session = useSession(), { store } = session;
-  const flow = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected), within = useStore(store, (it) => it.within);
+  const project = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected), within = useStore(store, (it) => it.within);
+  const flow = useMemo(() => (hidesPreviews ? withoutPreviews(project) : project), [project, hidesPreviews]);
+  const hides = useRef(hidesPreviews);
+  useLayoutEffect(() => { hides.current = hidesPreviews; }, [hidesPreviews]);
+  /** What is on the screen now, for what happens between two renders. */
+  const seenFlow = useCallback(() => (hides.current ? withoutPreviews(store.flow) : store.flow), [store]);
   const nodes: Nodes = useMemo(() => edits.byId(flow), [flow]);
   const shown = useMemo(() => flow.nodes.filter((it) => it.within === within), [flow, within]);
   const wires = useMemo(() => drawnWires(flow, nodes, within), [flow, nodes, within]);
@@ -50,7 +65,7 @@ export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: b
     return [(x - at.left - v.x) / v.zoom, (y - at.top - v.y) / v.zoom];
   }, []);
   const fit = useCallback(() => {
-    const it = box.current!, all = store.flow.nodes.filter((n) => n.within === store.within), known = edits.byId(store.flow);
+    const it = box.current!, seen = seenFlow(), all = seen.nodes.filter((n) => n.within === store.within), known = edits.byId(seen);
     if (!all.length) view.current = { x: 40, y: 40, zoom: 1 };
     else {
       const left = Math.min(...all.map((n) => n.x)), top = Math.min(...all.map((n) => n.y));
@@ -59,7 +74,7 @@ export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: b
       view.current = { zoom, x: (it.clientWidth - (left + right) * zoom) / 2, y: (it.clientHeight - (top + bottom) * zoom) / 2 };
     }
     apply();
-  }, [store]);
+  }, [store, seenFlow]);
   actions.fit = fit;
   actions.place = place;
   actions.middle = () => {
@@ -117,8 +132,8 @@ export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: b
       follow(e, (m) => {
         const [x2, y2] = place(m.clientX, m.clientY), area = [Math.min(x, x2), Math.min(y, y2), Math.max(x, x2), Math.max(y, y2)] as [number, number, number, number];
         setFrame(area);
-        const known = edits.byId(store.flow);
-        const inside = store.flow.nodes.filter((n) => n.within === store.within && n.x < area[2] && n.x + WIDTH > area[0] && n.y < area[3] && n.y + heightOf(known, n) > area[1]);
+        const seen = seenFlow(), known = edits.byId(seen);
+        const inside = seen.nodes.filter((n) => n.within === store.within && n.x < area[2] && n.x + WIDTH > area[0] && n.y < area[3] && n.y + heightOf(known, n) > area[1]);
         store.select([...before, ...inside.map((n) => n.id)]);
       }, () => setFrame(null));
       return;
@@ -181,16 +196,16 @@ export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: b
 
   const pressPort = useCallback((e: React.PointerEvent, node: FlowNode, side: 'input' | 'output', index: number) => {
     if (e.button !== 0) return;
-    const known = edits.byId(store.flow), port = portsOf(known, node)[side === 'input' ? 'inputs' : 'outputs'][index];
+    const seen = seenFlow(), known = edits.byId(seen), port = portsOf(known, node)[side === 'input' ? 'inputs' : 'outputs'][index];
     if (side === 'output') return startPull(e, { node: port.node, output: port.index }, portPlace(node, 'output', index));
     e.stopPropagation();
     // A wire that is already there comes off, and can go elsewhere.
     const from = known.get(port.node)!.inputs[port.index];
     if (!from) return;
-    const wire = drawnWires(store.flow, known, store.within).find((it) => it.target === port.node && it.input === port.index);
+    const wire = drawnWires(seen, known, store.within).find((it) => it.target === port.node && it.input === port.index);
     startPull(e, from, wire?.from ?? portPlace(node, 'input', index));
     store.edit((it) => edits.disconnect(it, port.node, port.index));
-  }, [store, startPull]);
+  }, [store, startPull, seenFlow]);
 
   const removeWire = (id: string) => {
     const wire = wires.find((it) => it.id === id);

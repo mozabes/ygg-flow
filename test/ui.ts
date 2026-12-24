@@ -512,6 +512,31 @@ steps.push(['a node without its preview is smaller, and only runs when something
   const after = await look();
   assert.ok(before.drawn > 3 && after.drawn === 0 && after.height < before.height, JSON.stringify({ before, after }));
 }]);
+steps.push(['all previews go off and on from the top bar, and the project stays as it is', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let it = emptyFlow();
+    for (const [i, kind] of ['gradient', 'blur', 'slider'].entries()) [it] = edits.add(it, kind, i * 300, 0);
+    store.open(edits.connect(it, { node: 1, output: 0 }, 2, 0));
+    store.select([2]);
+  });
+  await wait(700);
+  const look = () => page.evaluate(() => {
+    const { store, previews } = (window as any).flow, high = (id: number) => (document.querySelector(`[data-node="${id}"]`) as HTMLElement).offsetHeight;
+    const wire = document.querySelector('[data-into="2.0"]')!.getAttribute('d')!;
+    return { previews: previews.size, blur: high(2), slider: high(3), wire, isSaved: store.isSaved, hidden: store.flow.nodes.filter((it: any) => it.hidesPreview).length };
+  });
+  const before = await look();
+  await button('Previews');
+  await wait(200);
+  const off = await look();
+  assert.ok(before.previews >= 3 && off.previews === 0, JSON.stringify({ before, off }));
+  assert.ok(off.blur < before.blur && off.slider === before.slider && off.wire !== before.wire, JSON.stringify({ before, off }));
+  assert.deepEqual([off.isSaved, off.hidden], [before.isSaved, 0]);
+  await press('Shift', 'V');
+  await wait(200);
+  assert.deepEqual(await look(), before);
+}]);
 steps.push(['Repeat comes with something in it, and R repeats what is selected', async () => {
   await page.evaluate(async () => { const { emptyFlow } = await import('/src/flow/types.ts' as string); (window as any).flow.store.open(emptyFlow('Repeats')); });
   await wait(200);

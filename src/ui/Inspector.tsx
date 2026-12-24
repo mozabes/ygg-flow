@@ -14,13 +14,13 @@ import { useSession, useSlow } from './session.ts';
 import styles from './Inspector.module.css';
 
 /** The settings of the node that is selected. */
-export function Inspector({ onRecord }: { onRecord(node: number): void }) {
+export function Inspector({ onRecord, hidesPreviews }: { onRecord(node: number): void; /** All of them are off, here too. */ hidesPreviews: boolean }) {
   const { store } = useSession();
   const flow = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected), within = useStore(store, (it) => it.within);
   if (selected.size > 1) return <Note title={`${selected.size} nodes`}>Ctrl+G folds them into a group. Ctrl+D makes copies.</Note>;
   const node = flow.nodes.find((it) => selected.has(it.id));
   if (!node) return within === undefined ? <ProjectSettings /> : <Note title="Nothing selected">Select a node to see its settings.</Note>;
-  return isFold(node) ? <GroupSettings key={node.id} node={node} /> : <NodeSettings key={node.id} node={node} onRecord={onRecord} />;
+  return isFold(node) ? <GroupSettings key={node.id} node={node} /> : <NodeSettings key={node.id} node={node} onRecord={onRecord} hidesPreviews={hidesPreviews} />;
 }
 
 const Note = ({ title, children }: { title: string; children: string }) => (
@@ -67,15 +67,15 @@ function Title({ node }: { node: FlowNode }) {
   );
 }
 
-function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: number): void }) {
+function NodeSettings({ node, onRecord, hidesPreviews }: { node: FlowNode; onRecord(node: number): void; hidesPreviews: boolean }) {
   const session = useSession(), { store } = session, kind = kindOf(node), type = session.typeOf(node.id), problem = useProblem(node.id);
   const parent = useStore(store, (it) => (node.within === undefined ? undefined : it.node(node.within)));
   const seen = kind.settings.filter((it) => isUsed(node, it));
   return (
     <Stack gap="xLarge" className={styles.panel}>
       <Title node={node} />
-      {CONTROLS.has(node.kind) ? node.kind !== 'note' && <div className={styles.preview} data-type={node.kind}><Control node={node} isLarge /></div> : type !== 'any' && !node.hidesPreview && <div className={styles.preview} data-type={type}><Preview node={node.id} type={type} label={`${nameOf(node)}, now`} isLarge /></div>}
-      {!CONTROLS.has(node.kind) && kind.outputs.length > 0 && <PreviewSwitch node={node} />}
+      {CONTROLS.has(node.kind) ? node.kind !== 'note' && <div className={styles.preview} data-type={node.kind}><Control node={node} isLarge /></div> : type !== 'any' && !node.hidesPreview && !hidesPreviews && <div className={styles.preview} data-type={type}><Preview node={node.id} type={type} label={`${nameOf(node)}, now`} isLarge /></div>}
+      {!CONTROLS.has(node.kind) && kind.outputs.length > 0 && !hidesPreviews && <PreviewSwitch node={node} />}
       {problem && <Text size="small" tone="danger" role="alert">{problem}</Text>}
       {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
       {node.kind === 'scenes' && <SceneButtons node={node} />}

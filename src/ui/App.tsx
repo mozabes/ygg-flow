@@ -1,5 +1,5 @@
 import {
-  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, FileButton, Grid, Heading, MediaTile, Menu, MenuDivider, MenuItem, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
+  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, EyeIcon, EyeOffIcon, FileButton, Grid, Heading, MediaTile, Menu, MenuDivider, MenuItem, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
   Progress, RedoIcon, Splitter, Stack, Text, ThemeToggle, Tooltip, UndoIcon, useHotkeys, useToast, type Command,
 } from '@mozabes/ygg-ui';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -20,8 +20,8 @@ import { Timeline } from './Timeline.tsx';
 import { heightOf } from './wires.ts';
 import styles from './App.module.css';
 
-/** Which parts of the window are open. It is kept for the next visit. */
-const PANELS = { library: true, settings: true, timeline: true, backdrop: false };
+/** Which parts of the window are open, and whether nodes show what they make. It is kept for the next visit. */
+const PANELS = { library: true, settings: true, timeline: true, backdrop: false, previews: true };
 type Panel = keyof typeof PANELS;
 function usePanels(): [typeof PANELS, (which: Panel) => void] {
   const [panels, setPanels] = useState(() => {
@@ -240,7 +240,7 @@ export function App({ examples }: { examples: files.Example[] }) {
     'mod+c': run.copy, 'mod+x': () => { run.copy(); run.remove(); }, 'mod+v': paste, 'mod+d': run.duplicate, 'mod+g': run.group, 'mod+shift+g': run.ungroup,
     'mod+a': () => store.select(store.flow.nodes.filter((it) => it.within === store.within).map((it) => it.id)),
     delete: run.remove, backspace: run.remove, space: () => session.play(), home: () => session.seek(0),
-    'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), v: free('v', run.preview), r: free('r', run.repeat), w: free('w', openWindow), p: free('p', () => void savePicture()),
+    'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), v: free('v', run.preview), 'shift+v': free('v', () => toggle('previews')), r: free('r', run.repeat), w: free('w', openWindow), p: free('p', () => void savePicture()),
     '[': () => toggle('library'), ']': () => toggle('settings'), t: free('t', () => toggle('timeline')), b: free('b', () => toggle('backdrop')), ',': () => step(-1), '.': () => step(1), '?': () => setIsHelp(true),
     escape: () => { if (isShow) closeShow(); else if (store.selected.size) store.select([]); else if (store.within !== undefined) store.enter(store.node(store.within)?.within); },
   }, { enabled: !recording && !adding && !driving && !pending && !isHelp });
@@ -345,6 +345,9 @@ export function App({ examples }: { examples: files.Example[] }) {
                 <Button size="small" variant="text" circle aria-label={name} aria-pressed={panels[which]} onClick={() => toggle(which)}><Icon /></Button>
               </Tooltip>
             ))}
+            <Tooltip content={`${panels.previews ? 'Hide' : 'Show'} all previews (Shift+V)`}>
+              <Button size="small" variant="text" circle aria-label="Previews" aria-pressed={panels.previews} onClick={() => toggle('previews')}>{panels.previews ? <EyeIcon /> : <EyeOffIcon />}</Button>
+            </Tooltip>
           </Stack>
           <Button size="small" variant="text" onClick={() => setIsHelp(true)}>Keys</Button>
           <ThemeToggle auto target="html" storageKey="ygg-flow.theme" />
@@ -359,7 +362,7 @@ export function App({ examples }: { examples: files.Example[] }) {
           <ContextMenu menu={<NodeMenu run={run} />} className={styles.graphMenu}>
             <div ref={graph} className={styles.graph} onDragOver={(e) => e.preventDefault()} onDrop={(e) => void drop(e)}>
               {panels.backdrop && !isShow && <div className={styles.backdrop}><Output isBackdrop /></div>}
-              <Graph actions={actions} isClear={panels.backdrop} />
+              <Graph actions={actions} isClear={panels.backdrop} hidesPreviews={!panels.previews} />
               <div className={styles.graphBar}>
                 {path.length > 0 && (
                   <Breadcrumb>
@@ -378,7 +381,7 @@ export function App({ examples }: { examples: files.Example[] }) {
           </ContextMenu>
           {panels.settings && <aside className={styles.side} aria-label="Output and settings">
             <div className={styles.outputBox}>{!isShow && <Output onShow={openShow} />}</div>
-            <div className={styles.inspector}><Inspector onRecord={(id) => void startRecording(id)} /></div>
+            <div className={styles.inspector}><Inspector hidesPreviews={!panels.previews} onRecord={(id) => void startRecording(id)} /></div>
           </aside>}
         </div>
         <Timeline onToggle={toggleTimeline} onHeight={setTimelineHeight} />
@@ -414,6 +417,6 @@ export function App({ examples }: { examples: files.Example[] }) {
 }
 const KEYS = [
   ['Double-click, Tab', 'Add a node'], ['Drag a port', 'Make a wire. On empty space, it asks what to add'], ['Signal onto a node', 'Drive one of its settings'], ['Double-click a wire', 'Delete it'],
-  ['Shift + drag', 'Select several'], ['Alt + drag a preview', 'Turn points and meshes'], ['Space', 'Play or pause'], ['Home', 'Back to the start'], ['F', 'Show on the whole screen'], ['H', 'Fit the graph'], ['[   ]   T', 'Open or close the library, the settings and the timeline'], ['B', 'Show the output behind the graph'], ['X', 'Skip what is selected'], ['V', 'Hide or show the previews of what is selected'], [',   .', 'One frame back or on'], ['P', 'Save a picture'], ['W', 'Show the output in its own window. Double click makes it whole screen'],
+  ['Shift + drag', 'Select several'], ['Alt + drag a preview', 'Turn points and meshes'], ['Space', 'Play or pause'], ['Home', 'Back to the start'], ['F', 'Show on the whole screen'], ['H', 'Fit the graph'], ['[   ]   T', 'Open or close the library, the settings and the timeline'], ['B', 'Show the output behind the graph'], ['X', 'Skip what is selected'], ['V', 'Hide or show the previews of what is selected'], ['Shift+V', 'Hide or show all previews'], [',   .', 'One frame back or on'], ['P', 'Save a picture'], ['W', 'Show the output in its own window. Double click makes it whole screen'],
   ['Ctrl+G', 'Group'], ['R', 'Repeat, or stop repeating'], ['Ctrl+D', 'Duplicate'], ['Delete', 'Delete, and join what was on both sides'], ['Esc', 'Select nothing, or leave the group'],
 ];
