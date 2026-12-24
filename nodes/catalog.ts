@@ -13,7 +13,7 @@ export type Setting =
   | { key: string; label: string; kind: 'text' | 'code' | 'column'; value: string; help?: string }
   | { key: string; label: string; kind: 'file'; value: string; accept: string; help?: string };
 
-export const GROUPS = ['Sources', 'Signals', 'Images', 'Points and meshes', 'Tables', 'Code', 'Output'] as const;
+export const GROUPS = ['Sources', 'Signals', 'Images', 'Points and meshes', 'Tables', 'Code', 'Output', 'Notes'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export interface NodeKind {
@@ -58,6 +58,18 @@ fn color(uv: vec2f) -> vec4f {
 export const CATALOG: NodeKind[] = [
   // ── Sources ──
   {
+    kind: 'slider', label: 'Slider', group: 'Sources', about: 'A number that you set by hand, on the node or in the controls.',
+    inputs: [], outputs: [{ name: 'Value', type: 'signal' }], settings: [num('value', 'Value', 0.5, -1000, 1000, 0.001), num('low', 'From', 0, -1000, 1000), num('high', 'To', 1, -1000, 1000)],
+  },
+  {
+    kind: 'button', label: 'Button', group: 'Sources', about: 'An event when you press it, on the node or in the controls.',
+    inputs: [], outputs: [{ name: 'Held', type: 'signal' }, { name: 'Press', type: 'event' }], settings: [],
+  },
+  {
+    kind: 'pad', label: 'Pad', group: 'Sources', about: 'Two numbers from one place that you drag, from -1 to 1.',
+    inputs: [], outputs: [{ name: 'Place', type: 'signal' }], settings: [num('x', 'Across', 0, -1, 1), num('y', 'Up', 0, -1, 1)],
+  },
+  {
     kind: 'time', label: 'Time', group: 'Sources', about: 'Where the timeline is, and its beats.',
     inputs: [], outputs: [{ name: 'Time', type: 'signal' }, { name: 'Beat', type: 'event' }],
     settings: [num('tempo', 'Beats a minute', 120, 20, 240, 0.1)],
@@ -72,6 +84,24 @@ export const CATALOG: NodeKind[] = [
     settings: [text('keys', 'Keys', 'a s d f', 'With spaces between them. One channel each.')],
   },
   {
+    kind: 'gamepad', label: 'Gamepad', group: 'Sources', about: 'The sticks and buttons of a game controller.',
+    inputs: [], outputs: [{ name: 'Sticks', type: 'signal' }, { name: 'Press', type: 'event' }], settings: [whole('which', 'Which one', 1, 1, 4)],
+  },
+  {
+    kind: 'clock', label: 'Clock', group: 'Sources', about: 'The real time of day.',
+    inputs: [], outputs: [{ name: 'Time', type: 'signal' }, { name: 'Second', type: 'event' }], settings: [],
+  },
+  {
+    kind: 'messages', label: 'Messages', group: 'Sources', about: 'Numbers that another program sends to a WebSocket.',
+    inputs: [], outputs: [{ name: 'Numbers', type: 'signal' }, { name: 'Message', type: 'event' }],
+    settings: [text('url', 'Address', '', 'Such as ws://localhost:8080. Each message is numbers with spaces between them, or JSON.')],
+  },
+  {
+    kind: 'tone', label: 'Tone', group: 'Sources', about: 'A sound of one pitch.',
+    inputs: [], outputs: [{ name: 'Sound', type: 'signal' }],
+    settings: [choice('shape', 'Shape', ['Soft', 'Hollow', 'Bright', 'Buzzing', 'Hiss']), num('note', 'Note', 57, 0, 127, 0.01, '60 is the C in the middle of a piano, and 12 is an octave.'), num('volume', 'Volume', 0.3, 0, 1)],
+  },
+  {
     kind: 'microphone', label: 'Microphone', group: 'Sources', about: 'Sound as it comes in.',
     inputs: [], outputs: [{ name: 'Sound', type: 'signal' }], settings: [num('gain', 'Gain', 1, 0, 8)],
   },
@@ -84,6 +114,10 @@ export const CATALOG: NodeKind[] = [
     kind: 'camera', label: 'Camera', group: 'Sources', about: 'Live video from a webcam.',
     inputs: [], outputs: [{ name: 'Image', type: 'image' }],
     settings: [choice('fit', 'Fit', FIT, 1), toggle('mirror', 'Mirror', true)],
+  },
+  {
+    kind: 'window', label: 'Window', group: 'Sources', about: 'Another window or screen, as it is now.',
+    inputs: [], outputs: [{ name: 'Image', type: 'image' }], settings: [choice('fit', 'Fit', FIT)],
   },
   {
     kind: 'picture', label: 'Image', group: 'Sources', about: 'A picture from a file.',
@@ -160,6 +194,22 @@ export const CATALOG: NodeKind[] = [
       choice('shape', 'Shape', ['Circle', 'Box', 'Polygon', 'Star']), num('size', 'Size', 0.6, 0, 3), num('wide', 'Width', 1, 0.05, 5, 0.01, 'Against its height.'), whole('sides', 'Corners', 5, 3, 24),
       num('turn', 'Turn', 0, -360, 360, 1), num('line', 'Line', 0, 0, 0.5, 0.001, 'How thick an outline is. 0 fills the shape.'), num('soft', 'Softness', 0, 0, 1),
       num('x', 'Across', 0, -2, 2), num('y', 'Up', 0, -2, 2), color('color', 'Color', '#ffc46b'),
+    ],
+  },
+  {
+    kind: 'pattern', label: 'Pattern', group: 'Sources', about: 'Stripes, checks, dots, rings and lines.',
+    inputs: [], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('shape', 'Shape', ['Stripes', 'Checks', 'Dots', 'Rings', 'Grid']), num('size', 'Size', 0.12, 0.005, 2, 0.001), num('share', 'Thickness', 0.5, 0, 1), num('soft', 'Softness', 0, 0, 1),
+      num('turn', 'Turn', 0, -360, 360, 1), num('speed', 'Speed', 0.5, -10, 10), color('back', 'Back', '#101436'), color('front', 'Front', '#ffc46b'),
+    ],
+  },
+  {
+    kind: 'cells', label: 'Cells', group: 'Sources', about: 'Cells that grow around moving points, like skin or stained glass.',
+    inputs: [], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('how', 'Show', ['Colors', 'Borders', 'Distance']), num('scale', 'Scale', 7, 0.5, 60), num('speed', 'Speed', 0.4, 0, 5), num('even', 'Unevenness', 1, 0, 1), num('width', 'Border', 0.06, 0, 0.5, 0.001),
+      color('low', 'Color', '#1b2a6b'), color('high', 'Other color', '#ff7a90'), color('line', 'Border color', '#05070d'), whole('seed', 'Seed', 1, 0, 999),
     ],
   },
 
@@ -258,6 +308,47 @@ export const CATALOG: NodeKind[] = [
       num('row', 'Row', 0, 0, 1000, 0.01, 'For a table. 0 gives each row a channel.'),
     ],
   },
+  {
+    kind: 'steps', label: 'Steps', group: 'Signals', about: 'A pattern that goes one step on at each event. Click its squares.',
+    inputs: [{ name: 'Next', type: 'event' }, { name: 'Restart', type: 'event', optional: true }], outputs: [{ name: 'Value', type: 'signal' }, { name: 'Hit', type: 'event' }],
+    settings: [code('steps', 'Steps', '1 0 0 0 1 0 0 0 1 0 0 0 1 0 1 0\n0 0 1 0 0 0 1 0 0 0 1 0 0 0 1 0', 'A line for each channel, with numbers from 0 to 1. A step above 0 is a hit.')],
+  },
+  {
+    kind: 'timer', label: 'Timer', group: 'Signals', about: 'Goes from 0 to 1 after an event, and says when it is there.',
+    inputs: [{ name: 'Start', type: 'event' }], outputs: [{ name: 'Progress', type: 'signal' }, { name: 'Done', type: 'event' }],
+    settings: [num('seconds', 'Seconds', 1, 0.01, 600), choice('curve', 'Curve', ['Straight', 'Smooth', 'Slow start', 'Slow end'], 1), toggle('again', 'Again and again', false)],
+  },
+  {
+    kind: 'someEvents', label: 'Some events', group: 'Signals', about: 'Lets some events through: every few, by chance, or not too close.',
+    inputs: [{ name: 'Events', type: 'event' }], outputs: [{ name: 'Events', type: 'event' }],
+    settings: [whole('every', 'One in every', 1, 1, 64), num('chance', 'Chance', 1, 0, 1), num('gap', 'Shortest gap', 0, 0, 10, 0.01, 'In seconds.'), whole('seed', 'Seed', 1, 0, 999)],
+  },
+  {
+    kind: 'either', label: 'Either', group: 'Signals', about: 'Events from several places as one.',
+    inputs: [{ name: 'A', type: 'event' }, { name: 'B', type: 'event', optional: true }, { name: 'C', type: 'event', optional: true }], outputs: [{ name: 'Events', type: 'event' }], settings: [],
+  },
+  {
+    kind: 'change', label: 'Change', group: 'Signals', about: 'How fast a signal goes up or down.',
+    inputs: [{ name: 'Signal', type: 'signal' }], outputs: [{ name: 'Signal', type: 'signal' }], settings: [num('amount', 'Times', 1, -100, 100), toggle('size', 'Without direction', false)],
+  },
+  {
+    kind: 'overTime', label: 'Over time', group: 'Signals', about: 'The average, highest or lowest of the last seconds.',
+    inputs: [{ name: 'Signal', type: 'signal' }], outputs: [{ name: 'Signal', type: 'signal' }], settings: [choice('how', 'How', ['Average', 'Highest', 'Lowest', 'From lowest to highest'], 0, 'The last one puts the signal between 0 and 1, by its own range.'), num('seconds', 'Seconds', 2, 0.05, 60)],
+  },
+  {
+    kind: 'loudness', label: 'Loudness', group: 'Signals', about: 'How loud a sound is.',
+    inputs: [{ name: 'Sound', type: 'signal' }], outputs: [{ name: 'Loudness', type: 'signal' }], settings: [num('gain', 'Gain', 3, 0, 50)],
+  },
+  {
+    kind: 'soundFilter', label: 'Sound filter', group: 'Signals', about: 'Keeps the low, the high or the middle of a sound.',
+    inputs: [{ name: 'Sound', type: 'signal' }], outputs: [{ name: 'Sound', type: 'signal' }],
+    settings: [choice('how', 'Keep', ['Low', 'High', 'Middle']), num('pitch', 'Pitch', 800, 20, 18000, 1, 'In hertz.'), num('ring', 'Ring', 0.2, 0, 0.98)],
+  },
+  {
+    kind: 'echo', label: 'Echo', group: 'Signals', about: 'A sound that comes back, softer each time.',
+    inputs: [{ name: 'Sound', type: 'signal' }], outputs: [{ name: 'Sound', type: 'signal' }],
+    settings: [num('seconds', 'Seconds', 0.375, 0.005, 3, 0.001), num('keep', 'Keep', 0.5, 0, 0.95), num('amount', 'Amount', 0.5, 0, 1)],
+  },
 
   // ── Images ──
   {
@@ -319,6 +410,50 @@ export const CATALOG: NodeKind[] = [
     inputs: [{ name: 'Image', type: 'image' }, { name: 'Clear', type: 'event', optional: true }], outputs: [{ name: 'Before', type: 'image' }],
     settings: [num('keep', 'Keep', 0.95, 0, 1, 0.001), num('zoom', 'Zoom', 1.01, 0.8, 1.25, 0.001), num('turn', 'Turn', 0, -20, 20, 0.05), num('x', 'Across', 0, -0.1, 0.1, 0.001), num('y', 'Up', 0, -0.1, 0.1, 0.001)],
   },
+  {
+    kind: 'recolor', label: 'Recolor', group: 'Images', about: 'Gives an image four new colors, from dark to bright.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      color('one', 'Dark', '#07061a'), color('two', 'Then', '#5b1a8a'), color('three', 'Then', '#ff4f6d'), color('four', 'Bright', '#ffe9a8'),
+      num('offset', 'Offset', 0, -4, 4), num('repeat', 'Repeat', 1, 0.1, 10), num('amount', 'Amount', 1, 0, 1),
+    ],
+  },
+  {
+    kind: 'tiles', label: 'Tiles', group: 'Images', about: 'An image many times, in rows.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [num('columns', 'Columns', 4, 1, 40), num('rows', 'Rows', 4, 1, 40), toggle('mirror', 'Mirror every other one', true), num('shift', 'Shift the rows', 0, 0, 1), num('gap', 'Gap', 0, 0, 0.9), num('turn', 'Turn each', 0, -360, 360, 1)],
+  },
+  {
+    kind: 'crop', label: 'Crop', group: 'Images', about: 'Cuts the sides off an image.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [num('left', 'Left', 0.1, 0, 1), num('right', 'Right', 0.1, 0, 1), num('top', 'Top', 0.1, 0, 1), num('bottom', 'Bottom', 0.1, 0, 1), num('round', 'Round corners', 0, 0, 0.5), num('soft', 'Softness', 0, 0, 0.5)],
+  },
+  {
+    kind: 'layers', label: 'Layers', group: 'Images', about: 'Up to four images over each other.',
+    inputs: [{ name: 'Lowest', type: 'image' }, { name: 'Second', type: 'image', optional: true }, { name: 'Third', type: 'image', optional: true }, { name: 'Highest', type: 'image', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('mode', 'Mode', ['Over', 'Add', 'Screen', 'Multiply', 'Difference', 'Lighter', 'Darker', 'Cut out by']),
+      num('first', 'Lowest', 1, 0, 1), num('second', 'Second', 1, 0, 1), num('third', 'Third', 1, 0, 1), num('fourth', 'Highest', 1, 0, 1),
+    ],
+  },
+  {
+    kind: 'rays', label: 'Rays', group: 'Images', about: 'Light that streams out of the bright parts.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [num('length', 'Length', 0.6, 0, 1), num('strength', 'Strength', 0.8, 0, 5), num('cut', 'Only brighter than', 0.3, 0, 1), num('x', 'Across', 0, -2, 2), num('y', 'Up', 0, -2, 2), toggle('keep', 'Keep the image', true)],
+  },
+  {
+    kind: 'grow', label: 'Grow', group: 'Images', about: 'Two liquids that react, and grow into corals, mazes and spots.',
+    inputs: [{ name: 'Feed', type: 'image', optional: true }, { name: 'Restart', type: 'event', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('kind', 'Pattern', ['Coral', 'Maze', 'Spots', 'Bubbles']), whole('speed', 'Speed', 10, 0, 24), num('scale', 'Scale', 1, 0.4, 2), num('feed', 'From the image', 0.3, 0, 1, 0.01, 'How much it grows where the image is bright.'),
+      color('low', 'Color', '#080b1f'), color('high', 'Other color', '#7ff0d0'), whole('seed', 'Seed', 1, 0, 999),
+    ],
+  },
+  {
+    kind: 'scan', label: 'Scan', group: 'Images', about: 'A line goes over an image, and what it saw stays.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [choice('way', 'Goes', ['Down', 'Across', 'Outward']), num('seconds', 'Seconds', 4, 0.1, 60), num('line', 'Line', 0.003, 0, 0.1, 0.001), color('color', 'Line color', '#ffffff')],
+  },
 
   // ── Points and meshes ──
   {
@@ -337,6 +472,14 @@ export const CATALOG: NodeKind[] = [
     settings: [
       whole('count', 'Count', 5000, 1, 200000), choice('shape', 'Shape', ['Box', 'Ball', 'Disc', 'Sphere']), num('width', 'Width', 2, 0, 20),
       num('size', 'Point size', 1, 0, 10), num('vary', 'Vary the size', 0.5, 0, 1), whole('seed', 'Seed', 1, 0, 999), color('from', 'Color', '#4cc9f0'), color('to', 'Other color', '#b18cff'),
+    ],
+  },
+  {
+    kind: 'attractor', label: 'Attractor', group: 'Points and meshes', about: 'Points that chase each other along a strange path, forever.',
+    inputs: [], outputs: [{ name: 'Points', type: 'points' }],
+    settings: [
+      choice('which', 'Path', ['Butterfly', 'Shell', 'Weave', 'Three wings', 'Knot']), whole('count', 'Count', 20000, 1, 100000), num('speed', 'Speed', 1, 0, 5), num('width', 'Width', 2.6, 0, 20),
+      num('size', 'Point size', 0.7, 0, 10), color('low', 'Slow', '#3b5bdb'), color('high', 'Fast', '#ff8a5c'), whole('seed', 'Seed', 1, 0, 999),
     ],
   },
   {
@@ -378,6 +521,33 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
+    kind: 'flock', label: 'Flock', group: 'Points and meshes', about: 'Points that fly together, like birds.',
+    inputs: [{ name: 'Points', type: 'points' }, { name: 'Scare', type: 'event', optional: true }], outputs: [{ name: 'Points', type: 'points' }],
+    settings: [
+      num('speed', 'Speed', 1, 0, 10), num('reach', 'Sees this far', 0.25, 0.02, 2), num('follow', 'Go the same way', 1, 0, 5), num('gather', 'Stay together', 1, 0, 5), num('apart', 'Keep apart', 1, 0, 5),
+      num('room', 'Room', 3, 0.1, 20, 0.01, 'They turn back at its edge.'),
+    ],
+  },
+  {
+    kind: 'movePoints', label: 'Move points', group: 'Points and meshes', about: 'Moves, turns and scales points.',
+    inputs: [{ name: 'Points', type: 'points' }], outputs: [{ name: 'Points', type: 'points' }],
+    settings: [num('x', 'Across', 0, -20, 20), num('y', 'Up', 0, -20, 20), num('z', 'Nearer', 0, -20, 20), num('turnX', 'Turn over', 0, -720, 720, 1), num('turnY', 'Turn around', 0, -720, 720, 1), num('turnZ', 'Turn sideways', 0, -720, 720, 1), num('scale', 'Scale', 1, 0.001, 20), num('size', 'Point size', 1, 0, 10)],
+  },
+  {
+    kind: 'joinPoints', label: 'Join points', group: 'Points and meshes', about: 'Points from several places together.',
+    inputs: [{ name: 'A', type: 'points' }, { name: 'B', type: 'points', optional: true }, { name: 'C', type: 'points', optional: true }], outputs: [{ name: 'Points', type: 'points' }], settings: [],
+  },
+  {
+    kind: 'links', label: 'Links', group: 'Points and meshes', about: 'A line between points that are near.',
+    inputs: [{ name: 'Points', type: 'points' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [num('reach', 'How near', 0.3, 0.01, 5), whole('most', 'Lines for each', 3, 1, 12), num('width', 'Width', 0.006, 0.0005, 0.5, 0.0005), color('color', 'Color', '#8fb7ff')],
+  },
+  {
+    kind: 'tube', label: 'Tube', group: 'Points and meshes', about: 'A tube through points, one after the other.',
+    inputs: [{ name: 'Points', type: 'points' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [whole('count', 'How many', 1, 1, 500, 'After Trails, as many as there were points.'), num('width', 'Width', 0.03, 0.001, 1, 0.001), whole('sides', 'Sides', 8, 3, 32), toggle('closed', 'Closed', false)],
+  },
+  {
     kind: 'model', label: 'Model', group: 'Points and meshes', about: 'A mesh from a glTF file.',
     inputs: [], outputs: [{ name: 'Mesh', type: 'mesh' }], settings: [file('.glb,.gltf'), num('size', 'Size', 1.5, 0.01, 20)],
   },
@@ -385,6 +555,19 @@ export const CATALOG: NodeKind[] = [
     kind: 'deform', label: 'Deform', group: 'Points and meshes', about: 'Bends a mesh.',
     inputs: [{ name: 'Mesh', type: 'mesh' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
     settings: [choice('how', 'How', ['Noise', 'Twist', 'Waves', 'Puff up']), num('amount', 'Amount', 0.3, -5, 5), num('scale', 'Scale', 1.5, 0.1, 20), num('speed', 'Speed', 0.5, -5, 5)],
+  },
+  {
+    kind: 'moveMesh', label: 'Move mesh', group: 'Points and meshes', about: 'Moves, turns and scales a mesh.',
+    inputs: [{ name: 'Mesh', type: 'mesh' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [num('x', 'Across', 0, -20, 20), num('y', 'Up', 0, -20, 20), num('z', 'Nearer', 0, -20, 20), num('turnX', 'Turn over', 0, -720, 720, 1), num('turnY', 'Turn around', 0, -720, 720, 1), num('turnZ', 'Turn sideways', 0, -720, 720, 1), num('scale', 'Scale', 1, 0.001, 20)],
+  },
+  {
+    kind: 'joinMeshes', label: 'Join meshes', group: 'Points and meshes', about: 'Several meshes as one.',
+    inputs: [{ name: 'A', type: 'mesh' }, { name: 'B', type: 'mesh', optional: true }, { name: 'C', type: 'mesh', optional: true }], outputs: [{ name: 'Mesh', type: 'mesh' }], settings: [],
+  },
+  {
+    kind: 'wireframe', label: 'Wireframe', group: 'Points and meshes', about: 'Only the lines of a mesh.',
+    inputs: [{ name: 'Mesh', type: 'mesh' }], outputs: [{ name: 'Mesh', type: 'mesh' }], settings: [num('width', 'Width', 0.008, 0.0005, 0.5, 0.0005)],
   },
   {
     kind: 'copies', label: 'Copies', group: 'Points and meshes', about: 'A copy of a mesh at each point, in its size and color.',
@@ -418,6 +601,11 @@ export const CATALOG: NodeKind[] = [
     inputs: [{ name: 'Table', type: 'table' }, { name: 'Other', type: 'table' }], outputs: [{ name: 'Table', type: 'table' }],
     settings: [column('column', 'Column that both have')],
   },
+  {
+    kind: 'tally', label: 'Tally', group: 'Tables', about: 'One row for each different value of a column, with a count or a sum.',
+    inputs: [{ name: 'Table', type: 'table' }], outputs: [{ name: 'Table', type: 'table' }],
+    settings: [column('by', 'For each'), choice('how', 'How', ['Count', 'Sum', 'Average', 'Highest', 'Lowest']), column('column', 'Of column')],
+  },
 
   // ── Code ──
   {
@@ -446,6 +634,12 @@ export const CATALOG: NodeKind[] = [
     kind: 'record', label: 'Record', group: 'Output', about: 'Makes an MP4 of the whole timeline, from its start.',
     inputs: [{ name: 'Image', type: 'image' }, { name: 'Sound', type: 'signal', optional: true }], outputs: [],
     settings: [choice('fps', 'Frames a second', ['24', '30', '60'], 2), num('quality', 'Megabits a second', 12, 1, 80, 1)],
+  },
+
+  // ── Notes ──
+  {
+    kind: 'note', label: 'Note', group: 'Notes', about: 'Words for whoever reads the graph.',
+    inputs: [], outputs: [], settings: [code('text', 'Text', 'What this part does')],
   },
 ];
 

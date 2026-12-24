@@ -5,14 +5,14 @@ This says what a node is for, not that every option is there. Nobody has compare
 
 | | Yes | Partly | Missing | All |
 |---|---|---|---|---|
-| Images (TOPs) | 35 | 23 | 90 | 148 |
-| Signals (CHOPs) | 38 | 25 | 108 | 171 |
-| Meshes (SOPs) | 17 | 10 | 86 | 113 |
-| Points (POPs) | 16 | 9 | 81 | 106 |
-| Tables and text (DATs) | 9 | 11 | 54 | 74 |
-| Components (COMPs) | 10 | 6 | 27 | 43 |
-| Materials (MATs) | 2 | 3 | 8 | 13 |
-| All | 127 | 87 | 454 | 668 |
+| Images (TOPs) | 38 | 25 | 85 | 148 |
+| Signals (CHOPs) | 45 | 21 | 105 | 171 |
+| Meshes (SOPs) | 20 | 9 | 84 | 113 |
+| Points (POPs) | 19 | 9 | 78 | 106 |
+| Tables and text (DATs) | 9 | 12 | 53 | 74 |
+| Components (COMPs) | 13 | 6 | 24 | 43 |
+| Materials (MATs) | 3 | 3 | 7 | 13 |
+| All | 147 | 85 | 436 | 668 |
 
 ## Images (TOPs)
 
@@ -26,8 +26,9 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Channel Mix | Shader | Partly. As code |
 | Chroma Key | Remove color |  |
 | Circle | Flat shape | And polygons |
-| Composite | Blend | Partly. Two images and 8 modes |
+| Composite | Layers | Partly. Four images, and Blend has 8 modes |
 | Constant | Gradient | With the same color three times |
+| Crop | Crop |  |
 | Cross | Blend | Over, with an amount |
 | Difference | Blend |  |
 | Displace | Warp | By an image |
@@ -43,9 +44,11 @@ This says what a node is for, not that every option is there. Nobody has compare
 | HSV to RGB | Shader | Partly. As code |
 | In | In the editor | A group shows any input |
 | Inside | Blend | Cut out by |
+| Layer | Layers | Partly. Four images |
 | Lens Distort | Warp | Partly. Bulge |
 | Level | Color |  |
 | Limit | Shader | Partly. As code |
+| Lookup | Recolor | Four colors by brightness |
 | Luma Level | Color | Partly |
 | Math | Shader | Partly. As code |
 | Matte | Blend | Partly. Cut out by, without a third image |
@@ -68,35 +71,38 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Render Simple | Render |  |
 | SVG | Image | Partly. As a picture |
 | Screen | Blend |  |
+| Screen Grab | Window | A window, tab or screen that you choose |
 | Select | In the editor | A wire can go anywhere |
 | Switch | Switch | Up to 4 |
 | Text | Text |  |
 | Threshold | Threshold |  |
-| Tile | Transform | Outside: Repeat |
+| Tile | Tiles |  |
+| Time Machine | Scan | Partly. A line that leaves the image behind it |
 | Transform | Transform |  |
 | Under | Blend |  |
 | Video Device In | Camera |  |
 
-Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner Pin, Crop, Cube Map, Depth, Direct Display Out, DirectX In, DirectX Out, Import Select, Kinect, Kinect Azure, Kinect Azure Select, Layer, Layer Mix, Layout, Leap Motion, Lookup, Luma Blur, MPCDI, MoSys, NDI In, NDI Out, NVIDIA Background, NVIDIA Denoise, NVIDIA Flex, NVIDIA Flow, NVIDIA Upscaler, Ncam, Normal Map, Notch, Nuitrack, OAK Select, Oculus Rift, OpenColorIO, OpenVR, Optical Flow, Orbbec, Orbbec Select, Ouster, Ouster Select, Outside, POP to, Pack, Photoshop In, Point File Select, Point Transform, PreFilter Map, Projection, RealSense, Remap, Render Pass, Render Select, RenderStream In, RenderStream Out, Reorder, Resolution, SICK, SSAO, ST2110 In, ST2110 Out, Scalable Display, Screen Grab, Script, Shared Mem In, Shared Mem Out, Slope, Spectrum, Stype, Substance, Substance Select, Subtract, Syphon Spout In, Syphon Spout Out, Texture 3D, Time Machine, Tone Map, Touch In, Touch Out, Video Device Out, Video Stream In, Video Stream Out, Vioso, Web Render, ZED, ZED Select.
+Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner Pin, Cube Map, Depth, Direct Display Out, DirectX In, DirectX Out, Import Select, Kinect, Kinect Azure, Kinect Azure Select, Layer Mix, Layout, Leap Motion, Luma Blur, MPCDI, MoSys, NDI In, NDI Out, NVIDIA Background, NVIDIA Denoise, NVIDIA Flex, NVIDIA Flow, NVIDIA Upscaler, Ncam, Normal Map, Notch, Nuitrack, OAK Select, Oculus Rift, OpenColorIO, OpenVR, Optical Flow, Orbbec, Orbbec Select, Ouster, Ouster Select, Outside, POP to, Pack, Photoshop In, Point File Select, Point Transform, PreFilter Map, Projection, RealSense, Remap, Render Pass, Render Select, RenderStream In, RenderStream Out, Reorder, Resolution, SICK, SSAO, ST2110 In, ST2110 Out, Scalable Display, Script, Shared Mem In, Shared Mem Out, Slope, Spectrum, Stype, Substance, Substance Select, Subtract, Syphon Spout In, Syphon Spout Out, Texture 3D, Tone Map, Touch In, Touch Out, Video Device Out, Video Stream In, Video Stream Out, Vioso, Web Render, ZED, ZED Select.
 
 ## Signals (CHOPs)
 
 | Theirs | Here | |
 |---|---|---|
-| Analyze | Channels | Partly. Across channels, not over time |
+| Analyze | Over time | And Channels, across channels |
 | Audio Device In | Microphone |  |
 | Audio Device Out | Speaker |  |
 | Audio File In | Audio file |  |
 | Audio File Out | Record | Partly. In the MP4 |
+| Audio Filter | Sound filter |  |
 | Audio Movie | Audio file | Partly. The video’s file in an Audio file node |
-| Audio Oscillator | Wave | Partly. Up to 20 times a second |
+| Audio Oscillator | Tone |  |
 | Audio Play | Audio file | Partly. In step with the timeline, not from an event |
 | Audio Spectrum | Spectrum |  |
 | Beat | Time |  |
 | Bind | In the editor | Drives |
 | Blend | Mix |  |
-| Clock | Time | Partly. The timeline’s time, not the date |
-| Constant | Formula | A line for each channel |
+| Clock | Clock |  |
+| Constant | Slider | Or a Formula with a line for each channel |
 | Count | Count |  |
 | Cross | Mix |  |
 | DAT to | Sample | A column |
@@ -112,6 +118,7 @@ Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner P
 | Hold | Hold |  |
 | In | In the editor |  |
 | Join | Mix | Partly. Side by side, not one after the other |
+| Joystick | Gamepad |  |
 | Keyboard In | Keyboard |  |
 | Keyframe | In the editor | Keys on any number |
 | LFO | Wave |  |
@@ -126,6 +133,7 @@ Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner P
 | Noise | Noise |  |
 | Null | In the editor |  |
 | Out | In the editor |  |
+| Panel | Button | Partly. Button, Slider and Pad |
 | Parameter | In the editor | Partly. Drives |
 | Pattern | Wave | Many channels, spread |
 | Perform | In the editor | Partly. Frames a second, on the timeline |
@@ -136,18 +144,18 @@ Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner P
 | SOP to | In the editor | Partly. Points and meshes go straight into other nodes |
 | Select | Channels | Partly. By number, not by name |
 | Shuffle | Formula | Partly |
-| Slope | Formula | Partly. Against a Delay |
+| Slope | Change |  |
 | Speed | Accumulate |  |
 | Spring | Spring |  |
 | Switch | Switch | Up to 4 |
 | TOP to | Sample | Partly. One place |
 | Timeline | Time |  |
-| Timer | In the editor | Partly. A clip on the timeline |
+| Timer | Timer |  |
 | Trail | In the editor | Every signal shows its last seconds |
 | Trigger | Envelope |  |
 | Wave | Wave |  |
 
-Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dynamics, Audio Filter, Audio NDI, Audio Para EQ, Audio Render, Audio Stream In, Audio Stream Out, Audio VST, Audio Web Render, BlackTrax, Blob Track, Body Track, Bullet Solver, CPlusPlus, Clip, Clip Blender, Composite, Copy, Cycle, DMX In, DMX Out, EtherDream, Face Track, Feedback, File In, File Out, FreeD In, FreeD Out, Gesture, Handle, Helios DAC, Hog, Hokuyo, Import Select, Info, Interpolate, Inverse Curve, Inverse Kin, Joystick, Kinect, Kinect Azure, LTC In, LTC Out, Laser, Laser Device, Leap Motion, Leuze ROD4, Lookup, MIDI Out, MoSys, Mouse Out, Ncam, Nuitrack, OAK Device, OAK Select, OSC In, OSC Out, Object, Oculus Audio, Oculus Rift, OpenVR, OptiTrack In, Override, POP to, Pan Tilt, Panel, Pangolin, Phaser, Pipe In, Pipe Out, PosiStageNet, RealSense, Rename, Render Pick, RenderStream In, Replace, Resample, ST2110 Device, Scan, Script, Sequencer, Serial, Shared Mem In, Shared Mem Out, Shift, Sort, Splice, Stretch, Stype In, Stype Out, Sync In, Sync Out, Tablet, Time Slice, Timecode, Touch In, Touch Out, Transform, Transform XYZ, Trim, Warp, WrnchAI, ZED.
+Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dynamics, Audio NDI, Audio Para EQ, Audio Render, Audio Stream In, Audio Stream Out, Audio VST, Audio Web Render, BlackTrax, Blob Track, Body Track, Bullet Solver, CPlusPlus, Clip, Clip Blender, Composite, Copy, Cycle, DMX In, DMX Out, EtherDream, Face Track, Feedback, File In, File Out, FreeD In, FreeD Out, Gesture, Handle, Helios DAC, Hog, Hokuyo, Import Select, Info, Interpolate, Inverse Curve, Inverse Kin, Kinect, Kinect Azure, LTC In, LTC Out, Laser, Laser Device, Leap Motion, Leuze ROD4, Lookup, MIDI Out, MoSys, Mouse Out, Ncam, Nuitrack, OAK Device, OAK Select, OSC In, OSC Out, Object, Oculus Audio, Oculus Rift, OpenVR, OptiTrack In, Override, POP to, Pan Tilt, Pangolin, Phaser, Pipe In, Pipe Out, PosiStageNet, RealSense, Rename, Render Pick, RenderStream In, Replace, Resample, ST2110 Device, Scan, Script, Sequencer, Serial, Shared Mem In, Shared Mem Out, Shift, Sort, Splice, Stretch, Stype In, Stype Out, Sync In, Sync Out, Tablet, Time Slice, Timecode, Touch In, Touch Out, Transform, Transform XYZ, Trim, Warp, WrnchAI, ZED.
 
 ## Meshes (SOPs)
 
@@ -163,7 +171,7 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Grid | Shapes | Sheet, or the Grid node for points |
 | In | In the editor |  |
 | Material | Render | Partly. One look for both meshes |
-| Merge | Render | Partly. Two meshes and points in one picture |
+| Merge | Join meshes |  |
 | Noise | Deform |  |
 | Null | In the editor |  |
 | Object Merge | Render | Partly. Two meshes |
@@ -174,14 +182,16 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Sphere | Shapes |  |
 | Sprinkle | Scatter |  |
 | Subdivide | Shapes | Partly. Detail |
+| Sweep | Tube | Partly. A round tube along points |
 | Switch | Switch | Up to 4 |
 | Torus | Shapes | Ring |
-| Trail | Trails | For points |
-| Transform | Shapes | Partly. Sizes only |
+| Trail | Trails | For points, with Tube for a mesh |
+| Transform | Move mesh |  |
 | Tube | Shapes | Cylinder and Cone |
 | Twist | Deform |  |
+| Wireframe | Wireframe |  |
 
-Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bone Group, Boolean, Bridge, CPlusPlus, Cache, Cap, Capture, Capture Region, Carve, Clay, Clip, Convert, Creep, Curveclay, Curvesect, Deform, Delete, Divide, Extrude, Face Track, Facet, Fillet, Fit, Font, Fractal, Group, Hole, Import Select, Inverse Curve, Iso Surface, Join, Joint, Kinect, LOD, LSystem, Lattice, Limit, Line, Line Thick, Magnet, Metaball, Model, Oculus Rift, OpenVR, POP to, Point, Polyloft, Polypatch, Polyreduce, Polyspline, Polystitch, Primitive, Profile, Project, Rails, Raster, Ray, Refine, Resample, Revolve, Script, Sequence Blend, Skin, Sort, Spring, Sprite, Stitch, Superquad, Surfsect, Sweep, Text, Texture, Trace, Trim, Tristrip, Vertex, Wireframe, ZED.
+Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bone Group, Boolean, Bridge, CPlusPlus, Cache, Cap, Capture, Capture Region, Carve, Clay, Clip, Convert, Creep, Curveclay, Curvesect, Deform, Delete, Divide, Extrude, Face Track, Facet, Fillet, Fit, Font, Fractal, Group, Hole, Import Select, Inverse Curve, Iso Surface, Join, Joint, Kinect, LOD, LSystem, Lattice, Limit, Line, Line Thick, Magnet, Metaball, Model, Oculus Rift, OpenVR, POP to, Point, Polyloft, Polypatch, Polyreduce, Polyspline, Polystitch, Primitive, Profile, Project, Rails, Raster, Ray, Refine, Resample, Revolve, Script, Sequence Blend, Skin, Sort, Spring, Sprite, Stitch, Superquad, Surfsect, Text, Texture, Trace, Trim, Tristrip, Vertex, ZED.
 
 ## Points (POPs)
 
@@ -197,6 +207,7 @@ Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bo
 | Grid | Grid |  |
 | In | In the editor |  |
 | Lookup Texture | Points from image | Partly |
+| Merge | Join points |  |
 | Noise | Push | Partly. Wander |
 | Null | In the editor |  |
 | Out | In the editor |  |
@@ -205,6 +216,7 @@ Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bo
 | Plane | Grid |  |
 | Point File In | Points from table | Partly. From a CSV |
 | Point Generator | Scatter |  |
+| Proximity | Links |  |
 | Random | Scatter | Partly. Vary the size |
 | Select | In the editor |  |
 | Sphere | Scatter |  |
@@ -212,8 +224,9 @@ Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bo
 | Switch | Switch | Up to 4 |
 | TOP to | Points from image |  |
 | Trail | Trails |  |
+| Transform | Move points |  |
 
-Missing: Accumulate, Alembic In, Alembic Out, Analyze, Attribute, Attribute Combine, Attribute Convert, Blend, CPlusPlus, Cache, Cache Blend, Cache Select, Color Mix, Connectivity, Convert, Curve, DMX Fixture, DMX Out, Delaunay, Delete, Dimension, Extrude, Facet, Field, File In, File Out, GLSL, GLSL Advanced, GLSL Copy, GLSL Create, GLSL Select, Group, Histogram, Import Select, Limit, Line, Line Break, Line Divide, Line Metrics, Line Resample, Line Smooth, Line Thick, Lookup Attribute, Lookup Channel, Math, Math Combine, Math Mix, Merge, Neighbor, Normal, Normalize, OAK Select, Phaser, Point, Polygonize, Primitive, Projection, Proximity, Quantize, Ray, ReRange, Rectangle, Revolve, SOP to, Script, Skin, Skin Deform, Sort, Subdivide, Text, Texture Map, Time Filter, Topology, Torus, Trace, Transform, Triangulate, Trig, Tube, Twist, ZED.
+Missing: Accumulate, Alembic In, Alembic Out, Analyze, Attribute, Attribute Combine, Attribute Convert, Blend, CPlusPlus, Cache, Cache Blend, Cache Select, Color Mix, Connectivity, Convert, Curve, DMX Fixture, DMX Out, Delaunay, Delete, Dimension, Extrude, Facet, Field, File In, File Out, GLSL, GLSL Advanced, GLSL Copy, GLSL Create, GLSL Select, Group, Histogram, Import Select, Limit, Line, Line Break, Line Divide, Line Metrics, Line Resample, Line Smooth, Line Thick, Lookup Attribute, Lookup Channel, Math, Math Combine, Math Mix, Neighbor, Normal, Normalize, OAK Select, Phaser, Point, Polygonize, Primitive, Projection, Quantize, Ray, ReRange, Rectangle, Revolve, SOP to, Script, Skin, Skin Deform, Sort, Subdivide, Text, Texture Map, Time Filter, Topology, Torus, Trace, Triangulate, Trig, Tube, Twist, ZED.
 
 ## Tables and text (DATs)
 
@@ -239,8 +252,9 @@ Missing: Accumulate, Alembic In, Alembic Out, Analyze, Attribute, Attribute Comb
 | Text | Text | Partly. Straight to an image |
 | Web | Table | Partly |
 | Web Client | Table | Partly. Reads an address, once or every so often |
+| WebSocket | Messages | Partly. Numbers in, nothing out |
 
-Missing: Art-Net, Audio Devices, CHOP to, CPlusPlus, Clip, Convert, DAT Execute, EtherDream, Examine, Execute, FIFO, File Out, Folder, Indices, Info, Insert, MPCDI, MQTT Client, Media File Info, Monitors, Multi Touch In, NDI, OP Execute, OP Find, OSC In, OSC Out, POP to, Panel Execute, ParGroup Execute, Parameter, Parameter Execute, Perform, Render Pick, Reorder, SOP to, Script, Serial, Serial Devices, SocketIO, Substitute, TCP/IP, TUIO In, Touch In, Touch Out, Transpose, UDP In, UDP Out, UDT In, UDT Out, Video Devices, Web Server, WebRTC, WebSocket, XML.
+Missing: Art-Net, Audio Devices, CHOP to, CPlusPlus, Clip, Convert, DAT Execute, EtherDream, Examine, Execute, FIFO, File Out, Folder, Indices, Info, Insert, MPCDI, MQTT Client, Media File Info, Monitors, Multi Touch In, NDI, OP Execute, OP Find, OSC In, OSC Out, POP to, Panel Execute, ParGroup Execute, Parameter, Parameter Execute, Perform, Render Pick, Reorder, SOP to, Script, Serial, Serial Devices, SocketIO, Substitute, TCP/IP, TUIO In, Touch In, Touch Out, Transpose, UDP In, UDP Out, UDT In, UDT Out, Video Devices, Web Server, WebRTC, XML.
 
 ## Components (COMPs)
 
@@ -248,7 +262,9 @@ Missing: Art-Net, Audio Devices, CHOP to, CPlusPlus, Clip, Convert, DAT Execute,
 |---|---|---|
 | Ambient Light | Render | Light in shadows |
 | Animation | In the editor | The timeline |
+| Annotate | Note |  |
 | Base | In the editor | Groups |
+| Button | Button |  |
 | Camera | Render |  |
 | Container | In the editor | Partly. Groups, without a panel of their own |
 | Geo Text | Text | Partly. Flat |
@@ -259,11 +275,12 @@ Missing: Art-Net, Audio Devices, CHOP to, CPlusPlus, Clip, Convert, DAT Execute,
 | OP Viewer | In the editor |  |
 | Parameter | In the editor | Partly. A group shows any setting |
 | Select | In the editor |  |
+| Slider | Slider | And Pad for two at once |
 | Text | Text |  |
 | Time | In the editor | Partly. A clip has its own time |
 | Window | In the editor | Show |
 
-Missing: Actor, Annotate, Blend, Bone, Bullet Solver, Button, Camera Blend, Constraint, Engine, Environment Light, FBX, Field, Force, GLSL, GlTF Out, Handle, Impulse Force, List, NVIDIA Flex Solver, NVIDIA Flow Emitter, Replicator, Shared Mem In, Shared Mem Out, Slider, Table, USD, Widget.
+Missing: Actor, Blend, Bone, Bullet Solver, Camera Blend, Constraint, Engine, Environment Light, FBX, Field, Force, GLSL, GlTF Out, Handle, Impulse Force, List, NVIDIA Flex Solver, NVIDIA Flow Emitter, Replicator, Shared Mem In, Shared Mem Out, Table, USD, Widget.
 
 ## Materials (MATs)
 
@@ -274,5 +291,6 @@ Missing: Actor, Annotate, Blend, Bone, Bullet Solver, Button, Camera Blend, Cons
 | PBR | Render | Partly. Shine only |
 | Phong | Render |  |
 | Point Sprite | Render | Points |
+| Wireframe | Wireframe | As a mesh |
 
-Missing: Depth, In, Line, Null, Out, Select, Switch, Wireframe.
+Missing: Depth, In, Line, Null, Out, Select, Switch.

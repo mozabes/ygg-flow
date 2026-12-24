@@ -107,6 +107,12 @@ pub unsafe extern "C" fn setting(app: *mut App, node: u32, slot: u32) -> f32 {
     unsafe { (*app).graph.setting(node, slot as usize) }
 }
 
+/// One of the numbers that a node remembers, such as which step Steps is at.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn recall(app: *mut App, node: u32, which: u32) -> f32 {
+    unsafe { (*app).graph.recall(node, which as usize) }
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn take_table(app: *mut App, node: u32) {
     let app = unsafe { &mut *app };

@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@mozabes/ygg-charts": "file:../ygg-charts/mozabes-ygg-charts-0.2.1.tgz",
-    "@mozabes/ygg-ui": "file:../ygg-ui/mozabes-ygg-ui-1.11.0.tgz",
+    "@mozabes/ygg-ui": "file:../ygg-ui/mozabes-ygg-ui-1.13.0.tgz",
     "mediabunny": "^1.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

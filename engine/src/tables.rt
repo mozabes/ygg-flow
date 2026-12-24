@@ -1,6 +1,6 @@
 //! Tables: reading them, and the nodes that change them.
 
-use crate::kinds::{filter, join, sort};
+use crate::kinds::{filter, join, sort, tally};
 use crate::value::Table;
 use std::collections::HashMap;
 
@@ -137,5 +137,40 @@ impl Table {
             text.push_str(&row.join("\u{1f}"));
         }
         text
+    }
+}
+
+impl Table {
+    /// One row for each value of a column, in the order that they first come.
+    pub fn tallied(&self, now: &[f32], words: &[String]) -> Table {
+        let Some(by) = self.column(&words[tally::BY]) else { return self.clone() };
+        let of = self.column(&words[tally::COLUMN]).or_else(|| self.first_numbers());
+        let mut places: HashMap<&str, usize> = HashMap::new();
+        let mut all: Vec<(&str, Vec<f32>, usize)> = Vec::new();
+        for row in &self.rows {
+            let name = row[by].trim();
+            let place = *places.entry(name).or_insert(all.len());
+            if place == all.len() {
+                all.push((name, Vec::new(), 0));
+            }
+            all[place].2 += 1;
+            if let Some(it) = of.and_then(|c| number(&row[c])) {
+                all[place].1.push(it);
+            }
+        }
+        let how = now[tally::HOW] as u32;
+        let label = ["count", "sum", "average", "highest", "lowest"][how.min(4) as usize];
+        let rows = all.iter().map(|(name, list, count)| {
+            let sum: f32 = list.iter().sum();
+            let value = match how {
+                0 => *count as f32,
+                1 => sum,
+                2 => sum / list.len().max(1) as f32,
+                3 => list.iter().copied().reduce(f32::max).unwrap_or(0.0),
+                _ => list.iter().copied().reduce(f32::min).unwrap_or(0.0),
+            };
+            vec![name.to_string(), value.to_string()]
+        }).collect();
+        Table { columns: vec![self.columns[by].clone(), label.to_string()], rows }
     }
 }

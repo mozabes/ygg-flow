@@ -14,7 +14,8 @@ type Lane = { id: string; node: FlowNode; key?: string; isSound?: boolean };
 /** Steps between the ruler's marks that people count in. */
 const step = (pixelsPerSecond: number) => [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((it) => it * pixelsPerSecond >= 70) ?? 1200;
 
-export function Timeline() {
+/** With `isBar`, only what plays and pauses. */
+export function Timeline({ isBar }: { isBar?: boolean }) {
   const session = useSession(), { store } = session;
   const flow = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected);
   const isPlaying = useIsPlaying();
@@ -28,8 +29,9 @@ export function Timeline() {
   ]), [flow]);
 
   useEffect(() => {
+    if (!scroller.current) return;
     const watch = new ResizeObserver(([it]) => setWidth(it.contentRect.width));
-    watch.observe(scroller.current!);
+    watch.observe(scroller.current);
     return () => watch.disconnect();
   }, []);
   // Once something else is clicked, Delete is about that.
@@ -110,7 +112,7 @@ export function Timeline() {
         )}
         <Stats />
       </Stack>
-      <div className={styles.body}>
+      {!isBar && <div className={styles.body}>
         <div className={styles.names}>
           <div className={styles.corner} />
           {lanes.map((it) => (
@@ -180,7 +182,7 @@ export function Timeline() {
           </div>
           {!lanes.length && <Text size="small" tone="muted" className={styles.hint}>Press the diamond beside a setting to move it over time.</Text>}
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

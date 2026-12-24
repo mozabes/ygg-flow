@@ -23,6 +23,8 @@ export interface FlowNode {
   keys: Record<string, Key[]>;
   /** The node only runs between these times, and its own time starts at 0. */
   clip?: [number, number];
+  /** Passes on what comes in, as if it weren't there. */
+  isSkipped?: boolean;
   /** The group that it is in. */
   within?: number;
   /** Only for a group: which inputs, outputs and settings of its nodes it shows. */
@@ -123,12 +125,25 @@ export function portsOf(nodes: Map<number, FlowNode>, node: FlowNode): { inputs:
 const escaped = (text: string) => text.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n');
 const plain = (n: unknown) => (Number.isFinite(Number(n)) ? String(Number(n)) : '0');
 
+/** Where a wire really comes from: past nodes that are skipped, to the first input of the same type. */
+export function unskipped(nodes: Map<number, FlowNode>, from: From): From | null {
+  for (let i = 0; i < 1000; i++) {
+    const node = nodes.get(from.node);
+    if (!node?.isSkipped) return from;
+    // A loop through a Feedback would have no start without it.
+    const type = outputType(nodes, from), next = node.kind === 'feedback' ? undefined : kindOf(node).inputs.map((_, input) => node.inputs[input]).find((it) => it && outputType(nodes, it) === type);
+    if (!next) return null;
+    from = next;
+  }
+  return null;
+}
+
 /** The graph as the engine reads it (`Graph::read`). Groups are only for people, so it hears nothing of them. */
 export function forEngine(flow: Flow): string {
-  const lines = [`size ${flow.width} ${flow.height}`];
+  const lines = [`size ${flow.width} ${flow.height}`], nodes = new Map(flow.nodes.map((it) => [it.id, it]));
   for (const node of flow.nodes) {
     const kind = KINDS.get(node.kind);
-    if (!kind) continue;
+    if (!kind || node.isSkipped) continue;
     lines.push(`node ${node.id} ${node.kind}`);
     const numbers: string[] = [];
     let words = 0;
@@ -139,10 +154,13 @@ export function forEngine(flow: Flow): string {
       else numbers.push(plain(value));
     }
     lines.push(`set ${numbers.join(' ')}`);
-    for (const [input, from] of Object.entries(node.inputs)) lines.push(`wire ${input} ${from.node} ${from.output}`);
+    for (const [input, wire] of Object.entries(node.inputs)) {
+      const from = unskipped(nodes, wire);
+      if (from) lines.push(`wire ${input} ${from.node} ${from.output}`);
+    }
     for (const it of node.drives) {
-      const slot = slotOf(kind, it.key);
-      if (slot >= 0) lines.push(`drive ${slot + it.part} ${it.from.node} ${it.from.output} ${it.channel} ${plain(it.amount)}`);
+      const slot = slotOf(kind, it.key), from = unskipped(nodes, it.from);
+      if (slot >= 0 && from) lines.push(`drive ${slot + it.part} ${from.node} ${from.output} ${it.channel} ${plain(it.amount)}`);
     }
     for (const [key, keys] of Object.entries(node.keys)) {
       const slot = slotOf(kind, key);

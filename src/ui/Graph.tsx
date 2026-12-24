@@ -2,8 +2,9 @@ import { Button, Menu, MenuDivider, MenuItem, MenuLabel, Text } from '@mozabes/y
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as edits from '../flow/edits.ts';
 import { newDrag, useStore } from '../flow/store.ts';
-import { GROUP, canConnect, kindOf, nameOf, outputType, portsOf, type FlowNode, type From } from '../flow/types.ts';
+import { GROUP, canConnect, kindOf, nameOf, outputType, portsOf, unskipped, type FlowNode, type From } from '../flow/types.ts';
 import { Preview } from './Preview.tsx';
+import { CONTROLS, Control } from './Controls.tsx';
 import { useSession } from './session.ts';
 import { COLORS, curve, drawnWires, heightOf, portPlace, type Nodes } from './wires.ts';
 import styles from './Graph.module.css';
@@ -24,7 +25,7 @@ export interface GraphActions {
   place?: (x: number, y: number) => [number, number];
 }
 
-export function Graph({ actions }: { actions: GraphActions }) {
+export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: boolean }) {
   const session = useSession(), { store } = session;
   const flow = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected), within = useStore(store, (it) => it.within);
   const nodes: Nodes = useMemo(() => edits.byId(flow), [flow]);
@@ -209,7 +210,7 @@ export function Graph({ actions }: { actions: GraphActions }) {
 
   return (
     <div
-      ref={box} className={styles.graph} data-pulling={pull ? '' : undefined} role="application" aria-label="Graph" tabIndex={-1}
+      ref={box} className={styles.graph} data-pulling={pull ? '' : undefined} data-clear={isClear || undefined} role="application" aria-label="Graph" tabIndex={-1}
       onPointerDownCapture={() => box.current!.focus({ preventScroll: true })} onPointerDown={pressBack}
       onDoubleClick={(e) => { if (!(e.target as Element).closest('[data-node]')) actions.onAdd(place(e.clientX, e.clientY)); }}
     >
@@ -262,22 +263,22 @@ const Node = memo(function Node({ node, nodes, isSelected, onPress, onPort, fits
   const session = useSession(), { store } = session;
   const { inputs, outputs } = portsOf(nodes, node), made = node.shows?.outputs[0] ?? { node: node.id, output: 0 }, type = session.typeOf(made.node, made.output), kind = kindOf(node);
   const problem = useProblem(node.id);
-  const color = COLORS[type];
+  const color = COLORS[type], seen = node.isSkipped ? unskipped(nodes, { node: node.id, output: 0 }) : made;
   return (
     <section
-      className={styles.node} data-node={node.id} data-selected={isSelected || undefined} data-group={node.kind === GROUP || undefined} data-problem={problem ? '' : undefined}
+      className={styles.node} data-node={node.id} data-selected={isSelected || undefined} data-group={node.kind === GROUP || undefined} data-skipped={node.isSkipped || undefined} data-problem={problem ? '' : undefined}
       style={{ transform: `translate(${node.x}px, ${node.y}px)`, width: WIDTH, height: heightOf(nodes, node), '--node': color } as React.CSSProperties}
       aria-label={nameOf(node)} onPointerDown={(e) => onPress(e, node.id)}
       onDoubleClick={() => { if (node.kind === GROUP) store.enter(node.id); }}
     >
       <header className={styles.title} data-driven={node.drives.length || undefined}>
         <span className={styles.name}>{nameOf(node)}</span>
-        {node.name && node.kind !== GROUP && <span className={styles.kind}>{kind.label}</span>}
+        {node.isSkipped ? <span className={styles.kind}>Skipped</span> : node.name && node.kind !== GROUP && <span className={styles.kind}>{kind.label}</span>}
         {node.kind === GROUP && <span className={styles.kind}>{[...nodes.values()].filter((it) => it.within === node.id).length} nodes</span>}
       </header>
       {edits.previewOf(node) > 0 && (
         <div className={styles.preview}>
-          {problem ? <div className={styles.problem}><Text size="small">{problem}</Text></div> : <Preview node={made.node} output={made.output} type={type} label={`${nameOf(node)}, now`} />}
+          {problem ? <div className={styles.problem}><Text size="small">{problem}</Text></div> : CONTROLS.has(node.kind) ? <Control node={node} /> : <Preview node={seen?.node ?? node.id} output={seen?.output} type={type} label={`${nameOf(node)}, now`} />}
         </div>
       )}
       {(['input', 'output'] as const).map((side) => (side === 'input' ? inputs : outputs).map(({ port, node: owner, index }, i) => {
@@ -306,15 +307,17 @@ export function useProblem(id: number): string | undefined {
 }
 
 /** What can be done with the nodes that are selected. */
-export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' | 'ungroup' | 'remove' | 'keep', () => void> }) {
+export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' | 'ungroup' | 'skip' | 'remove' | 'keep', () => void> }) {
   const { store } = useSession();
   const selected = useStore(store, (it) => it.selected);
+  const isSkipped = [...selected].every((id) => store.node(id)?.isSkipped);
   const isGroup = selected.size === 1 && store.node([...selected][0])?.kind === GROUP;
   if (!selected.size) return <Menu><MenuLabel>Select a node first</MenuLabel></Menu>;
   return (
     <Menu>
       <MenuItem shortcut="Ctrl+C" onSelect={run.copy}>Copy</MenuItem>
       <MenuItem shortcut="Ctrl+D" onSelect={run.duplicate}>Duplicate</MenuItem>
+      {!isGroup && <MenuItem shortcut="X" onSelect={run.skip}>{isSkipped ? 'Don’t skip' : 'Skip'}</MenuItem>}
       <MenuDivider />
       {isGroup ? <MenuItem shortcut="Ctrl+Shift+G" onSelect={run.ungroup}>Ungroup</MenuItem> : <MenuItem shortcut="Ctrl+G" onSelect={run.group}>Group</MenuItem>}
       {isGroup && <MenuItem onSelect={run.keep}>Keep in the library</MenuItem>}

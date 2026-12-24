@@ -1,0 +1,316 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Your camera",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "note",
+   "x": 0,
+   "y": 663,
+   "settings": {
+    "text": "It asks for your camera. Nothing leaves this page."
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "camera",
+   "x": 0,
+   "y": 403,
+   "settings": {
+    "fit": 1,
+    "mirror": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "time",
+   "x": 560,
+   "y": 964,
+   "settings": {
+    "tempo": 15
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "scan",
+   "x": 840,
+   "y": 238,
+   "settings": {
+    "way": 1,
+    "seconds": 5,
+    "line": 0.004,
+    "color": [
+     1,
+     0.30980392156862746,
+     0.5058823529411764
+    ]
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Move while the line passes"
+  },
+  {
+   "id": 5,
+   "kind": "edges",
+   "x": 280,
+   "y": 403,
+   "settings": {
+    "strength": 3,
+    "width": 1,
+    "over": 0,
+    "color": [
+     1,
+     1,
+     1
+    ]
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "feedback",
+   "x": 280,
+   "y": 12,
+   "settings": {
+    "keep": 0.92,
+    "zoom": 1.02,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 7,
+   "kind": "blend",
+   "x": 560,
+   "y": 208,
+   "settings": {
+    "mode": 5,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lines with trails"
+  },
+  {
+   "id": 8,
+   "kind": "recolor",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "one": [
+     0.0196078431372549,
+     0.011764705882352941,
+     0.058823529411764705
+    ],
+    "two": [
+     0.22745098039215686,
+     0.06274509803921569,
+     0.47058823529411764
+    ],
+    "three": [
+     1,
+     0.24313725490196078,
+     0.5411764705882353
+    ],
+    "four": [
+     1,
+     0.9450980392156862,
+     0.7215686274509804
+    ],
+    "offset": 0,
+    "repeat": 1,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Neon"
+  },
+  {
+   "id": 9,
+   "kind": "style",
+   "x": 840,
+   "y": 476,
+   "settings": {
+    "how": 1,
+    "size": 11,
+    "steps": 4,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 10,
+   "kind": "recolor",
+   "x": 840,
+   "y": 714,
+   "settings": {
+    "one": [
+     0.027450980392156862,
+     0.023529411764705882,
+     0.10196078431372549
+    ],
+    "two": [
+     0.3568627450980392,
+     0.10196078431372549,
+     0.5411764705882353
+    ],
+    "three": [
+     1,
+     0.30980392156862746,
+     0.42745098039215684
+    ],
+    "four": [
+     1,
+     0.9137254901960784,
+     0.6588235294117647
+    ],
+    "offset": 0,
+    "repeat": 1.6,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Heat"
+  },
+  {
+   "id": 11,
+   "kind": "count",
+   "x": 840,
+   "y": 952,
+   "settings": {
+    "until": 0,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The next look"
+  },
+  {
+   "id": 12,
+   "kind": "switch",
+   "x": 1120,
+   "y": 476,
+   "settings": {
+    "which": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    },
+    "2": {
+     "node": 9,
+     "output": 0
+    },
+    "3": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "which",
+     "part": 0,
+     "from": {
+      "node": 11,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Four looks"
+  },
+  {
+   "id": 13,
+   "kind": "screen",
+   "x": 1400,
+   "y": 476,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

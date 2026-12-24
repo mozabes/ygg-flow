@@ -12,6 +12,8 @@
   user-select: none;
   outline: none;
 }
+.graph[data-clear] { background-color: transparent; }
+.graph[data-clear] .wire { stroke-opacity: 0.9; }
 .graph:active { cursor: grabbing; }
 .layer {
   position: absolute;
@@ -66,6 +68,7 @@
   background: color-mix(in oklch, var(--node) 9%, var(--ygg-panel-background-color));
 }
 .node[data-group] { border-style: dashed; }
+.node[data-skipped] { opacity: 0.55; }
 .node[data-problem] { border-color: var(--ygg-spectrum-coral); }
 .title {
   display: flex;

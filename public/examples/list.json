@@ -28,5 +28,40 @@
   "file": "stars.yggf",
   "name": "Stars on springs",
   "about": "Shapes that spring to a new place each beat. One follows your mouse."
+ },
+ {
+  "file": "beat-machine.yggf",
+  "name": "Beat machine",
+  "about": "Drums, bass and melody, all made of nodes. Click the steps to change them."
+ },
+ {
+  "file": "coral.yggf",
+  "name": "Coral",
+  "about": "Two liquids that react and grow. It grows where your mouse is."
+ },
+ {
+  "file": "butterfly.yggf",
+  "name": "Butterfly",
+  "about": "40,000 points on a path that never repeats."
+ },
+ {
+  "file": "ribbons.yggf",
+  "name": "Ribbons",
+  "about": "A flock of 140, and a tube along each path. Press the button to scare them."
+ },
+ {
+  "file": "constellation.yggf",
+  "name": "Constellation",
+  "about": "Lines between points that come near, around a wire ball."
+ },
+ {
+  "file": "stained-glass.yggf",
+  "name": "Stained glass",
+  "about": "A pad, sliders and a button to play it by hand."
+ },
+ {
+  "file": "camera.yggf",
+  "name": "Your camera",
+  "about": "Four looks at you, one after the other. It asks for your camera."
  }
 ]

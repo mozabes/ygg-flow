@@ -8,6 +8,7 @@ import { useStore } from '../flow/store.ts';
 import { GROUP, dependsOn, kindOf, nameOf, outputType, type Drive, type FlowNode, type SettingValue } from '../flow/types.ts';
 import { addFile } from './files.ts';
 import { useProblem } from './Graph.tsx';
+import { CONTROLS, Control, ControlPanel } from './Controls.tsx';
 import { Preview } from './Preview.tsx';
 import { useSession, useSlow } from './session.ts';
 import styles from './Inspector.module.css';
@@ -34,6 +35,7 @@ function ProjectSettings() {
   const size = SIZES.findIndex(([, w, h]) => w === flow.width && h === flow.height);
   return (
     <Stack gap="xLarge" className={styles.panel}>
+      <ControlPanel />
       <Heading level={2} size="medium">Project</Heading>
       <Select label="Size" value={String(size)} onChange={(e) => {
         const [, width, height] = SIZES[Number(e.target.value)] ?? [];
@@ -67,9 +69,10 @@ function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: numbe
   return (
     <Stack gap="xLarge" className={styles.panel}>
       <Title node={node} />
-      {type !== 'any' && <div className={styles.preview} data-type={type}><Preview node={node.id} type={type} label={`${nameOf(node)}, now`} isLarge /></div>}
+      {CONTROLS.has(node.kind) ? node.kind !== 'note' && <div className={styles.preview} data-type={node.kind}><Control node={node} isLarge /></div> : type !== 'any' && <div className={styles.preview} data-type={type}><Preview node={node.id} type={type} label={`${nameOf(node)}, now`} isLarge /></div>}
       {problem && <Text size="small" tone="danger" role="alert">{problem}</Text>}
       {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
+      {node.kind === 'window' && <Button onClick={() => void session.engine.sources.chooseWindow(node.id)}>Choose a window</Button>}
       {seen.map((it) => <Row key={it.key} node={node} setting={it} />)}
       {parent && <ShownOnGroup node={node} group={parent} />}
       <ClipSettings node={node} />
@@ -89,6 +92,10 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'math.b': case 'logic.b': return !node.inputs[1];
     case 'warp.scale': case 'warp.speed': return s.how !== 0;
     case 'pointsFromTable.xFrom': case 'pointsFromTable.xTo': case 'pointsFromTable.yFrom': case 'pointsFromTable.yTo': case 'pointsFromTable.zFrom': case 'pointsFromTable.zTo': return s.range === 1;
+    case 'slider.value': return false;
+    case 'cells.width': return s.how !== 2;
+    case 'cells.line': return s.how === 0;
+    case 'tally.column': return s.how !== 0;
     case 'flat.sides': return Number(s.shape) > 1;
     case 'style.size': return s.how !== 3 && s.how !== 6;
     case 'style.steps': return s.how === 3;

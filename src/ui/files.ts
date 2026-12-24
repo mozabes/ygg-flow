@@ -61,6 +61,7 @@ export function download(blob: Blob, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
+export const downloadPicture = (flow: Flow, blob: Blob) => download(blob, fileName(flow, 'png'));
 export const downloadVideo = (flow: Flow, blob: Blob) => download(blob, fileName(flow, 'mp4'));
 
 /** Saves to the file that it was saved to before, or asks where. False if the person changed their mind. */

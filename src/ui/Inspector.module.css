@@ -6,7 +6,9 @@
   background: var(--flow-stage);
   overflow: hidden;
 }
-.preview[data-type='event'] { height: 7rem; }
+.preview:is([data-type='event'], [data-type='slider'], [data-type='button']) { height: 7rem; }
+.preview[data-type='pad'] { height: 7.375rem; }
+.preview[data-type='steps'] { height: auto; padding: var(--ygg-spacing-small); }
 .number { position: relative; }
 .actions {
   position: absolute;

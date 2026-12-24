@@ -20,6 +20,7 @@ interface Program {
   names(app: number, node: number, output: number): number;
   text_at(app: number): number;
   setting(app: number, node: number, slot: number): number;
+  recall(app: number, node: number, which: number): number;
   take_table(app: number, node: number): void;
   take_model(app: number, node: number, corners: number): void;
   take_pixels(app: number, node: number, columns: number, rows: number): void;
@@ -121,6 +122,9 @@ export class Engine {
   }
   setting(node: number, slot: number) {
     return this.program.setting(this.app, node, slot);
+  }
+  recall(node: number, which: number) {
+    return this.program.recall(this.app, node, which);
   }
   names(node: number, output = 0): string {
     const size = this.program.names(this.app, node, output);

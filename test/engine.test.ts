@@ -27,7 +27,7 @@ test('every kind of node runs, with and without its inputs, and frees what it ma
       it.names(id);
       it.program.restart(it.app);
       it.run([id], 0);
-      if (isWired && kind.outputs.length && !['camera', 'picture', 'video', 'animation', 'text', 'model'].includes(kind.kind)) assert.notEqual(it.list(id)[0], 0, `${kind.kind} has nothing`);
+      if (isWired && kind.outputs.length && !['camera', 'window', 'picture', 'video', 'animation', 'text', 'model'].includes(kind.kind)) assert.notEqual(it.list(id)[0], 0, `${kind.kind} has nothing`);
     }
   }
   it.setFlow(flowOf());
@@ -52,6 +52,65 @@ test('signals', async () => {
   near(it.values(6)[0], 2, 0.1);
   assert.deepEqual(it.values(7).slice(0, 2), [1, 1]);
   assert.equal(it.values(8).length, 6);
+});
+
+test('steps, timers and events', async () => {
+  const it = await openFake();
+  // At 120 beats a minute there are 2 beats a second.
+  it.setFlow(flowOf(
+    ['time', { tempo: 120 }], ['steps', { steps: '1 0 0.5\n0 1 0' }, [[1, 1]]], ['count', {}, [[2, 1]]], ['timer', { seconds: 0.25, curve: 0 }, [[1, 1]]], ['count', {}, [[4, 1]]],
+    ['someEvents', { every: 2 }, [[1, 1]]], ['count', {}, [[6, 0]]], ['count', {}, [[1, 1]]], ['either', {}, [[1, 1], [6, 0]]], ['count', {}, [[9, 0]]],
+  ));
+  const seen = new Set<string>();
+  for (let i = 0; i < 360; i++) {
+    it.run([2, 3, 5, 7, 8, 10], i / 60);
+    seen.add(it.values(2).join());
+    const progress = it.values(4)[0];
+    assert.ok(progress >= 0 && progress <= 1, `${progress}`);
+  }
+  assert.ok(['1,0', '0,1', '0.5,0'].every((x) => seen.has(x)), [...seen].join(' '));
+  const beats = it.values(8)[0];
+  assert.ok(beats >= 11 && beats <= 13, `${beats} beats`);
+  near(it.values(5)[0], beats, 1);
+  near(it.values(7)[0], beats / 2, 1);
+  assert.equal(it.values(10)[0], beats + it.values(7)[0]);
+});
+
+test('sounds: a tone has its pitch, a filter keeps a part, an echo comes back', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(
+    ['tone', { shape: 0, note: 69, volume: 0.5 }], ['soundFilter', { how: 0, pitch: 60, ring: 0 }, [[1, 0]]], ['soundFilter', { how: 1, pitch: 60, ring: 0 }, [[1, 0]]],
+    ['loudness', { gain: 1 }, [[1, 0]]], ['loudness', { gain: 1 }, [[2, 0]]], ['loudness', { gain: 1 }, [[3, 0]]],
+    ['spectrum', { bands: 1, low: 400, high: 480 }, [[1, 0]]], ['spectrum', { bands: 1, low: 1500, high: 3000 }, [[1, 0]]],
+  ));
+  for (let i = 0; i < 60; i++) it.run([4, 5, 6, 7, 8], i / 60);
+  const [all, low, high] = [4, 5, 6].map((id) => it.values(id)[0]);
+  assert.ok(all > 0.2 && low < all * 0.3 && high > all * 0.8, `${all} ${low} ${high}`);
+  assert.ok(it.values(7)[0] > it.values(8)[0] * 5, 'A is at 440 hertz');
+  // A short sound at the start, and half a second later it comes back.
+  const flow = flowOf(['tone', { shape: 0, note: 69, volume: 0.5 }], ['echo', { seconds: 0.5, keep: 0.5, amount: 1 }, [[1, 0]]], ['loudness', { gain: 1 }, [[2, 0]]]);
+  it.setFlow(flow);
+  for (let i = 0; i < 6; i++) it.run([3], i / 60);
+  flow.nodes[0].settings.volume = 0;
+  it.setFlow(flow);
+  const loud: number[] = [];
+  for (let i = 6; i < 45; i++) { it.run([3], i / 60); loud.push(it.values(3)[0]); }
+  assert.ok(Math.max(...loud.slice(24, 34)) > 3 * loud[18], loud.map((x) => x.toFixed(2)).join(' '));
+});
+
+test('change, over time, and joined points', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(
+    ['formula', { code: 't * 3' }], ['change', { amount: 1 }, [[1, 0]]], ['overTime', { how: 1, seconds: 1 }, [[1, 0]]], ['overTime', { how: 2, seconds: 1 }, [[1, 0]]],
+    ['scatter', { count: 20 }], ['scatter', { count: 30 }], ['joinPoints', {}, [[5, 0], [6, 0]]], ['tube', { count: 1, sides: 6 }, [[5, 0]]],
+  ));
+  for (let i = 0; i <= 120; i++) it.run([2, 3, 4, 7, 8], i / 60);
+  near(it.values(2)[0], 3, 0.1);
+  near(it.values(3)[0], 6, 0.05);
+  near(it.values(4)[0], 3, 0.15);
+  assert.equal(it.list(7)[1], 50);
+  // 19 parts, 6 sides, 2 triangles for each.
+  assert.ok(it.list(8)[1] >= 19 * 6 * 2, `${it.list(8)[1]} triangles`);
 });
 
 test('a formula with a mistake says where, and the last good one goes on', async () => {

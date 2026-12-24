@@ -3,6 +3,8 @@
 use crate::kinds::*;
 use crate::maths::{self, TURN, Vec3, cross, minus, unit};
 use crate::value::{Copy1, Geometry, Mesh, ONE, Part, Point, Vertex};
+use crate::points::{Near, Place};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 pub fn mesh_of(geometry: Geometry) -> Mesh {
@@ -174,4 +176,137 @@ pub fn copies(now: &[f32], mesh: &Mesh, points: &[Point], time: f32) -> Mesh {
     }).collect();
     let all = Rc::new(all);
     Mesh { parts: mesh.parts.iter().map(|it| Part { geometry: it.geometry.clone(), copies: all.clone() }).collect() }
+}
+
+pub fn moved(now: &[f32], mesh: &Mesh) -> Mesh {
+    let place = Place::of(now);
+    let parts = mesh.parts.iter().map(|part| {
+        // One mesh is turned itself. Of many copies, their places are, as each one can only turn around.
+        if part.copies.len() == 1 && part.copies[0].at == [0.0; 3] && part.copies[0].turn == 0.0 && part.copies[0].scale == [1.0; 3] {
+            let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: place.at(v.at), normal: place.turned(v.normal), uv: v.uv }).collect();
+            Part { geometry: Rc::new(Geometry::new(vertices, part.geometry.indices.clone())), copies: part.copies.clone() }
+        } else {
+            let copies = part.copies.iter().map(|c| Copy1 { at: place.at(c.at), turn: c.turn + place.around, scale: c.scale.map(|x| x * place.scale), ..*c }).collect();
+            Part { geometry: part.geometry.clone(), copies: Rc::new(copies) }
+        }
+    }).collect();
+    Mesh { parts }
+}
+
+pub fn together(all: &[Rc<Mesh>]) -> Mesh {
+    Mesh { parts: all.iter().flat_map(|it| it.parts.iter().cloned()).collect() }
+}
+
+/// A line as two thin sheets that cross, which can be seen from everywhere.
+fn line(a: Vec3, b: Vec3, width: f32, vertices: &mut Vec<Vertex>, indices: &mut Vec<u32>) {
+    let way = unit(minus(b, a));
+    let other = if way[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] };
+    let u = unit(cross(way, other));
+    let v = cross(way, u);
+    for (side, normal) in [(u, v), (v, u)] {
+        let first = vertices.len() as u32;
+        let half = side.map(|x| x * width * 0.5);
+        for (end, share) in [(a, 0.0), (b, 1.0)] {
+            for (sign, edge) in [(-1.0, 0.0), (1.0, 1.0)] {
+                vertices.push(Vertex { at: [0, 1, 2].map(|k| end[k] + half[k] * sign), normal, uv: [share, edge] });
+            }
+        }
+        indices.extend_from_slice(&[first, first + 1, first + 2, first + 2, first + 1, first + 3]);
+    }
+}
+/// The most lines that a node draws.
+const LINES: usize = 40_000;
+
+pub fn links(now: &[f32], points: &[Point]) -> Mesh {
+    let (reach, most) = (now[links::REACH].max(0.001), now[links::MOST].max(1.0) as usize);
+    let (mut vertices, mut indices, mut lines) = (Vec::new(), Vec::new(), 0);
+    if !points.is_empty() {
+        let near = Near::new(points, reach);
+        for (i, it) in points.iter().enumerate() {
+            if lines >= LINES {
+                break;
+            }
+            let mut found = 0;
+            near.around(it.at, |j| {
+                let gap = minus(points[j].at, it.at);
+                // Each pair is drawn once, by the first of the two.
+                if j > i && maths::dot(gap, gap) < reach * reach {
+                    line(it.at, points[j].at, now[links::WIDTH], &mut vertices, &mut indices);
+                    found += 1;
+                }
+                found < most
+            });
+            lines += found;
+        }
+    }
+    let color = [now[links::COLOR], now[links::COLOR + 1], now[links::COLOR + 2], 1.0];
+    Mesh { parts: vec![Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: Rc::new(vec![Copy1 { own: 1.0, color, ..ONE }]) }] }
+}
+
+pub fn wireframe(now: &[f32], mesh: &Mesh) -> Mesh {
+    let parts = mesh.parts.iter().map(|part| {
+        let (mut vertices, mut indices, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        for t in part.geometry.indices.chunks(3) {
+            for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                if seen.len() < LINES && seen.insert((a.min(b), a.max(b))) {
+                    line(part.geometry.vertices[a as usize].at, part.geometry.vertices[b as usize].at, now[wireframe::WIDTH], &mut vertices, &mut indices);
+                }
+            }
+        }
+        Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: part.copies.clone() }
+    }).collect();
+    Mesh { parts }
+}
+
+/// Tube `k` of `n` goes through the points `k`, `k + n`, `k + 2n` and so on.
+pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
+    let (count, sides) = ((now[tube::COUNT].max(1.0) as usize).min(500), now[tube::SIDES].max(3.0) as usize);
+    let closed = now[tube::CLOSED] > 0.5;
+    let mut parts = Vec::new();
+    for k in 0..count {
+        let mut path: Vec<&Point> = Vec::new();
+        for it in points.iter().skip(k).step_by(count).take(4000) {
+            // A point in the same place has no direction.
+            if path.last().map(|last| { let gap = minus(it.at, last.at); maths::dot(gap, gap) > 1e-9 }).unwrap_or(true) {
+                path.push(it);
+            }
+        }
+        if path.len() < 2 {
+            continue;
+        }
+        let n = path.len();
+        let (mut vertices, mut indices) = (Vec::new(), Vec::new());
+        let mut side: Vec3 = [0.0; 3];
+        let rings = if closed && n > 2 { n + 1 } else { n };
+        for r in 0..rings {
+            let i = r % n;
+            let (before, after) = if closed && n > 2 { ((i + n - 1) % n, (i + 1) % n) } else { (i.saturating_sub(1), (i + 1).min(n - 1)) };
+            let way = unit(minus(path[after].at, path[before].at));
+            // The side is carried along, so that the tube doesn't twist.
+            if r == 0 {
+                side = unit(cross(way, if way[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
+            } else {
+                let along = maths::dot(side, way);
+                side = unit([0, 1, 2].map(|k| side[k] - way[k] * along));
+            }
+            let up = cross(way, side);
+            let far = now[tube::WIDTH] * path[i].size;
+            for s in 0..=sides {
+                let angle = s as f32 / sides as f32 * TURN;
+                let (c, d) = (maths::cos(angle), maths::sin(angle));
+                let normal = [0, 1, 2].map(|k| side[k] * c + up[k] * d);
+                vertices.push(Vertex { at: [0, 1, 2].map(|k| path[i].at[k] + normal[k] * far), normal, uv: [s as f32 / sides as f32, r as f32 / rings as f32] });
+            }
+        }
+        let row = sides as u32 + 1;
+        for r in 0..rings as u32 - 1 {
+            for s in 0..sides as u32 {
+                let a = r * row + s;
+                indices.extend_from_slice(&[a, a + row, a + 1, a + 1, a + row, a + row + 1]);
+            }
+        }
+        let c = path[0].color;
+        parts.push(Part { geometry: Rc::new(Geometry::new(vertices, indices)), copies: Rc::new(vec![Copy1 { own: 1.0, color: [c[0], c[1], c[2], 1.0], ..ONE }]) });
+    }
+    Mesh { parts }
 }

@@ -370,3 +370,223 @@ fn transform(real: &mut [f32], imaginary: &mut [f32]) {
         size *= 2;
     }
 }
+
+/// How many samples of sound this frame has. It is counted from the start, so that none is lost.
+fn sound_samples(time: f32, dt: f32) -> usize {
+    if dt <= 0.0 {
+        return 1;
+    }
+    let at = |t: f32| (t as f64 * RATE as f64 + 0.5).floor();
+    (at(time + dt) - at(time)).max(1.0).min(48_000.0) as usize
+}
+const RATE: f32 = 48_000.0;
+
+/// `numbers` are the place in the wave, the volume before, and what the hiss is at.
+pub fn tone(now: &[f32], time: f32, dt: f32, memory: &mut Memory) -> Signal {
+    memory.numbers.resize(3, 0.0);
+    let step = 440.0 * maths::power(2.0, (now[tone::NOTE] - 69.0) / 12.0) / RATE;
+    let count = sound_samples(time, dt);
+    let (mut place, from, to) = (memory.numbers[0], memory.numbers[1], now[tone::VOLUME]);
+    let mut seed = memory.numbers[2] as u32;
+    let shape = now[tone::SHAPE] as u32;
+    // A corner in the wave would sound harsh, so it is rounded by as much as one step.
+    let corner = |t: f32| if t < step { let x = t / step; x + x - x * x - 1.0 } else if t > 1.0 - step { let x = (t - 1.0) / step; x * x + x + x + 1.0 } else { 0.0 };
+    let samples = (0..count).map(|i| {
+        place += step;
+        place -= place.floor();
+        seed = (seed + 1) % 16_000_000;
+        let half = place + 0.5 - (place + 0.5).floor();
+        let y = match shape {
+            0 => maths::sin(place * TURN),
+            1 => 1.0 - 4.0 * (place - 0.5).abs(),
+            2 => 0.6 * (2.0 * place - 1.0 - corner(place)),
+            3 => 0.5 * (if place < 0.5 { 1.0 } else { -1.0 } + corner(place) - corner(half)),
+            _ => 2.0 * maths::random(seed, 77) - 1.0,
+        };
+        y * mix(from, to, (i + 1) as f32 / count as f32)
+    }).collect();
+    if dt > 0.0 {
+        memory.numbers = vec![place, to, seed as f32];
+    }
+    Signal { names: Vec::new(), rate: RATE, channels: vec![samples] }
+}
+
+/// The steps as they are written: a line for each channel.
+pub fn steps_of(text: &str) -> Vec<Vec<f32>> {
+    text.split('\n').map(|line| line.split(' ').filter_map(|it| it.trim().parse::<f32>().ok()).collect::<Vec<f32>>()).filter(|it| !it.is_empty()).collect()
+}
+
+/// `numbers` has the step that it is at. Before the first event it is before the first step.
+pub fn steps(text: &str, next: &[f32], restart: &[f32], memory: &mut Memory) -> (Signal, Option<f32>, f32) {
+    let lines = steps_of(text);
+    memory.numbers.resize(1, -1.0);
+    if !restart.is_empty() {
+        memory.numbers[0] = -1.0;
+    }
+    memory.numbers[0] += next.len() as f32;
+    let long = lines.iter().map(|it| it.len()).max().unwrap_or(1) as f32;
+    // Lines of different lengths drift apart, which is why this may count on for long.
+    if memory.numbers[0] > 1_000_000.0 {
+        memory.numbers[0] -= (memory.numbers[0] / long).floor() * long;
+    }
+    let at = memory.numbers[0];
+    let values: Vec<f32> = lines.iter().map(|it| if at < 0.0 { 0.0 } else { it[at as usize % it.len()] }).collect();
+    let most = values.iter().copied().fold(0.0, f32::max);
+    let hit = if !next.is_empty() && most > 0.0 { Some(most) } else { None };
+    (Signal::of(&values), hit, at)
+}
+
+/// `numbers` has how far it is, or less than 0 while it waits.
+pub fn timer(now: &[f32], start: &[f32], dt: f32, memory: &mut Memory) -> (Signal, bool) {
+    memory.numbers.resize(1, if now[timer::AGAIN] > 0.5 { 0.0 } else { -1.0 });
+    let mut done = false;
+    let mut at = memory.numbers[0];
+    if !start.is_empty() {
+        at = 0.0;
+    } else if at >= 0.0 && at < 1.0 {
+        at += dt / now[timer::SECONDS].max(0.001);
+        if at >= 1.0 {
+            done = true;
+            at = if now[timer::AGAIN] > 0.5 { at - at.floor() } else { 1.0 };
+        }
+    }
+    memory.numbers[0] = at;
+    let t = at.max(0.0);
+    let shown = match now[timer::CURVE] as u32 { 0 => t, 1 => t * t * (3.0 - 2.0 * t), 2 => t * t * t, _ => 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t) };
+    (Signal::of(&[shown]), done)
+}
+
+/// `numbers` are how many events came, and how long ago one went through.
+pub fn some_events(now: &[f32], events: &[f32], dt: f32, memory: &mut Memory) -> Vec<f32> {
+    if memory.numbers.is_empty() {
+        memory.numbers = vec![0.0, 1e6];
+    }
+    memory.numbers[1] += dt;
+    let mut through = Vec::new();
+    for it in events {
+        let count = memory.numbers[0];
+        memory.numbers[0] = (count + 1.0) % 16_000_000.0;
+        let every = now[some_events::EVERY].max(1.0).floor();
+        let has_luck = maths::random(count as u32, now[some_events::SEED] as u32) < now[some_events::CHANCE];
+        if count % every == 0.0 && has_luck && memory.numbers[1] >= now[some_events::GAP] {
+            memory.numbers[1] = 0.0;
+            through.push(*it);
+        }
+    }
+    through
+}
+
+/// Of sound, this is the difference from sample to sample.
+pub fn change(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
+    for c in memory.numbers.len()..it.channels.len() {
+        memory.numbers.push(it.at(c, 0));
+    }
+    let step = dt / it.samples().max(1) as f32;
+    let kept = &mut memory.numbers;
+    it.map(|c, x| {
+        let up = if step > 0.0 { (x - kept[c]) / step * now[change::AMOUNT] } else { 0.0 };
+        if step > 0.0 {
+            kept[c] = x;
+        }
+        if now[change::SIZE] > 0.5 { up.abs() } else { up }
+    })
+}
+
+/// `lists` has the values of the last frames, by channel, and `numbers` how long each frame was.
+pub fn over_time(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
+    memory.lists.resize(it.channels.len(), Vec::new());
+    if dt > 0.0 {
+        memory.numbers.push(dt);
+        for (c, list) in memory.lists.iter_mut().enumerate() {
+            list.push(it.last(c));
+        }
+    }
+    let mut frames = 0;
+    let mut passed = 0.0;
+    for one in memory.numbers.iter().rev() {
+        if passed >= now[over_time::SECONDS] && frames > 0 {
+            break;
+        }
+        passed += *one;
+        frames += 1;
+    }
+    let extra = memory.numbers.len() - frames;
+    // Taking from the front of a list moves all of it, so that waits until it is worth it.
+    if extra > 4096 {
+        memory.numbers.drain(..extra);
+        for list in &mut memory.lists {
+            let end = extra.min(list.len());
+            list.drain(..end);
+        }
+    }
+    let how = now[over_time::HOW] as u32;
+    let values: Vec<f32> = memory.lists.iter().enumerate().map(|(c, list)| {
+        let last = &list[list.len().saturating_sub(frames)..];
+        if last.is_empty() {
+            return it.last(c);
+        }
+        let low = last.iter().copied().fold(f32::MAX, f32::min);
+        let high = last.iter().copied().fold(f32::MIN, f32::max);
+        match how {
+            0 => last.iter().sum::<f32>() / last.len() as f32,
+            1 => high,
+            2 => low,
+            _ => if high - low < 1e-6 { 0.0 } else { (it.last(c) - low) / (high - low) },
+        }
+    }).collect();
+    Signal { names: it.names.clone(), ..Signal::of(&values) }
+}
+
+pub fn loudness(now: &[f32], it: &Signal) -> Signal {
+    let count = it.channels.iter().map(|it| it.len()).sum::<usize>().max(1);
+    let sum: f32 = it.channels.iter().map(|it| it.iter().map(|x| x * x).sum::<f32>()).sum();
+    Signal::of(&[(sum / count as f32).sqrt() * now[loudness::GAIN]])
+}
+
+/// A filter with two numbers of memory for each channel. It stays calm however fast its pitch moves.
+pub fn sound_filter(now: &[f32], it: &Signal, memory: &mut Memory) -> Signal {
+    memory.numbers.resize(it.channels.len() * 2, 0.0);
+    let rate = if it.rate > 0.0 { it.rate } else { 60.0 };
+    let angle = TURN * 0.5 * (now[sound_filter::PITCH] / rate).max(0.0001).min(0.45);
+    let g = maths::sin(angle) / maths::cos(angle);
+    let k = 2.0 - 1.96 * now[sound_filter::RING].max(0.0).min(1.0);
+    let (a1, how) = (1.0 / (1.0 + g * (g + k)), now[sound_filter::HOW] as u32);
+    let kept = &mut memory.numbers;
+    it.map(|c, x| {
+        let (one, two) = (kept[2 * c], kept[2 * c + 1]);
+        let rest = x - two;
+        let middle = a1 * (one + g * rest);
+        let low = two + g * middle;
+        kept[2 * c] = 2.0 * middle - one;
+        kept[2 * c + 1] = 2.0 * low - two;
+        match how { 0 => low, 1 => x - k * middle - low, _ => k * middle }
+    })
+}
+
+/// `lists` go around, and `numbers` has the place in them.
+pub fn echo(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
+    let rate = if it.rate > 0.0 { it.rate } else { 60.0 };
+    let room = (rate * 3.2) as usize;
+    memory.numbers.resize(1, 0.0);
+    memory.lists.resize(it.channels.len(), Vec::new());
+    for list in &mut memory.lists {
+        list.resize(room, 0.0);
+    }
+    let back = ((now[echo::SECONDS].max(0.0) * rate) as usize).max(1).min(room - 1);
+    let start = memory.numbers[0] as usize;
+    let mut result = it.clone();
+    if dt <= 0.0 {
+        return result;
+    }
+    for (c, channel) in result.channels.iter_mut().enumerate() {
+        let list = &mut memory.lists[c];
+        for (i, x) in channel.iter_mut().enumerate() {
+            let at = (start + i) % room;
+            let old = list[(at + room - back) % room];
+            list[at] = *x + old * now[echo::KEEP];
+            *x += old * now[echo::AMOUNT];
+        }
+    }
+    memory.numbers[0] = ((start + it.samples()) % room) as f32;
+    result
+}

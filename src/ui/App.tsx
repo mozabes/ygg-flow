@@ -1,5 +1,5 @@
 import {
-  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, FileButton, Heading, Menu, MenuDivider, MenuItem, PlusIcon,
+  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, FileButton, Heading, Menu, MenuDivider, MenuItem, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
   Progress, RedoIcon, Splitter, Stack, Text, ThemeToggle, Tooltip, UndoIcon, useHotkeys, useToast, type Command,
 } from '@mozabes/ygg-ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,7 +7,7 @@ import { CATALOG } from '../../nodes/catalog.ts';
 import { record } from '../engine/record.ts';
 import * as edits from '../flow/edits.ts';
 import { useStore } from '../flow/store.ts';
-import { canConnect, emptyFlow, nameOf, newNode, readFlow, type Flow, type FlowNode, type From } from '../flow/types.ts';
+import { GROUP, canConnect, emptyFlow, nameOf, newNode, readFlow, type Flow, type FlowNode, type From } from '../flow/types.ts';
 import * as files from './files.ts';
 import { Graph, NodeMenu, type GraphActions } from './Graph.tsx';
 import { Inspector, drivable } from './Inspector.tsx';
@@ -17,6 +17,17 @@ import { useSession } from './session.ts';
 import { Timeline } from './Timeline.tsx';
 import { heightOf } from './wires.ts';
 import styles from './App.module.css';
+
+/** Which parts of the window are open. It is kept for the next visit. */
+const PANELS = { library: true, settings: true, timeline: true, backdrop: false };
+type Panel = keyof typeof PANELS;
+function usePanels(): [typeof PANELS, (which: Panel) => void] {
+  const [panels, setPanels] = useState(() => {
+    try { return { ...PANELS, ...JSON.parse(localStorage.getItem('ygg-flow.panels') ?? '{}') as Partial<typeof PANELS> }; } catch { return PANELS; }
+  });
+  useEffect(() => localStorage.setItem('ygg-flow.panels', JSON.stringify(panels)), [panels]);
+  return [panels, useCallback((which) => setPanels((old) => ({ ...old, [which]: !old[which] })), [])];
+}
 
 type Asking = { place: [number, number]; from?: From } | null;
 type Driving = { node: number; from: From } | null;
@@ -33,6 +44,7 @@ export function App({ examples }: { examples: files.Example[] }) {
   const [saved, setSaved] = useState<files.Saved[]>([]);
   const [recording, setRecording] = useState<{ share: number; stop: AbortController } | null>(null);
   const [isHelp, setIsHelp] = useState(false);
+  const [panels, toggle] = usePanels();
   const picker = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), graph = useRef<HTMLDivElement>(null);
   const actions = useMemo<GraphActions>(() => ({
     onAdd: (place, from) => setAdding({ place, from }),
@@ -136,6 +148,10 @@ export function App({ examples }: { examples: files.Example[] }) {
       store.select([id]);
     },
     ungroup: () => { for (const id of store.selected) store.edit((flow) => edits.ungroup(flow, id)); },
+    skip: () => {
+      const all = [...store.selected].filter((id) => store.node(id)?.kind !== GROUP), isSkipped = !all.every((id) => store.node(id)?.isSkipped);
+      if (all.length) store.edit((flow) => all.reduce((it, id) => edits.change(it, id, { isSkipped: isSkipped || undefined }), flow));
+    },
     remove: () => store.edit((flow) => edits.removeAndJoin(flow, new Set(store.selected))),
     keep: () => {
       const [id] = store.selected;
@@ -147,6 +163,20 @@ export function App({ examples }: { examples: files.Example[] }) {
     const known = edits.byId(store.flow);
     store.edit((flow) => edits.tidy(flow, store.within, (it) => heightOf(known, it)));
     actions.fit!();
+  };
+  const savePicture = async () => {
+    const screen = store.flow.nodes.find((it) => it.kind === 'screen');
+    if (!screen) return complain('There is no picture', new Error('Add a Screen node first.'));
+    const canvas = new OffscreenCanvas(store.flow.width, store.flow.height);
+    engine.gpu.show(engine.imageInto(screen.id), engine.gpu.openCanvas(canvas));
+    engine.gpu.submit();
+    files.downloadPicture(store.flow, await canvas.convertToBlob());
+    toast({ title: 'The picture is in your downloads', variant: 'success' });
+  };
+  const step = (frames: number) => { session.play(false); session.seek(session.time + frames / 60); };
+  /** A key that a Keyboard node reads is for that node. */
+  const free = (key: string, run: () => void) => () => {
+    if (!store.flow.nodes.some((it) => it.kind === 'keyboard' && String(it.settings.keys).toLowerCase().split(' ').includes(key))) run();
   };
   const openShow = () => {
     setIsShow(true);
@@ -168,7 +198,8 @@ export function App({ examples }: { examples: files.Example[] }) {
     'mod+c': run.copy, 'mod+x': () => { run.copy(); run.remove(); }, 'mod+v': paste, 'mod+d': run.duplicate, 'mod+g': run.group, 'mod+shift+g': run.ungroup,
     'mod+a': () => store.select(store.flow.nodes.filter((it) => it.within === store.within).map((it) => it.id)),
     delete: run.remove, backspace: run.remove, space: () => session.play(), home: () => session.seek(0),
-    'mod+k': () => setAdding({ place: actions.middle!() }), f: openShow, h: () => actions.fit!(), '?': () => setIsHelp(true),
+    'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), p: free('p', () => void savePicture()),
+    '[': () => toggle('library'), ']': () => toggle('settings'), t: free('t', () => toggle('timeline')), b: free('b', () => toggle('backdrop')), ',': () => step(-1), '.': () => step(1), '?': () => setIsHelp(true),
     escape: () => { if (isShow) closeShow(); else if (store.selected.size) store.select([]); else if (store.within !== undefined) store.enter(store.node(store.within)?.within); },
   }, { enabled: !recording && !adding && !driving && !pending && !isHelp });
 
@@ -251,6 +282,7 @@ export function App({ examples }: { examples: files.Example[] }) {
             <MenuDivider />
             <MenuItem shortcut="Ctrl+S" onSelect={() => void save()}>Save</MenuItem>
             <MenuItem shortcut="Ctrl+Shift+S" onSelect={() => void save(true)}>Save as</MenuItem>
+            <MenuItem shortcut="P" onSelect={() => void savePicture()}>Save a picture</MenuItem>
           </Menu>
         </Dropdown>
         <Dropdown trigger={<Button size="small" variant="text" caret>Examples</Button>}>
@@ -263,6 +295,13 @@ export function App({ examples }: { examples: files.Example[] }) {
         <Stack direction="row" gap="small" align="center">
           <Tooltip content="Undo (Ctrl+Z)"><Button size="small" variant="text" circle aria-label="Undo" disabled={!canUndo} onClick={store.undo}><UndoIcon /></Button></Tooltip>
           <Tooltip content="Redo (Ctrl+Shift+Z)"><Button size="small" variant="text" circle aria-label="Redo" disabled={!canRedo} onClick={store.redo}><RedoIcon /></Button></Tooltip>
+          <Stack direction="row" gap="small" align="center" className={styles.panels}>
+            {([['library', 'Library', '[', PanelLeftIcon], ['timeline', 'Timeline', 'T', PanelBottomIcon], ['settings', 'Output and settings', ']', PanelRightIcon]] as const).map(([which, name, key, Icon]) => (
+              <Tooltip key={which} content={`${panels[which] ? 'Close' : 'Open'}: ${name.toLowerCase()} (${key})`}>
+                <Button size="small" variant="text" circle aria-label={name} aria-pressed={panels[which]} onClick={() => toggle(which)}><Icon /></Button>
+              </Tooltip>
+            ))}
+          </Stack>
           <Button size="small" variant="text" onClick={() => setIsHelp(true)}>Keys</Button>
           <ThemeToggle auto target="html" storageKey="ygg-flow.theme" />
           <Button size="small" variant="primary" onClick={openShow}>Show</Button>
@@ -270,12 +309,13 @@ export function App({ examples }: { examples: files.Example[] }) {
       </header>
       <div ref={picker} hidden><FileButton accept=".yggf" onFiles={([file]) => void openFile(file)}>Open</FileButton></div>
 
-      <Splitter orientation="vertical" defaultValue={75} min={35} max={92} className={styles.main} handleLabel="Resize the timeline">
-        <div className={styles.columns}>
-          <Library saved={saved} onAdd={(kind) => addAt(kind, freePlace())} onAddSaved={addSaved} onRemoveSaved={(it) => void files.removeGroup(it).then(setSaved)} />
+      <Splitter orientation="vertical" defaultValue={75} min={35} max={92} className={styles.main} handleLabel="Resize the timeline" collapsed={!panels.timeline && 'second'}>
+        <div className={styles.columns} data-library={panels.library || undefined} data-settings={panels.settings || undefined}>
+          {panels.library && <Library saved={saved} onAdd={(kind) => addAt(kind, freePlace())} onAddSaved={addSaved} onRemoveSaved={(it) => void files.removeGroup(it).then(setSaved)} />}
           <ContextMenu menu={<NodeMenu run={run} />} className={styles.graphMenu}>
             <div ref={graph} className={styles.graph} onDragOver={(e) => e.preventDefault()} onDrop={(e) => void drop(e)}>
-              <Graph actions={actions} />
+              {panels.backdrop && !isShow && <div className={styles.backdrop}><Output isBackdrop /></div>}
+              <Graph actions={actions} isClear={panels.backdrop} />
               <div className={styles.graphBar}>
                 {path.length > 0 && (
                   <Breadcrumb>
@@ -288,16 +328,18 @@ export function App({ examples }: { examples: files.Example[] }) {
                 <Button size="small" prefix={<PlusIcon />} onClick={() => setAdding({ place: freePlace() })}>Add</Button>
                 <Button size="small" onClick={tidy}>Tidy</Button>
                 <Button size="small" onClick={() => actions.fit!()}>Fit</Button>
+                <Tooltip content="Show the output behind the graph (B)"><Button size="small" className={styles.behind} aria-pressed={panels.backdrop} onClick={() => toggle('backdrop')}>Backdrop</Button></Tooltip>
               </Stack>
             </div>
           </ContextMenu>
-          <aside className={styles.side} aria-label="Output and settings">
+          {panels.settings && <aside className={styles.side} aria-label="Output and settings">
             <div className={styles.outputBox}>{!isShow && <Output onShow={openShow} />}</div>
             <div className={styles.inspector}><Inspector onRecord={(id) => void startRecording(id)} /></div>
-          </aside>
+          </aside>}
         </div>
         <Timeline />
       </Splitter>
+      {!panels.timeline && <div className={styles.transport}><Timeline isBar /></div>}
 
       {isShow && <div ref={show} tabIndex={-1} className={styles.show}><Output isShow /></div>}
       <CommandPalette key={adding ? 'add' : 'none'} open={!!adding} onClose={() => setAdding(null)} commands={commands} placeholder={adding?.from ? 'What should it go into?' : 'Add a node'} emptyText="Nothing is called that." />
@@ -317,6 +359,6 @@ export function App({ examples }: { examples: files.Example[] }) {
 }
 const KEYS = [
   ['Double-click, Tab', 'Add a node'], ['Drag a port', 'Make a wire. On empty space, it asks what to add'], ['Signal onto a node', 'Drive one of its settings'], ['Double-click a wire', 'Delete it'],
-  ['Shift + drag', 'Select several'], ['Alt + drag a preview', 'Turn points and meshes'], ['Space', 'Play or pause'], ['Home', 'Back to the start'], ['F', 'Show on the whole screen'], ['H', 'Fit the graph'],
+  ['Shift + drag', 'Select several'], ['Alt + drag a preview', 'Turn points and meshes'], ['Space', 'Play or pause'], ['Home', 'Back to the start'], ['F', 'Show on the whole screen'], ['H', 'Fit the graph'], ['[   ]   T', 'Open or close the library, the settings and the timeline'], ['B', 'Show the output behind the graph'], ['X', 'Skip what is selected'], [',   .', 'One frame back or on'], ['P', 'Save a picture'],
   ['Ctrl+G', 'Group'], ['Ctrl+D', 'Duplicate'], ['Delete', 'Delete, and join what was on both sides'], ['Esc', 'Select nothing, or leave the group'],
 ];

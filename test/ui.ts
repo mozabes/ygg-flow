@@ -1,5 +1,7 @@
 /** Uses the editor as a person would, with a mouse and keys. The dev server has to run. */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
 import { openApp } from '../scripts/browser.ts';
 
 const { browser, page, problems } = await openApp('/?example=night-city');
@@ -323,6 +325,127 @@ steps.push(['pictures, videos, models and animations from files', async () => {
   assert.deepEqual(kinds.picture.slice(0, 3), [1, 0.5, 0]);
   assert.ok(kinds.video[0] > 0.8 && kinds.video[2] < 0.3, JSON.stringify(kinds));
   assert.ok(kinds.animation[0] > 0.8, JSON.stringify(kinds));
+}]);
+
+const openPanels = () => page.evaluate(() => ({
+  library: !!document.querySelector('section[aria-label="Library"], nav[aria-label="Library"], div[aria-label="Library"]'),
+  settings: !!document.querySelector('aside'),
+  play: !!document.querySelector('button[aria-label="Pause"], button[aria-label="Play"]') && [...document.querySelectorAll('button[aria-label="Pause"], button[aria-label="Play"]')].some((it) => (it as HTMLElement).checkVisibility({ visibilityProperty: true })),
+  graph: document.querySelector('[aria-label=Graph]')!.getBoundingClientRect().height,
+}));
+steps.push(['the library, settings and timeline open and close, and it is remembered', async () => {
+  const before = await openPanels();
+  assert.ok(before.library && before.settings);
+  await button('Library');
+  await button('Output and settings');
+  await button('Timeline');
+  await wait(400);
+  const closed = await openPanels();
+  assert.ok(!closed.library && !closed.settings && closed.play && closed.graph > before.graph + 100, JSON.stringify([before, closed]));
+  await page.reload();
+  await page.waitForFunction('window.flow');
+  await wait(200);
+  assert.equal((await openPanels()).library, false);
+  await press('[');
+  await press(']');
+  await press('t');
+  await wait(400);
+  const open = await openPanels();
+  assert.ok(open.library && open.settings && open.graph < closed.graph - 100, JSON.stringify(open));
+}]);
+steps.push(['the play icon is in the middle of its button', async () => {
+  const off = await page.evaluate(() => {
+    const it = [...document.querySelectorAll('button[aria-label="Pause"], button[aria-label="Play"]')].find((b) => (b as HTMLElement).offsetParent)!;
+    const [a, b] = [it, it.querySelector('svg')!].map((x) => x.getBoundingClientRect());
+    return [a.x + a.width / 2 - b.x - b.width / 2, a.y + a.height / 2 - b.y - b.height / 2];
+  });
+  assert.ok(off.every((it) => Math.abs(it) < 0.6), off.join());
+}]);
+steps.push(['a slider, a pad, a button and steps are used on their nodes', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let it = emptyFlow();
+    for (const [i, kind] of ['slider', 'pad', 'button', 'steps', 'count'].entries()) [it] = edits.add(it, kind, (i % 3) * 300, Math.floor(i / 3) * 300);
+    store.open(edits.connect(it, { node: 3, output: 1 }, 5, 0));
+  });
+  await wait(300);
+  await press('h');
+  const of = async (id: number) => (await flow()).nodes.find((it: any) => it.id === id);
+  const places = JSON.stringify((await flow()).nodes.map((it: any) => [it.x, it.y]));
+  const range = (await (await page.$('[data-node="1"] input[type=range]'))!.boundingBox())!;
+  await page.mouse.click(range.x + range.width * 0.8, range.y + range.height / 2);
+  assert.ok((await of(1)).settings.value > 0.6, JSON.stringify((await of(1)).settings));
+  const pad = (await (await page.$('[data-node="2"] [data-slot=xy-pad] [role=group]'))!.boundingBox())!;
+  await drag([pad.x + pad.width / 2, pad.y + pad.height / 2], [pad.x + pad.width * 0.75, pad.y + pad.height * 0.25]);
+  const at = (await of(2)).settings;
+  assert.ok(Math.abs(at.x - 0.5) < 0.05 && Math.abs(at.y - 0.5) < 0.05, JSON.stringify(at));
+  await press('Control', 'z');
+  assert.notEqual((await of(2)).settings.x, at.x);
+  const [bx, by] = await middleOf('[data-node="3"] button');
+  for (let i = 0; i < 2; i++) { await page.mouse.click(bx, by); await wait(100); }
+  assert.equal(await page.evaluate(() => (window as any).flow.engine.summary(5).last[0]), 2);
+  const was = (await of(4)).settings.steps;
+  await page.mouse.click(...(await middleOf('[data-step="0.1"]')));
+  await wait(60);
+  assert.notEqual((await of(4)).settings.steps, was);
+  assert.equal(JSON.stringify((await flow()).nodes.map((it: any) => [it.x, it.y])), places);
+}]);
+steps.push(['a skipped node passes on what it gets', async () => {
+  const seen = await page.evaluate(async () => {
+    const session = (window as any).flow, { store, engine } = session, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let it = emptyFlow();
+    for (const [i, kind] of ['slider', 'math', 'math'].entries()) [it] = edits.add(it, kind, i * 300, 0);
+    it = edits.set(edits.set(it, 1, 'value', 0.5), 2, 'b', 10);
+    it = edits.connect(edits.connect(it, { node: 1, output: 0 }, 2, 0), { node: 2, output: 0 }, 3, 0);
+    store.open(it);
+    const now = async () => { await new Promise((done) => setTimeout(done, 150)); return engine.summary(3).last[0]; };
+    const before = await now();
+    store.select([2]);
+    return before;
+  });
+  assert.equal(seen, 5);
+  await press('x');
+  await wait(150);
+  assert.equal(await page.evaluate(() => (window as any).flow.engine.summary(3).last[0]), 0.5);
+}]);
+
+steps.push(['messages, a gamepad, the clock and a window', async () => {
+  // The least of a WebSocket server: it says one thing five times a second.
+  const server = createServer().on('upgrade', (request, socket) => {
+    const key = createHash('sha1').update(`${request.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${key}\r\n\r\n`);
+    const text = Buffer.from('{"a":0.25,"b":[1,2]}'), timer = setInterval(() => socket.write(Buffer.concat([Buffer.from([0x81, text.length]), text])), 200);
+    socket.on('close', () => clearInterval(timer)).on('error', () => clearInterval(timer));
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  try {
+    const seen = await page.evaluate(async (port) => {
+      const { store, engine } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+      navigator.getGamepads = () => [{ axes: [0.5, -1, 0, 0], buttons: Array.from({ length: 8 }, (_, i) => ({ pressed: i === 7, value: i === 7 ? 0.75 : 0 })) }] as any;
+      const canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 180 }), context = canvas.getContext('2d')!;
+      const timer = setInterval(() => { context.fillStyle = '#00ff00'; context.fillRect(0, 0, 320, 180); }, 30);
+      navigator.mediaDevices.getDisplayMedia = async () => canvas.captureStream(30);
+      let it = emptyFlow();
+      for (const [i, kind] of ['messages', 'count', 'gamepad', 'clock', 'window', 'sample'].entries()) [it] = edits.add(it, kind, i * 300, 0);
+      it = edits.set(it, 1, 'url', `ws://127.0.0.1:${port}`);
+      it = edits.connect(edits.connect(it, { node: 1, output: 1 }, 2, 0), { node: 5, output: 0 }, 6, 0);
+      store.open(it);
+      await new Promise((done) => setTimeout(done, 100));
+      await engine.sources.chooseWindow(5);
+      await new Promise((done) => setTimeout(done, 1500));
+      clearInterval(timer);
+      return { messages: engine.summary(1).last, count: engine.summary(2).last[0], pad: engine.summary(3).last, clock: engine.summary(4).last, hour: new Date().getHours(), window: engine.summary(6).last, problems: [...engine.problems] };
+    }, (server.address() as { port: number }).port);
+    assert.deepEqual(seen.problems, []);
+    assert.deepEqual(seen.messages, [0.25, 1, 2]);
+    assert.ok(seen.count >= 4 && seen.count <= 10, `${seen.count} messages`);
+    assert.deepEqual(seen.pad, [0.5, 1, 0, 0, 0, 0.75].slice(0, seen.pad.length));
+    assert.equal(seen.clock[0], seen.hour);
+    assert.ok(seen.window[1] > 0.8 && seen.window[0] < 0.3, JSON.stringify(seen.window));
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 }]);
 
 let failed = 0;

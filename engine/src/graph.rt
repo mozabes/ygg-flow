@@ -278,8 +278,8 @@ impl Graph {
             kept.history.clear();
             kept.pixels.clear();
             kept.events = 0;
-            if node.kind == FEEDBACK {
-                for it in &kept.textures {
+            if matches!(node.kind, FEEDBACK | GROW | SCAN) {
+                for it in kept.textures.iter().filter(|it| it.texture != 0) {
                     gpu::clear(it.texture);
                 }
             }
@@ -351,7 +351,7 @@ impl Graph {
         }
         let inputs: Vec<Value> = node.inputs.iter().map(|it| match it { Some((from, output)) => outputs[*from][*output].clone(), None => Value::Nothing }).collect();
         // Some nodes only have to run when something changed.
-        if matches!(node.kind, TABLE | FILTER | SORT | JOIN | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE) {
+        if matches!(node.kind, TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES) {
             let kept = &mut node.kept;
             let is_same = !kept.is_new && kept.made_with == node.now && kept.made_of.len() == inputs.len() && kept.made_of.iter().zip(&inputs).all(|(a, b)| a.is_same(b));
             if is_same && !matches!(outputs[at][0], Value::Nothing) {
@@ -452,6 +452,10 @@ impl Graph {
 
     pub fn setting(&self, id: u32, slot: usize) -> f32 {
         self.place(id).and_then(|at| self.nodes[at].now.get(slot).copied()).unwrap_or(0.0)
+    }
+
+    pub fn recall(&self, id: u32, which: usize) -> f32 {
+        self.place(id).and_then(|at| self.nodes[at].kept.memory.numbers.get(which).copied()).unwrap_or(-1.0)
     }
 
     pub fn take_table(&mut self, id: u32, text: &str) {
@@ -614,10 +618,15 @@ impl<'a> Work<'a> {
                 let it = Signal::named(&["seconds", "beat", "in the beat", "in the bar"], &[time, beats, beats - whole, beats * 0.25 - (beats * 0.25).floor()]);
                 [Value::signal(it), Value::event(if before != whole && dt > 0.0 { Some(1.0) } else { None })]
             }
-            MOUSE | KEYBOARD | MIDI | MICROPHONE | AUDIO => {
+            SLIDER => one(Value::signal(Signal::of(&now[slider::VALUE..slider::VALUE + 1]))),
+            PAD => one(Value::signal(Signal::named(&["across", "up"], &[now[pad::X], now[pad::Y]]))),
+            TONE => one(Value::signal(signals::tone(now, time, dt, &mut self.kept.memory))),
+            BUTTON | GAMEPAD | CLOCK | MESSAGES | MOUSE | KEYBOARD | MIDI | MICROPHONE | AUDIO => {
                 let (mut it, events) = self.heard();
                 it.names = match self.kind {
                     MOUSE => ["across", "up", "down"].map(|it| it.to_string()).to_vec(),
+                    GAMEPAD => ["left across", "left up", "right across", "right up", "left trigger", "right trigger"].map(|it| it.to_string()).to_vec(),
+                    CLOCK => ["hour", "minute", "second", "in the day"].map(|it| it.to_string()).to_vec(),
                     MIDI => ["note", "strength", "held", "knob"].map(|it| it.to_string()).to_vec(),
                     KEYBOARD => words[keyboard::KEYS].split(' ').filter(|it| !it.is_empty()).map(|it| it.to_string()).collect(),
                     _ => Vec::new(),
@@ -633,8 +642,8 @@ impl<'a> Work<'a> {
                 let [image, _] = self.filtered(images::NOISE_CODE);
                 [image, Value::signal(signals::noise(now, time))]
             }
-            CAMERA | PICTURE | VIDEO | ANIMATION | TEXT => self.from_page(),
-            GRADIENT | FLAT => self.filtered(images::code(self.kind)),
+            CAMERA | WINDOW | PICTURE | VIDEO | ANIMATION | TEXT => self.from_page(),
+            GRADIENT | FLAT | PATTERN | CELLS => self.filtered(images::code(self.kind)),
 
             FORMULA => {
                 if self.kept.is_new {
@@ -662,13 +671,24 @@ impl<'a> Work<'a> {
                 let (events, restart) = (self.events(0), self.events(1));
                 one(Value::signal(signals::count(now, &events, &restart, &mut self.kept.memory)))
             }
+            STEPS => {
+                let (next, restart) = (self.events(0), self.events(1));
+                let (it, hit, _) = signals::steps(&words[steps::STEPS], &next, &restart, &mut self.kept.memory);
+                [Value::signal(it), Value::event(hit)]
+            }
+            TIMER => {
+                let (it, done) = signals::timer(now, &self.events(0), dt, &mut self.kept.memory);
+                [Value::signal(it), Value::event(if done { Some(1.0) } else { None })]
+            }
+            SOME_EVENTS => one(Value::Event(Rc::new(signals::some_events(now, &self.events(0), dt, &mut self.kept.memory)))),
+            EITHER => one(Value::Event(Rc::new((0..3).flat_map(|i| self.events(i).to_vec()).collect()))),
             SWITCH => {
                 let last = self.inputs.iter().rposition(|it| !matches!(it, Value::Nothing)).map(|it| it + 1).unwrap_or(1) as f32;
                 let which = now[switch::WHICH].floor() - 1.0;
                 one(self.inputs[(which - last * (which / last).floor()) as usize].clone())
             }
             SAMPLE => self.sample(),
-            MATH | REMAP | SMOOTH | SPRING | CHANNELS | DELAY | MIX | HOLD | SPECTRUM | BEAT | ACCUMULATE | LOGIC => {
+            MATH | REMAP | SMOOTH | SPRING | CHANNELS | CHANGE | OVER_TIME | LOUDNESS | SOUND_FILTER | ECHO | DELAY | MIX | HOLD | SPECTRUM | BEAT | ACCUMULATE | LOGIC => {
                 let Some(a) = self.signal(0) else { return one(Value::Nothing) };
                 let b = self.signal(1);
                 let memory = &mut self.kept.memory;
@@ -678,6 +698,11 @@ impl<'a> Work<'a> {
                     SMOOTH => signals::smooth(now, &a, dt, memory),
                     SPRING => signals::spring(now, &a, dt, memory),
                     CHANNELS => signals::channels(now, &a),
+                    CHANGE => signals::change(now, &a, dt, memory),
+                    OVER_TIME => signals::over_time(now, &a, dt, memory),
+                    LOUDNESS => signals::loudness(now, &a),
+                    SOUND_FILTER => signals::sound_filter(now, &a, memory),
+                    ECHO => signals::echo(now, &a, dt, memory),
                     DELAY => signals::delay(now, &a, dt, memory),
                     MIX => match &b { Some(b) => signals::mixed(now, &a, b), None => (*a).clone() },
                     HOLD => match &self.inputs[1] { Value::Event(it) => signals::hold(&a, it, memory), _ => signals::hold(&a, &[], memory) },
@@ -692,12 +717,15 @@ impl<'a> Work<'a> {
             }
 
             BLUR => self.blur(),
-            COLOR | WARP | TRANSFORM | THRESHOLD | REMOVE_COLOR | STYLE | EDGES => {
+            COLOR | WARP | TRANSFORM | THRESHOLD | REMOVE_COLOR | STYLE | RECOLOR | TILES | CROP | RAYS | EDGES => {
                 if self.picture(0) == 0 { one(Value::Nothing) } else { self.filtered(images::code(self.kind)) }
             }
             BLEND => {
                 if self.picture(0) == 0 && self.picture(1) == 0 { one(Value::Nothing) } else { self.filtered(images::code(self.kind)) }
             }
+            LAYERS => self.layers(),
+            GROW => self.grow(),
+            SCAN => self.scan(),
             FEEDBACK => {
                 let kept = self.texture(1);
                 if !self.events(1).is_empty() {
@@ -722,6 +750,39 @@ impl<'a> Work<'a> {
                 self.with_points(|kept, list| points::grid(now, heights.as_deref(), &mut kept.heights, dt, list))
             }
             SCATTER => one(Value::Points(Rc::new(points::scatter(now, self.mesh(0).as_deref())))),
+            ATTRACTOR => {
+                let frame = self.frame;
+                self.with_points(|kept, list| points::attractor(now, dt, frame, &mut kept.moved, &mut kept.memory.numbers, list))
+            }
+            FLOCK => {
+                let Some(from) = self.points(0) else { return one(Value::Nothing) };
+                let scare = self.events(1);
+                self.with_points(|kept, list| {
+                    points::flock(now, &from, &scare, dt, &mut kept.moved);
+                    list.clear();
+                    list.extend_from_slice(&kept.moved);
+                })
+            }
+            MOVE_POINTS => {
+                let Some(from) = self.points(0) else { return one(Value::Nothing) };
+                self.with_points(|_, list| points::moved(now, &from, list))
+            }
+            JOIN_POINTS => {
+                let all: Vec<_> = (0..3).filter_map(|i| self.points(i)).collect();
+                if all.is_empty() { one(Value::Nothing) } else { self.with_points(|_, list| points::joined(&all, list)) }
+            }
+            LINKS | TUBE => match self.points(0) {
+                Some(it) => one(Value::Mesh(Rc::new(if self.kind == LINKS { meshes::links(now, &it) } else { meshes::tube(now, &it) }))),
+                None => one(Value::Nothing),
+            },
+            MOVE_MESH | WIREFRAME => match self.mesh(0) {
+                Some(it) => one(Value::Mesh(Rc::new(if self.kind == WIREFRAME { meshes::wireframe(now, &it) } else { meshes::moved(now, &it) }))),
+                None => one(Value::Nothing),
+            },
+            JOIN_MESHES => {
+                let all: Vec<_> = (0..3).filter_map(|i| self.mesh(i)).collect();
+                if all.is_empty() { one(Value::Nothing) } else { one(Value::Mesh(Rc::new(meshes::together(&all)))) }
+            }
             PUSH => {
                 let Some(from) = self.points(0) else { return one(Value::Nothing) };
                 let burst = self.events(1);
@@ -770,6 +831,10 @@ impl<'a> Work<'a> {
                 self.image(target)
             }
 
+            TALLY => match self.table(0) {
+                Some(it) => one(Value::Table(Rc::new(it.tallied(now, words)))),
+                None => one(Value::Nothing),
+            },
             FILTER | SORT => match self.table(0) {
                 Some(it) => one(Value::Table(Rc::new(if self.kind == FILTER { it.filtered(now, words) } else { it.sorted(now, words) }))),
                 None => one(Value::Nothing),
@@ -829,6 +894,88 @@ impl<'a> Work<'a> {
             }
             other => one(other.clone()),
         }
+    }
+
+    /// Two at a time, back and forth between two textures.
+    fn layers(&mut self) -> Two {
+        let now = self.now;
+        let mut below = 0;
+        let mut which = 0;
+        for i in 0..4 {
+            let above = self.picture(i);
+            if above == 0 {
+                continue;
+            }
+            let target = self.texture(which);
+            let pipeline = self.pipeline(0, images::code(BLEND));
+            // The lowest one goes over nothing, whatever the mode is.
+            let mode = if below == 0 { 0.0 } else { now[layers::MODE] };
+            gpu::filter(target, pipeline, below, above, &[mode, now[layers::FIRST + i]]);
+            below = target;
+            which = 1 - which;
+        }
+        if below == 0 { one(Value::Nothing) } else { self.image(below) }
+    }
+
+    /// `numbers` has which of its two halves of memory is the newest, and what it was sown with.
+    fn grow(&mut self) -> Two {
+        let now = self.now;
+        // How much is fed and taken makes the pattern.
+        let (feed, take) = [(0.0545, 0.062), (0.029, 0.057), (0.030, 0.0635), (0.012, 0.049)][(now[grow::KIND] as usize).min(3)];
+        let share = 0.5 / now[grow::SCALE].max(0.25);
+        let size = (((self.size.0 as f32 * share) as u32).max(16), ((self.size.1 as f32 * share) as u32).max(16));
+        let textures = &self.kept.textures;
+        let has_moved = textures.len() < 3 || (textures[1].width, textures[1].height) != size;
+        let states = [texture_at(&mut self.kept.textures, 1, size), texture_at(&mut self.kept.textures, 2, size)];
+        let (step, show) = (self.pipeline(0, images::GROW_STEP), self.pipeline(1, images::GROW_SHOW));
+        if has_moved || !self.events(1).is_empty() || self.kept.memory.numbers.get(1) != Some(&now[grow::SEED]) {
+            gpu::clear(states[0]);
+            gpu::clear(states[1]);
+            // The code may still be compiling, so sowing goes on for a few frames.
+            self.kept.memory.numbers = vec![0.0, now[grow::SEED], 30.0];
+        }
+        let picture = self.picture(0);
+        let mut newest = self.kept.memory.numbers[0] as usize;
+        if self.dt > 0.0 {
+            let steps = now[grow::SPEED].max(0.0).min(24.0) as usize;
+            let left = self.kept.memory.numbers[2];
+            for i in 0..steps {
+                let sows = if left == 1.0 && i == 0 { 1.0 } else { 0.0 };
+                gpu::filter(states[1 - newest], step, states[newest], picture, &[feed, take, now[grow::FEED], sows, now[grow::SEED]]);
+                newest = 1 - newest;
+            }
+            self.kept.memory.numbers[0] = newest as f32;
+            self.kept.memory.numbers[2] = (left - 1.0).max(0.0);
+        }
+        let target = self.texture(0);
+        gpu::filter(target, show, states[newest], 0, now);
+        self.image(target)
+    }
+
+    /// `numbers` has where its line is, and which texture has what it saw.
+    fn scan(&mut self) -> Two {
+        let picture = self.picture(0);
+        if picture == 0 {
+            return one(Value::Nothing);
+        }
+        self.kept.memory.numbers.resize(2, 0.0);
+        let (from, which) = (self.kept.memory.numbers[0], self.kept.memory.numbers[1] as usize);
+        let states = [self.texture(1), self.texture(2)];
+        let (step, line) = (self.pipeline(0, images::SCAN_CODE), self.pipeline(1, images::SCAN_LINE));
+        let to = from + self.dt / self.now[scan::SECONDS].max(0.01);
+        let to = to - to.floor();
+        let mut given = self.now.to_vec();
+        given.resize(20, 0.0);
+        given.extend_from_slice(&[from, to]);
+        if self.dt > 0.0 {
+            gpu::filter(states[1 - which], step, picture, states[which], &given);
+            self.kept.memory.numbers = vec![to, (1 - which) as f32];
+        }
+        given[20] = to;
+        let newest = states[self.kept.memory.numbers[1] as usize];
+        let target = self.texture(0);
+        gpu::filter(target, line, newest, 0, &given);
+        self.image(target)
     }
 
     /// Across and then down, in a smaller texture for a wide blur.

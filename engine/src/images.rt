@@ -60,6 +60,48 @@ fn color(uv: vec2f) -> vec4f {
   return max(a(at) * n(0) * inside - 0.0008, vec4f(0.0));
 }";
 
+/// A step of Grow. It keeps how much of the first liquid is gone, and how much there is of the second,
+/// so that an empty image is where it starts. `n(0)` and `n(1)` feed and take, and `n(3)` is above 0 to sow.
+pub const GROW_STEP: &str = "
+fn speck(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233)) + n(4)) * 43758.5453); }
+fn color(uv: vec2f) -> vec4f {
+  let e = 1.0 / size; let it = a(uv).rg;
+  let sides = a(uv + vec2f(e.x, 0.0)).rg + a(uv - vec2f(e.x, 0.0)).rg + a(uv + vec2f(0.0, e.y)).rg + a(uv - vec2f(0.0, e.y)).rg;
+  let corners = a(uv + e).rg + a(uv - e).rg + a(uv + vec2f(e.x, -e.y)).rg + a(uv + vec2f(-e.x, e.y)).rg;
+  let spread = sides * 0.2 + corners * 0.05 - it;
+  let first = 1.0 - it.x; let second = it.y; let reacts = first * second * second;
+  var next = vec2f(it.x + spread.x + reacts - n(0) * it.x, second + spread.y * 0.5 + reacts - (n(0) + n(1)) * second);
+  let light = dot(b(uv).rgb, vec3f(0.299, 0.587, 0.114));
+  next.y += light * n(2) * 0.05;
+  if (n(3) > 0.0 && speck(floor(uv * size / 6.0)) > 0.985) { next = vec2f(0.5, 0.5); }
+  return vec4f(clamp(next, vec2f(0.0), vec2f(1.0)), 0.0, 1.0);
+}";
+/// Its two liquids as colors, with a little light from one side.
+pub const GROW_SHOW: &str = "
+fn high(uv: vec2f) -> f32 { return smoothstep(0.08, 0.36, a(uv).g); }
+fn color(uv: vec2f) -> vec4f {
+  let e = 1.5 / size; let h = high(uv);
+  let slope = vec2f(high(uv + vec2f(e.x, 0.0)) - high(uv - vec2f(e.x, 0.0)), high(uv + vec2f(0.0, e.y)) - high(uv - vec2f(0.0, e.y)));
+  let base = mix(vec3f(n(4), n(5), n(6)), vec3f(n(7), n(8), n(9)), h);
+  return vec4f(max(base * (1.0 - 0.6 * (slope.x + slope.y)), vec3f(0.0)), 1.0);
+}";
+
+/// `b` is what was there before, and the line is between `n(20)` and `n(21)`.
+pub const SCAN_CODE: &str = "
+fn color(uv: vec2f) -> vec4f {
+  let way = i32(n(0));
+  let at = select(select(uv.y, uv.x, way == 1), length((uv - 0.5) * vec2f(aspect, 1.0)) / length(vec2f(aspect, 1.0) * 0.5), way == 2);
+  let passed = select(at >= n(20) || at < n(21), at >= n(20) && at < n(21), n(21) >= n(20));
+  return select(b(uv), a(uv), passed);
+}";
+pub const SCAN_LINE: &str = "
+fn color(uv: vec2f) -> vec4f {
+  let way = i32(n(0));
+  let at = select(select(uv.y, uv.x, way == 1), length((uv - 0.5) * vec2f(aspect, 1.0)) / length(vec2f(aspect, 1.0) * 0.5), way == 2);
+  let near = step(0.0, at - n(20)) * step(at - n(20), n(2)) * step(1e-6, n(2));
+  return mix(a(uv), vec4f(n(3), n(4), n(5), 1.0), near);
+}";
+
 /// The code of a node that is a single step.
 pub fn code(kind: usize) -> &'static str {
     match kind {
@@ -192,6 +234,88 @@ fn color(uv: vec2f) -> vec4f {
     default: { let far = (uv - 0.5) * 2.0; to = vec4f(it.rgb * (1.0 - smoothstep(0.3, 2.0, dot(far, far))), it.a); }
   }
   return mix(it, to, n(3));
+}",
+        PATTERN => "
+fn color(uv: vec2f) -> vec4f {
+  let angle = radians(n(4)); let c = cos(angle); let s = sin(angle); let cell = max(n(1), 0.002);
+  var p = (uv - 0.5) * vec2f(aspect, 1.0); p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c);
+  let move_by = time * n(5) * 0.1; let share = clamp(n(2), 0.0, 1.0); let edge = max(n(3) * 0.5, 0.75 / (size.y * cell));
+  var d = 0.0;
+  switch i32(n(0)) {
+    case 0: { d = share * 0.5 - abs(fract((p.x + move_by) / cell) - 0.5); }
+    case 1: { let q = abs(fract((p + move_by) / cell * 0.5) - 0.5) - 0.25; let far = min(abs(q.x), abs(q.y)) * 2.0; d = select(-far, far, q.x * q.y > 0.0) + share - 0.5; }
+    case 2: { d = share * 0.7 - length(fract((p + vec2f(move_by, 0.0)) / cell) - 0.5); }
+    case 3: { d = share * 0.5 - abs(fract((length(p) - move_by) / cell) - 0.5); }
+    default: { let q = abs(fract((p + move_by) / cell) - 0.5); d = max(q.x, q.y) - 0.5 + share * 0.25; }
+  }
+  return vec4f(mix(vec3f(n(6), n(7), n(8)), vec3f(n(9), n(10), n(11)), smoothstep(-edge, edge, d)), 1.0);
+}",
+        CELLS => "
+fn hash2(p: vec2f) -> vec2f { return fract(sin(vec2f(dot(p, vec2f(127.1, 311.7)), dot(p, vec2f(269.5, 183.3))) + n(14) * 7.1) * 43758.5453); }
+fn middle(cell: vec2f) -> vec2f { return 0.5 + 0.5 * n(3) * sin(time * n(2) * 2.0 + 6.2831853 * hash2(cell)); }
+fn color(uv: vec2f) -> vec4f {
+  let p = (uv - 0.5) * vec2f(aspect, 1.0) * n(1) + 100.0; let i = floor(p); let f = p - i;
+  var best = 9.0; var to = vec2f(0.0); var which = vec2f(0.0);
+  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) {
+    let cell = vec2f(f32(x), f32(y)); let r = cell + middle(i + cell) - f; let d = dot(r, r);
+    if (d < best) { best = d; to = r; which = i + cell; }
+  } }
+  var border = 9.0;
+  for (var y = -2; y <= 2; y++) { for (var x = -2; x <= 2; x++) {
+    let cell = vec2f(f32(x), f32(y)); let r = cell + middle(i + cell) - f; let gap = r - to;
+    if (dot(gap, gap) > 1e-5) { border = min(border, dot(0.5 * (to + r), normalize(gap))); }
+  } }
+  let low = vec3f(n(5), n(6), n(7)); let high = vec3f(n(8), n(9), n(10)); let line = vec3f(n(11), n(12), n(13));
+  let soft = 1.2 * n(1) / size.y;
+  let inside = select(1.0, smoothstep(n(4) - soft, n(4) + soft, border), n(4) > 0.0);
+  switch i32(n(0)) {
+    case 0: { return vec4f(mix(line, mix(low, high, hash2(which + 3.7).x), inside), 1.0); }
+    case 1: { return vec4f(mix(low, high, 1.0 - inside), 1.0); }
+    default: { return vec4f(mix(high, low, clamp(sqrt(best) * 1.1, 0.0, 1.0)), 1.0); }
+  }
+}",
+        RECOLOR => "
+fn color(uv: vec2f) -> vec4f {
+  let it = a(uv); let light = dot(it.rgb, vec3f(0.299, 0.587, 0.114)) / max(it.a, 1e-4);
+  var t = clamp(light, 0.0, 1.0) * n(13) + n(12);
+  if (n(13) != 1.0 || n(12) != 0.0) { t = 1.0 - abs(1.0 - 2.0 * fract(t * 0.5)); }
+  t = clamp(t, 0.0, 1.0) * 3.0;
+  let one = vec3f(n(0), n(1), n(2)); let two = vec3f(n(3), n(4), n(5)); let three = vec3f(n(6), n(7), n(8)); let four = vec3f(n(9), n(10), n(11));
+  let to = mix(mix(one, two, clamp(t, 0.0, 1.0)), mix(three, four, clamp(t - 2.0, 0.0, 1.0)), clamp(t - 1.0, 0.0, 1.0));
+  return vec4f(mix(it.rgb, to * it.a, n(14)), it.a);
+}",
+        TILES => "
+fn color(uv: vec2f) -> vec4f {
+  let counts = max(vec2f(n(0), n(1)), vec2f(0.1)); var p = uv * counts; let row = floor(p.y);
+  p.x += n(3) * (row - 2.0 * floor(row * 0.5));
+  let tile = floor(p); var q = p - tile;
+  let gap = n(4); q = (q - 0.5) / max(1.0 - gap, 0.01);
+  let shape = vec2f(aspect * counts.y / counts.x, 1.0); let angle = radians(n(5)); let c = cos(angle); let s = sin(angle);
+  q *= shape; q = vec2f(q.x * c - q.y * s, q.x * s + q.y * c) / shape;
+  let inside = step(abs(q.x), 0.5) * step(abs(q.y), 0.5);
+  if (n(2) > 0.5) { let odd = tile - 2.0 * floor(tile * 0.5); q = select(q, -q, odd > vec2f(0.5)); }
+  return a(q + 0.5) * select(1.0, inside, gap > 0.0 || n(5) != 0.0);
+}",
+        CROP => "
+fn color(uv: vec2f) -> vec4f {
+  let wide = vec2f(aspect, 1.0); let low = vec2f(n(0), n(2)) * wide; let high = (1.0 - vec2f(n(1), n(3))) * wide;
+  let half = max((high - low) * 0.5, vec2f(0.0)); let r = min(n(4), min(half.x, half.y));
+  let q = abs(uv * wide - (low + high) * 0.5) - half + r;
+  let d = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - r;
+  let soft = max(n(5), 0.5 / size.y);
+  return a(uv) * (1.0 - smoothstep(-soft, soft, d + soft)) * step(1e-6, min(half.x, half.y));
+}",
+        RAYS => "
+fn grain(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+fn color(uv: vec2f) -> vec4f {
+  let middle = 0.5 + 0.5 * vec2f(n(3) / aspect, -n(4)); let way = (middle - uv) * n(0) / 48.0;
+  var sum = vec3f(0.0); var at = uv + way * grain(uv * size); var weight = 1.0; var all = 0.0;
+  for (var i = 0; i < 48; i++) {
+    let it = a(at).rgb; let light = dot(it, vec3f(0.299, 0.587, 0.114));
+    sum += it * smoothstep(n(2), n(2) + 0.2, light) * weight; all += weight; weight *= 0.965; at += way;
+  }
+  let glow = sum / all * n(1); let it = a(uv);
+  return select(vec4f(glow, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0)), vec4f(it.rgb + glow, max(it.a, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0))), n(5) > 0.5);
 }",
         EDGES => "
 fn light(at: vec2f) -> f32 { return dot(a(at).rgb, vec3f(0.299, 0.587, 0.114)); }

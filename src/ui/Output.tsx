@@ -5,7 +5,7 @@ import { useSession } from './session.ts';
 import styles from './App.module.css';
 
 /** What Screen shows. The pointer over it is what the Mouse node reads. */
-export function Output({ isShow, onShow }: { isShow?: boolean; onShow?: () => void }) {
+export function Output({ isShow, isBackdrop, onShow }: { isShow?: boolean; isBackdrop?: boolean; onShow?: () => void }) {
   const session = useSession(), { store, engine } = session;
   const width = useStore(store, (it) => it.flow.width), height = useStore(store, (it) => it.flow.height);
   const hasScreen = useStore(store, (it) => it.flow.nodes.some((n) => n.kind === 'screen'));
@@ -19,12 +19,12 @@ export function Output({ isShow, onShow }: { isShow?: boolean; onShow?: () => vo
   }, [session, engine]);
   useEffect(() => {
     const watch = new ResizeObserver(([it]) => {
-      const { width: w, height: h } = it.contentRect, k = Math.min(w / width, h / height);
+      const { width: w, height: h } = it.contentRect, k = isBackdrop ? Math.max(w / width, h / height) : Math.min(w / width, h / height);
       setSize([Math.floor(width * k), Math.floor(height * k)]);
     });
     watch.observe(box.current!);
     return () => watch.disconnect();
-  }, [width, height]);
+  }, [width, height, isBackdrop]);
 
   const move = (e: React.PointerEvent) => {
     const at = e.currentTarget.getBoundingClientRect(), { mouse } = engine.sources.inputs;
@@ -35,7 +35,7 @@ export function Output({ isShow, onShow }: { isShow?: boolean; onShow?: () => vo
   return (
     <div ref={box} className={styles.output}>
       <canvas
-        ref={canvas} aria-label="Output" style={{ width: size[0], height: size[1] }}
+        ref={canvas} aria-label="Output" aria-hidden={isBackdrop} style={{ width: size[0], height: size[1] }}
         width={Math.max(1, Math.min(width, size[0] * dpr))} height={Math.max(1, Math.min(height, size[1] * dpr))}
         onPointerMove={move}
         onPointerDown={(e) => {
@@ -47,7 +47,7 @@ export function Output({ isShow, onShow }: { isShow?: boolean; onShow?: () => vo
         onLostPointerCapture={() => { engine.sources.inputs.mouse.isDown = false; }}
         onDoubleClick={onShow}
       />
-      {!hasScreen && <Text tone="muted" size="small" className={styles.noScreen}>Add a Screen node to see the result here.</Text>}
+      {!hasScreen && !isBackdrop && <Text tone="muted" size="small" className={styles.noScreen}>Add a Screen node to see the result here.</Text>}
       {!isShow && onShow && (
         <div className={styles.showButton}>
           <Tooltip content="Show it on the whole screen (F)"><Button size="small" circle aria-label="Show" onClick={onShow}><MaximizeIcon /></Button></Tooltip>

@@ -5,6 +5,7 @@ use crate::maths::{self, TURN, mix, random};
 use crate::tables::number;
 use crate::value::{Mesh, Point, Signal, Table};
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 /// The most points that a node makes.
 const MOST: usize = 400_000;
@@ -217,4 +218,244 @@ pub fn from_image(now: &[f32], pixels: &[u8], columns: usize, rows: usize) -> Ve
         points.push(Point { at, size: now[points_from_image::SIZE], color: [r, g, b, 1.0], speed: [0.0; 3], random: random(i as u32, 3) });
     }
     points
+}
+
+/// Points by where they are, to find those that are near without looking at all of them.
+pub struct Near {
+    low: [f32; 3],
+    reach: f32,
+    counts: [usize; 3],
+    /// Where each box starts in `order`.
+    starts: Vec<u32>,
+    order: Vec<u32>,
+}
+
+impl Near {
+    pub fn new(points: &[Point], reach: f32) -> Near {
+        let (mut low, mut high) = ([f32::MAX; 3], [f32::MIN; 3]);
+        for it in points {
+            for k in 0..3 {
+                low[k] = low[k].min(it.at[k]);
+                high[k] = high[k].max(it.at[k]);
+            }
+        }
+        // With very small boxes there would be too many of them.
+        let widest = (0..3).map(|k| high[k] - low[k]).fold(1e-6, f32::max);
+        let reach = reach.max(widest / 48.0).max(1e-6);
+        let counts = [0, 1, 2].map(|k| ((high[k] - low[k]).max(0.0) / reach) as usize + 1);
+        let mut it = Near { low, reach, counts, starts: vec![0; counts[0] * counts[1] * counts[2] + 1], order: vec![0; points.len()] };
+        let boxes: Vec<usize> = points.iter().map(|p| it.box_of(it.cell(p.at))).collect();
+        for b in &boxes {
+            it.starts[*b + 1] += 1;
+        }
+        for i in 1..it.starts.len() {
+            it.starts[i] += it.starts[i - 1];
+        }
+        let mut next = it.starts.clone();
+        for (i, b) in boxes.iter().enumerate() {
+            it.order[next[*b] as usize] = i as u32;
+            next[*b] += 1;
+        }
+        it
+    }
+    fn cell(&self, at: [f32; 3]) -> [usize; 3] {
+        [0, 1, 2].map(|k| (((at[k] - self.low[k]) / self.reach).max(0.0) as usize).min(self.counts[k] - 1))
+    }
+    fn box_of(&self, c: [usize; 3]) -> usize {
+        (c[2] * self.counts[1] + c[1]) * self.counts[0] + c[0]
+    }
+    /// Calls this for each point in the boxes around a place, until it says to stop.
+    pub fn around(&self, at: [f32; 3], mut each: impl FnMut(usize) -> bool) {
+        let c = self.cell(at);
+        let range = |k: usize| c[k].saturating_sub(1)..=(c[k] + 1).min(self.counts[k] - 1);
+        for z in range(2) {
+            for y in range(1) {
+                for x in range(0) {
+                    let b = self.box_of([x, y, z]);
+                    for i in self.starts[b]..self.starts[b + 1] {
+                        if !each(self.order[i as usize] as usize) {
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// How a place moves on each path, its middle, and how large it is.
+fn along(which: u32, [x, y, z]: [f32; 3]) -> [f32; 3] {
+    match which {
+        0 => [10.0 * (y - x), x * (28.0 - z) - y, x * y - 2.6667 * z],
+        1 => [(z - 0.7) * x - 3.5 * y, 3.5 * x + (z - 0.7) * y, 0.6 + 0.95 * z - z * z * z / 3.0 - (x * x + y * y) * (1.0 + 0.25 * z) + 0.1 * z * x * x * x],
+        2 => [maths::sin(y) - 0.19 * x, maths::sin(z) - 0.19 * y, maths::sin(x) - 0.19 * z],
+        3 => [-1.4 * x - 4.0 * y - 4.0 * z - y * y, -1.4 * y - 4.0 * z - 4.0 * x - z * z, -1.4 * z - 4.0 * x - 4.0 * y - x * x],
+        _ => [y - 3.0 * x + 2.7 * y * z, 1.7 * y - x * z + z, 2.0 * x * y - 9.0 * z],
+    }
+}
+const PATHS: [([f32; 3], f32, f32); 5] = [([0.0, 0.0, 25.0], 48.0, 0.35), ([0.0, 0.0, 0.6], 3.4, 0.8), ([0.8, 0.8, 0.8], 8.0, 3.5), ([-3.0, -3.0, -3.0], 20.0, 0.35), ([0.0, 0.0, 0.0], 18.0, 0.45)];
+
+/// `moved` has the points where they are on the path, before they are scaled.
+pub fn attractor(now: &[f32], dt: f32, frame: u32, moved: &mut Vec<Point>, memory: &mut Vec<f32>, list: &mut Vec<Point>) {
+    let which = (now[attractor::WHICH] as u32).min(4);
+    let (middle, wide, pace) = PATHS[which as usize];
+    let count = (now[attractor::COUNT] as usize).min(100_000);
+    let made_of = [which as f32, now[attractor::SEED]];
+    let is_new = memory[..] != made_of;
+    if is_new {
+        moved.clear();
+        *memory = made_of.to_vec();
+    }
+    moved.truncate(count);
+    let old = moved.len();
+    for i in old..count {
+        let r = |k: u32| random(i as u32, made_of[1] as u32 * 16 + k + 8) - 0.5;
+        moved.push(Point { at: [0, 1, 2].map(|k| middle[k] + r(k as u32) * wide * 0.12), size: 1.0, color: [1.0; 4], speed: [0.0; 3], random: r(5) + 0.5 });
+    }
+    // New points first run until they are spread out on the path.
+    let step = 0.012 * pace;
+    if old < count {
+        for it in &mut moved[old..] {
+            let turns = 60 + (it.random * 240.0) as usize;
+            for _ in 0..turns {
+                let d = along(which, it.at);
+                for k in 0..3 {
+                    it.at[k] += d[k] * step;
+                }
+            }
+        }
+    }
+    let wanted = dt * now[attractor::SPEED].max(0.0) * pace;
+    let steps = (wanted / step).ceil().max(1.0).min(12.0);
+    let scale = now[attractor::WIDTH] / wide;
+    list.clear();
+    for (i, it) in moved.iter_mut().enumerate() {
+        let mut d = [0.0; 3];
+        for _ in 0..steps as usize {
+            d = along(which, it.at);
+            // Halfway, it looks again, which keeps it on the path.
+            let half = [0, 1, 2].map(|k| it.at[k] + d[k] * wanted / steps * 0.5);
+            let e = along(which, half);
+            for k in 0..3 {
+                it.at[k] += e[k] * wanted / steps;
+            }
+        }
+        if !(it.at[0].abs() + it.at[1].abs() + it.at[2].abs() < 400.0) {
+            it.at = [0, 1, 2].map(|k| middle[k] + (random(i as u32 + frame, k as u32) - 0.5) * wide * 0.1);
+        }
+        let fast = maths::dot(d, d).sqrt() * pace / wide * 0.45;
+        let p = [0, 1, 2].map(|k| (it.at[k] - middle[k]) * scale);
+        // The butterfly stands up.
+        let at = if which == 0 { [p[0], p[2], -p[1]] } else { p };
+        list.push(Point { at, size: now[attractor::SIZE], color: color(&now[attractor::LOW..], &now[attractor::HIGH..], fast), speed: [0.0; 3], random: it.random });
+    }
+}
+
+pub fn flock(now: &[f32], points: &[Point], scare: &[f32], dt: f32, moved: &mut Vec<Point>) {
+    let old = moved.len().min(points.len());
+    moved.truncate(points.len());
+    let fast = now[flock::SPEED];
+    for (i, it) in points[old..].iter().enumerate() {
+        let way = maths::unit([0, 1, 2].map(|k| random((old + i) as u32, k as u32 + 40) - 0.5));
+        moved.push(Point { speed: way.map(|x| x * fast), ..*it });
+    }
+    if dt > 0.0 && !moved.is_empty() {
+        let reach = now[flock::REACH].max(0.01);
+        let near = Near::new(moved, reach);
+        let before = moved.clone();
+        let half = now[flock::ROOM] * 0.5;
+        for (i, it) in moved.iter_mut().enumerate() {
+            let (mut way, mut middle, mut apart, mut seen) = ([0.0f32; 3], [0.0f32; 3], [0.0f32; 3], 0.0f32);
+            // A bird only heeds a few others, and that keeps a crowd from getting slow.
+            near.around(it.at, |j| {
+                let other = &before[j];
+                let gap = maths::minus(before[i].at, other.at);
+                let far = maths::dot(gap, gap);
+                if j != i && far < reach * reach {
+                    seen += 1.0;
+                    let close = 1.0 / (far + reach * reach * 0.02);
+                    for k in 0..3 {
+                        way[k] += other.speed[k];
+                        middle[k] += other.at[k];
+                        apart[k] += gap[k] * close;
+                    }
+                }
+                seen < 24.0
+            });
+            let mut pull = [0.0f32; 3];
+            if seen > 0.0 {
+                for k in 0..3 {
+                    pull[k] += (way[k] / seen - it.speed[k]) * 3.0 * now[flock::FOLLOW];
+                    pull[k] += (middle[k] / seen - it.at[k]) / reach * 2.0 * fast * now[flock::GATHER];
+                    pull[k] += apart[k] / seen * reach * 0.8 * fast * now[flock::APART];
+                }
+            }
+            for k in 0..3 {
+                let over = it.at[k].abs() - half * 0.8;
+                if over > 0.0 {
+                    pull[k] -= it.at[k].signum() * over / (half * 0.2).max(1e-3) * 4.0 * fast;
+                }
+                pull[k] += (random(i as u32 ^ (it.at[k].to_bits() >> 6), k as u32) - 0.5) * 1.5 * fast;
+                it.speed[k] += pull[k] * dt;
+                if !scare.is_empty() {
+                    it.speed[k] += maths::unit(it.at)[k] * 4.0 * fast * (0.5 + it.random);
+                }
+            }
+            let size = maths::dot(it.speed, it.speed).sqrt().max(1e-6);
+            // Neither too slow nor much too fast.
+            let wanted = size.max(fast * 0.6).min(fast * 4.0);
+            let wanted = if wanted > fast { wanted + (fast - wanted) * (dt * 1.5).min(1.0) } else { wanted };
+            for k in 0..3 {
+                it.speed[k] *= wanted / size;
+                it.at[k] += it.speed[k] * dt;
+            }
+        }
+    }
+    for (it, start) in moved.iter_mut().zip(points) {
+        *it = Point { at: it.at, speed: it.speed, ..*start };
+    }
+}
+
+/// Moves, turns and scales. The first seven settings of both nodes are the same.
+pub struct Place {
+    rows: [[f32; 3]; 3],
+    to: [f32; 3],
+    pub scale: f32,
+    /// The turn around the upright axis, for copies.
+    pub around: f32,
+}
+
+impl Place {
+    pub fn of(now: &[f32]) -> Place {
+        let turn = |i: usize| (maths::cos(now[i] * TURN / 360.0), maths::sin(now[i] * TURN / 360.0));
+        let ((ca, sa), (cb, sb), (cc, sc)) = (turn(move_mesh::TURN_X), turn(move_mesh::TURN_Y), turn(move_mesh::TURN_Z));
+        // Sideways, then over, then around.
+        let first = [[cc, -sc, 0.0], [ca * sc, ca * cc, -sa], [sa * sc, sa * cc, ca]];
+        let rows = [
+            [0, 1, 2].map(|k| cb * first[0][k] + sb * first[2][k]),
+            first[1],
+            [0, 1, 2].map(|k| -sb * first[0][k] + cb * first[2][k]),
+        ];
+        Place { rows, to: [now[move_mesh::X], now[move_mesh::Y], now[move_mesh::Z]], scale: now[move_mesh::SCALE], around: now[move_mesh::TURN_Y] * TURN / 360.0 }
+    }
+    pub fn turned(&self, it: [f32; 3]) -> [f32; 3] {
+        self.rows.map(|row| maths::dot(row, it))
+    }
+    pub fn at(&self, it: [f32; 3]) -> [f32; 3] {
+        let p = self.turned(it);
+        [0, 1, 2].map(|k| p[k] * self.scale + self.to[k])
+    }
+}
+
+pub fn moved(now: &[f32], points: &[Point], list: &mut Vec<Point>) {
+    let place = Place::of(now);
+    list.clear();
+    list.extend(points.iter().map(|it| Point { at: place.at(it.at), size: it.size * now[move_points::SIZE], speed: place.turned(it.speed), ..*it }));
+}
+
+pub fn joined(all: &[Rc<Vec<Point>>], list: &mut Vec<Point>) {
+    list.clear();
+    for it in all {
+        list.extend_from_slice(&it[..it.len().min(MOST - list.len())]);
+    }
 }

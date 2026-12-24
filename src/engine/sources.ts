@@ -20,6 +20,10 @@ interface Kept {
   drawn?: string;
   timer?: number;
   url?: string;
+  socket?: WebSocket;
+  numbers?: number[];
+  count?: number;
+  isGone?: boolean;
 }
 
 export function blobOf({ type, data }: Asset): Blob {
@@ -63,12 +67,25 @@ export interface Inputs {
   mouse: { x: number; y: number; isDown: boolean; presses: number };
   keys: Set<string>;
   pressed: string[];
+  /** By the id of a Button node. */
+  buttons: { held: Set<number>; presses: number[] };
+}
+
+/** The numbers in a message: JSON of any shape, or words with spaces or commas between them. */
+export function numbersIn(text: string): number[] {
+  const all: number[] = [];
+  const find = (it: unknown) => {
+    if (typeof it === 'number' || typeof it === 'boolean') all.push(Number(it));
+    else if (it && typeof it === 'object') Object.values(it).forEach(find);
+  };
+  try { find(JSON.parse(text)); } catch { text.split(/[\s,;]+/).forEach((it) => { if (it && Number.isFinite(Number(it))) all.push(Number(it)); }); }
+  return all.slice(0, 256);
 }
 
 /** Everything that nodes get from the page: files, cameras, sound, keys and words. */
 export class Sources {
   flow: Flow;
-  readonly inputs: Inputs = { mouse: { x: 0, y: 0, isDown: false, presses: 0 }, keys: new Set(), pressed: [] };
+  readonly inputs: Inputs = { mouse: { x: 0, y: 0, isDown: false, presses: 0 }, keys: new Set(), pressed: [], buttons: { held: new Set(), presses: [] } };
   private nodes = new Map<number, FlowNode>();
   private kept = new Map<number, Kept>();
   private loads = new Set<Promise<unknown>>();
@@ -101,6 +118,8 @@ export class Sources {
     it.box?.remove();
     if (it.url) URL.revokeObjectURL(it.url);
     clearInterval(it.timer);
+    it.isGone = true;
+    it.socket?.close();
     if (it.texture) this.gpu.drop(it.texture);
     this.kept.delete(id);
   }
@@ -178,6 +197,7 @@ export class Sources {
       case 'text': return this.words(node, numbers);
       case 'picture': return this.picture(node, numbers);
       case 'video': return this.video(node, numbers, time);
+      case 'window': return this.window(node, numbers);
       case 'camera': return this.camera(node, numbers);
       case 'animation': return this.animation(node, numbers, time, picture);
       default: return 0;
@@ -280,6 +300,29 @@ export class Sources {
     return this.send(it);
   }
 
+  private window(node: FlowNode, [fit]: Float32Array): number {
+    const it = this.kept.get(node.id);
+    if (!it?.video) return 0;
+    if (it.video.readyState >= 2) {
+      this.fit(it, it.video, it.video.videoWidth, it.video.videoHeight, fit);
+      this.send(it);
+    }
+    return it.texture;
+  }
+  /** Asks which window to show. The browser only lets a click do that. */
+  async chooseWindow(id: number) {
+    const node = this.nodes.get(id);
+    if (!node) return;
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 } }).catch(() => null);
+    if (!stream) return;
+    const old = this.kept.get(id);
+    if (old) this.forget(id, old);
+    const it = this.of(node, ''), video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, srcObject: stream });
+    it.stream = stream;
+    await video.play();
+    it.video = video;
+  }
+
   private animation(node: FlowNode, [speed, loop, fit, value]: Float32Array, time: number, picture: number): number {
     const name = String(node.settings.file);
     if (!name) return 0;
@@ -349,6 +392,24 @@ export class Sources {
         const wanted = String(node.settings.keys).split(' ').filter(Boolean).map((it) => it.toLowerCase());
         return write(0, wanted.map((it) => [keys.has(it) ? 1 : 0]), pressed.filter((it) => wanted.includes(it)).map(() => 1));
       }
+      case 'button': return write(0, [[this.inputs.buttons.held.has(id) ? 1 : 0]], this.inputs.buttons.presses.filter((it) => it === id).map(() => 1));
+      case 'gamepad': {
+        const pad = navigator.getGamepads()[Math.round(numbers[0]) - 1], down = pad?.buttons.filter((it) => it.pressed).length ?? 0, it = this.of(node, '');
+        const [x = 0, y = 0, x2 = 0, y2 = 0] = pad?.axes ?? [], before = it.count ?? 0;
+        it.count = down;
+        return write(0, [x, -y, x2, -y2, pad?.buttons[6]?.value ?? 0, pad?.buttons[7]?.value ?? 0].map((n) => [n]), new Array(Math.max(0, down - before)).fill(1));
+      }
+      case 'clock': {
+        const now = new Date(), [h, m] = [now.getHours(), now.getMinutes()], s = now.getSeconds() + now.getMilliseconds() / 1000, it = this.of(node, '');
+        const isNew = it.count !== undefined && it.count !== now.getSeconds();
+        it.count = now.getSeconds();
+        return write(0, [[h], [m], [s], [(h * 3600 + m * 60 + s) / 86400]], isNew ? [1] : []);
+      }
+      case 'messages': {
+        const it = this.listen(node), count = it.count ?? 0;
+        it.count = 0;
+        return write(0, (it.numbers?.length ? it.numbers : [0]).map((n) => [n]), new Array(Math.min(count, 64)).fill(1));
+      }
       case 'midi': {
         this.openMidi(id);
         const { note, strength, held, knobs, presses } = this.midi, [channel, knob] = numbers.map(Math.round);
@@ -386,6 +447,31 @@ export class Sources {
     return this.kept.get(id)?.sound;
   }
 
+  private listen(node: FlowNode): Kept {
+    const url = String(node.settings.url).trim(), it = this.of(node, url);
+    if (!url || it.isLoading !== undefined) return it;
+    it.isLoading = false;
+    const open = () => {
+      if (it.isGone) return;
+      let socket: WebSocket;
+      try { socket = it.socket = new WebSocket(url); } catch { return this.onProblem(node.id, 'The address has to start with ws:// or wss://.'); }
+      socket.onopen = () => this.onProblem(node.id, '');
+      socket.onmessage = ({ data }) => {
+        const numbers = numbersIn(String(data));
+        if (numbers.length) it.numbers = numbers;
+        it.count = (it.count ?? 0) + 1;
+      };
+      // The other program may start later, or start again.
+      socket.onclose = () => {
+        if (it.isGone) return;
+        this.onProblem(node.id, 'Nobody answers there. It tries again.');
+        setTimeout(open, 2000);
+      };
+    };
+    open();
+    return it;
+  }
+
   private openMidi(id: number) {
     const midi = this.midi;
     if (midi.asked) return;
@@ -416,6 +502,7 @@ export class Sources {
   endFrame() {
     this.inputs.mouse.presses = 0;
     this.inputs.pressed.length = 0;
+    this.inputs.buttons.presses.length = 0;
     this.midi.presses.length = 0;
   }
 

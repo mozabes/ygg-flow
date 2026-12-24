@@ -188,5 +188,164 @@ mkdirSync('public/examples', { recursive: true });
   it.add('screen', {}, [it.add('blend', { mode: 'Add' }, [back, dots])]);
   write('stars', 'Shapes that spring to a new place each beat. One follows your mouse.', it);
 }
+{
+  const it = new Build('Beat machine', 32);
+  it.add('note', { text: 'Click the squares to change the beat.\nShift+click makes a softer one.' });
+  const clock = it.add('time', { tempo: 480 }, [], 'Sixteenths');
+  const next: Ref = [clock, 1];
+  const drum = it.add('steps', { steps: '1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 1' }, [next], 'Drum steps');
+  const hat = it.add('steps', { steps: '0 0 1 0 0 0 1 0 0 0 1 0 0.5 0 1 0.5' }, [next], 'Hiss steps');
+  const bass = it.add('steps', { steps: '0.3 0 0.3 0 0 0.3 0 0.7 0.3 0 0.3 0 0 0.8 0 1' }, [next], 'Bass steps');
+  const lead = it.add('steps', { steps: '0.4 0 0 0.7 0 0 0.9 0 0 0 0.7 0 0 0.4 0 0\n0.4 0 0 0.7 0 0 1 0 0 0.9 0 0 0.7 0 0 0' }, [next], 'Melody steps');
+  const drumFall = it.add('envelope', { rise: 0, stay: 0.02, fall: 0.22, curve: 2 }, [[drum, 1]], 'Drum');
+  const hatFall = it.add('envelope', { rise: 0, stay: 0, fall: 0.07, curve: 2 }, [[hat, 1]], 'Hiss');
+  const bassFall = it.add('envelope', { rise: 0.01, stay: 0.06, fall: 0.18, curve: 1 }, [[bass, 1]], 'Bass');
+  const leadFall = it.add('envelope', { rise: 0.01, stay: 0.03, fall: 0.4, curve: 2 }, [[lead, 1]], 'Melody');
+  const drumTone = it.add('tone', { shape: 'Soft', note: 24, volume: 0 }, [], 'Drum tone');
+  it.drive(drumTone, 'volume', drumFall, 0.85);
+  it.drive(drumTone, 'note', drumFall, 30);
+  const hiss = it.add('tone', { shape: 'Hiss', volume: 0 }, [], 'Hiss tone');
+  it.drive(hiss, 'volume', hatFall, 0.16);
+  const thin = it.add('soundFilter', { how: 'High', pitch: 7000 }, [hiss], 'Only the high part');
+  // A step is a hit at any height, and its height is the note.
+  const bassNote = it.add('hold', {}, [bass, [bass, 1]], 'Bass note');
+  const bassTone = it.add('tone', { shape: 'Bright', note: 30, volume: 0 }, [], 'Bass tone');
+  it.drive(bassTone, 'note', bassNote, 10);
+  it.drive(bassTone, 'volume', bassFall, 0.4);
+  const cut = it.add('slider', { value: 700, low: 100, high: 4000 }, [], 'Bass brightness');
+  const round = it.add('soundFilter', { how: 'Low', pitch: 0, ring: 0.7 }, [bassTone], 'Round it off');
+  it.drive(round, 'pitch', cut, 1);
+  const leadNote = it.add('hold', {}, [lead, [lead, 1]], 'Melody note');
+  const leadTone = it.add('tone', { shape: 'Hollow', note: 57, volume: 0 }, [], 'Melody tone');
+  it.drive(leadTone, 'note', leadNote, 20);
+  it.drive(leadTone, 'volume', leadFall, 0.22);
+  const back = it.add('echo', { seconds: 0.375, keep: 0.5, amount: 0.5 }, [leadTone]);
+  const all = it.add('math', { does: 'A + B' }, [it.add('math', { does: 'A + B' }, [drumTone, thin], 'Drums'), it.add('math', { does: 'A + B' }, [round, back], 'Notes')], 'All of it');
+  it.add('speaker', {}, [all]);
+
+  const rings = it.add('pattern', { shape: 'Rings', size: 0.16, share: 0.3, speed: 2, back: '#0c0a1f', front: '#38206b' }, [], 'Rings');
+  it.drive(rings, 'share', drumFall, 0.5);
+  const star = it.add('flat', { shape: 'Star', sides: 8, size: 0.3, color: '#ffb454' }, [], 'Drum star');
+  it.drive(star, 'size', drumFall, 0.55);
+  it.drive(star, 'turn', [clock, 0], 6, 1);
+  const hoop = it.add('flat', { shape: 'Polygon', sides: 6, size: 0.9, line: 0.02, color: '#ff4f81' }, [], 'Bass hoop');
+  it.drive(hoop, 'line', bassFall, 0.09);
+  it.drive(hoop, 'turn', bassNote, 60);
+  const dot = it.add('flat', { shape: 'Circle', size: 0.12, x: -1.2, y: -0.62, color: '#5ad1ff' }, [], 'Melody dot');
+  it.drive(dot, 'size', leadFall, 0.12);
+  const glide = it.add('spring', { speed: 3, bounce: 0.6 }, [leadNote]);
+  it.drive(dot, 'x', glide, 2.6);
+  it.drive(dot, 'y', glide, 1.2);
+  const picture = it.add('layers', {}, [rings, hoop, star, dot]);
+  const light = it.add('rays', { length: 0.5, strength: 0.9, cut: 0.45 }, [picture]);
+  it.add('screen', {}, [light]);
+  it.add('record', {}, [light, all]);
+  write('beat-machine', 'Drums, bass and melody, all made of nodes. Click the steps to change them.', it);
+}
+{
+  const it = new Build('Coral', 60);
+  it.add('note', { text: 'Move the mouse over the output: it grows where you are.' });
+  const mouse = it.add('mouse'), follow = it.add('smooth', { rise: 0.15, fall: 0.15 }, [mouse]);
+  const dot = it.add('flat', { shape: 'Circle', size: 0.05, soft: 0.3, color: '#8c8c8c' }, [], 'Where you are');
+  it.drive(dot, 'x', follow, 1.78, 0);
+  it.drive(dot, 'y', follow, 1, 1);
+  const again = it.add('button', {}, [], 'Start again');
+  const grow = it.add('grow', { kind: 'Coral', speed: 12, low: '#000000', high: '#ffffff' }, [dot, [again, 1]]);
+  const soft = it.add('blur', { size: 0.012 }, [grow], 'Depth');
+  const colors = it.add('recolor', { one: '#050a1e', two: '#0f4c81', three: '#ff6f61', four: '#ffe8c2' }, [soft]);
+  const wave = it.add('wave', { speed: 0.04, low: -0.25, high: 0.25 });
+  it.drive(colors, 'offset', wave, 1);
+  const lines = it.add('edges', { strength: 1.5, over: 1, color: '#fff3dc' }, [colors]);
+  it.add('screen', {}, [lines]);
+  write('coral', 'Two liquids that react and grow. It grows where your mouse is.', it);
+}
+{
+  const it = new Build('Butterfly', 60);
+  const speed = it.add('slider', { value: 0.6, low: 0, high: 3 }, [], 'Speed');
+  const path = it.add('attractor', { which: 'Butterfly', count: 40000, speed: 0, width: 3, size: 0.45, low: '#3056ff', high: '#ff7a4d' });
+  it.drive(path, 'speed', speed, 1);
+  const time = it.add('time');
+  const film = it.add('render', { around: 20, above: 8, distance: 3.6, points: 0.9, back: '#04050c' }, [null, null, path]);
+  it.drive(film, 'around', time, 8);
+  const before = it.add('feedback', { keep: 0.86, zoom: 1 });
+  const both = it.add('blend', { mode: 'Lighter' }, [before, film], 'With trails');
+  it.wire(both, before, 0);
+  const glow = it.add('blur', { size: 0.03, glow: 0.7 }, [both], 'Glow');
+  it.add('screen', {}, [glow]);
+  write('butterfly', '40,000 points on a path that never repeats.', it);
+}
+{
+  const it = new Build('Ribbons', 60);
+  const start = it.add('scatter', { count: 140, shape: 'Ball', width: 2, vary: 0.6, from: '#ff5d8f', to: '#5ad1ff' });
+  const scare = it.add('button', {}, [], 'Scare them');
+  const birds = it.add('flock', { speed: 1.6, reach: 0.9, room: 2.7, gather: 0.6, apart: 1.4 }, [start, [scare, 1]]);
+  const trails = it.add('trails', { length: 60, every: 2, shrink: 1 }, [birds]);
+  const tubes = it.add('tube', { count: 140, width: 0.04, sides: 6 }, [trails], 'A tube for each');
+  const turn = it.add('time');
+  const film = it.add('render', { above: 18, distance: 4.4, shade: 0.35, shine: 0.7, back: '#0b0d1a' }, [tubes]);
+  it.drive(film, 'around', turn, 5);
+  const glow = it.add('blur', { size: 0.025, glow: 0.35 }, [film], 'Glow');
+  it.add('screen', {}, [glow]);
+  write('ribbons', 'A flock of 140, and a tube along each path. Press the button to scare them.', it);
+}
+{
+  const it = new Build('Constellation', 60);
+  const start = it.add('scatter', { count: 700, shape: 'Ball', width: 3.4, from: '#8fb7ff', to: '#ffd6a5', size: 1 });
+  const drift = it.add('push', { swirl: 0.25, wander: 0.8, home: 0.6, drag: 1.2 }, [start]);
+  const links = it.add('links', { reach: 0.34, most: 4, width: 0.004, color: '#5f86ff' }, [drift]);
+  const ball = it.add('shapes', { shape: 'Ball', width: 1.1, height: 1.1, depth: 1.1, detail: 12 });
+  const bent = it.add('deform', { how: 'Noise', amount: 0.35 }, [ball]);
+  const wires = it.add('wireframe', { width: 0.006 }, [bent]);
+  const turned = it.add('moveMesh', {}, [wires], 'Turn it');
+  const time = it.add('time');
+  it.drive(turned, 'turnY', time, -24);
+  it.drive(turned, 'turnX', time, 9);
+  const film = it.add('render', { distance: 3.6, above: 12, points: 1.4, shade: 0.8, color: '#ff9e7a', back: '#050713' }, [links, turned, drift]);
+  it.drive(film, 'around', time, 4);
+  const glow = it.add('blur', { size: 0.02, glow: 0.8 }, [film], 'Glow');
+  it.add('screen', {}, [glow]);
+  write('constellation', 'Lines between points that come near, around a wire ball.', it);
+}
+{
+  const it = new Build('Stained glass', 60);
+  it.add('note', { text: 'Drag the pad and the sliders, and press the button. With nothing selected, the settings show them all together.' });
+  const sun = it.add('pad', { x: 0.3, y: 0.4 }, [], 'Where the sun is');
+  const size = it.add('slider', { value: 6, low: 2, high: 20 }, [], 'Size of the glass');
+  const strength = it.add('slider', { value: 1.4, low: 0, high: 4 }, [], 'Sunlight');
+  const kick = it.add('button', {}, [], 'Shake');
+  const move = it.add('spring', { speed: 1, bounce: 0.5 }, [sun], 'Slowly there');
+  const shake = it.add('envelope', { rise: 0.02, stay: 0, fall: 1.2, curve: 2 }, [[kick, 1]]);
+  const glass = it.add('cells', { how: 'Colors', scale: 0.5, speed: 0.25, width: 0.045, low: '#0d3b8c', high: '#ff5c7a' });
+  it.drive(glass, 'scale', size, 1);
+  const hues = it.add('noise', { scale: 1.2, speed: 0.15, color: true, contrast: 1.6 }, [], 'More colors');
+  const mixed = it.add('blend', { mode: 'Screen', amount: 0.45 }, [glass, it.add('blend', { mode: 'Multiply' }, [hues, glass], 'Only in the glass')]);
+  const bent = it.add('warp', { how: 'Waves', amount: 0, scale: 5, speed: 3 }, [mixed], 'Shaken');
+  it.drive(bent, 'amount', shake, 0.25);
+  const light = it.add('rays', { length: 0.75, strength: 0, cut: 0.35 }, [bent]);
+  it.drive(light, 'strength', strength, 1);
+  it.drive(light, 'x', move, 1.78, 0);
+  it.drive(light, 'y', move, 1, 1);
+  it.add('screen', {}, [it.add('style', { how: 'Dark corners', amount: 0.8 }, [light])]);
+  write('stained-glass', 'A pad, sliders and a button to play it by hand.', it);
+}
+{
+  const it = new Build('Your camera', 60);
+  it.add('note', { text: 'It asks for your camera. Nothing leaves this page.' });
+  const camera = it.add('camera', { fit: 'Fill' });
+  const time = it.add('time', { tempo: 15 });
+  const slices = it.add('scan', { way: 'Across', seconds: 5, line: 0.004, color: '#ff4f81' }, [camera], 'Move while the line passes');
+  const lines = it.add('edges', { strength: 3 }, [camera]);
+  const before = it.add('feedback', { keep: 0.92, zoom: 1.02 });
+  const both = it.add('blend', { mode: 'Lighter' }, [before, lines], 'Lines with trails');
+  it.wire(both, before, 0);
+  const neon = it.add('recolor', { one: '#05030f', two: '#3a1078', three: '#ff3e8a', four: '#fff1b8' }, [both], 'Neon');
+  const dots = it.add('style', { how: 'Dots', size: 11 }, [camera]);
+  const heat = it.add('recolor', { repeat: 1.6 }, [camera], 'Heat');
+  const which = it.add('count', {}, [[time, 1]], 'The next look');
+  const looks = it.add('switch', { which: 1 }, [slices, neon, dots, heat], 'Four looks');
+  it.drive(looks, 'which', which, 1);
+  it.add('screen', {}, [looks]);
+  write('camera', 'Four looks at you, one after the other. It asks for your camera.', it);
+}
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);
