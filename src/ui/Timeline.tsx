@@ -1,5 +1,5 @@
-import { Button, NumberInput, PauseIcon, PlayIcon, Select, SkipBackIcon, Stack, Text, TrashIcon } from '@mozabes/ygg-ui';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, ChevronDownIcon, ChevronUpIcon, NumberInput, PauseIcon, PlayIcon, Select, SkipBackIcon, Stack, Text, Tooltip, TrashIcon } from '@mozabes/ygg-ui';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as edits from '../flow/edits.ts';
 import { newDrag, useStore } from '../flow/store.ts';
 import { EASES, nameOf, settingOf, type Ease, type FlowNode, type Key } from '../flow/types.ts';
@@ -14,8 +14,15 @@ type Lane = { id: string; node: FlowNode; key?: string; isSound?: boolean };
 /** Steps between the ruler's marks that people count in. */
 const step = (pixelsPerSecond: number) => [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((it) => it * pixelsPerSecond >= 70) ?? 1200;
 
-/** With `isBar`, only what plays and pauses. */
-export function Timeline({ isBar }: { isBar?: boolean }) {
+interface Props {
+  /** Only what plays and pauses. */
+  isBar?: boolean;
+  onToggle(): void;
+  /** Told how high it is with everything in it. */
+  onHeight?(pixels: number): void;
+}
+
+export function Timeline({ isBar, onToggle, onHeight }: Props) {
   const session = useSession(), { store } = session;
   const flow = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected);
   const isPlaying = useIsPlaying();
@@ -23,6 +30,7 @@ export function Timeline({ isBar }: { isBar?: boolean }) {
   const [zoom, setZoom] = useState(1);
   const scroller = useRef<HTMLDivElement>(null), area = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), clockText = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState(800);
+  const bar = useRef<HTMLDivElement>(null), names = useRef<HTMLDivElement>(null), hint = useRef<HTMLParagraphElement>(null);
   const lanes = useMemo<Lane[]>(() => flow.nodes.flatMap((node) => [
     ...(node.kind === 'audio' ? [{ id: `${node.id} sound`, node, isSound: true }] : node.clip ? [{ id: `${node.id} clip`, node }] : []),
     ...Object.keys(node.keys).map((key) => ({ id: `${node.id} ${key}`, node, key })),
@@ -34,6 +42,12 @@ export function Timeline({ isBar }: { isBar?: boolean }) {
     watch.observe(scroller.current);
     return () => watch.disconnect();
   }, []);
+  useLayoutEffect(() => {
+    if (!onHeight || !names.current) return;
+    const top = names.current.getBoundingClientRect().top, last = hint.current ?? names.current.lastElementChild!;
+    const scrollbar = scroller.current!.offsetHeight - scroller.current!.clientHeight;
+    onHeight(bar.current!.offsetHeight + last.getBoundingClientRect().bottom - top + scrollbar + 12);
+  }, [onHeight, lanes.length, zoom > 1]);
   // Once something else is clicked, Delete is about that.
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -96,12 +110,12 @@ export function Timeline({ isBar }: { isBar?: boolean }) {
 
   return (
     <section ref={section} className={styles.timeline} aria-label="Timeline">
-      <Stack direction="row" gap="medium" align="center" className={styles.bar}>
+      <Stack ref={bar} direction="row" gap="medium" align="center" className={styles.bar} onClick={(e) => { if (!(e.target as Element).closest('button, [data-keep]')) onToggle(); }}>
         <Button size="small" variant="text" circle aria-label="Back to the start" onClick={() => session.seek(0)}><SkipBackIcon /></Button>
         <Button size="small" variant="primary" circle aria-label={isPlaying ? 'Pause' : 'Play'} onClick={() => session.play()}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</Button>
-        <Text as="span" numeric size="small"><span ref={clockText} /> <span className={styles.faint}>of {clock(flow.length)}</span></Text>
+        <Text as="span" numeric size="small" data-keep><span ref={clockText} /> <span className={styles.faint}>of {clock(flow.length)}</span></Text>
         {chosen && chosenKey && (
-          <Stack direction="row" gap="small" align="center" className={styles.keyEdit}>
+          <Stack direction="row" gap="small" align="center" className={styles.keyEdit} data-keep>
             <Text as="span" size="small" tone="muted">{nameOf(store.node(chosen.node)!)}, {settingOf(store.node(chosen.node)!, chosen.key)?.label.toLowerCase()}</Text>
             <NumberInput size="small" aria-label="Value" value={chosenKey.value} step={0.01} onChange={(value) => editKey({ value })} />
             <Select size="small" inline aria-label="How it goes on" value={chosenKey.ease} onChange={(e) => editKey({ ease: e.target.value as Ease })}>
@@ -111,9 +125,12 @@ export function Timeline({ isBar }: { isBar?: boolean }) {
           </Stack>
         )}
         <Stats />
+        <Tooltip content={`${isBar ? 'Open' : 'Close'}: timeline (T)`}>
+          <Button size="small" variant="text" circle aria-label={`${isBar ? 'Open' : 'Close'} the timeline`} aria-expanded={!isBar} onClick={onToggle}>{isBar ? <ChevronUpIcon /> : <ChevronDownIcon />}</Button>
+        </Tooltip>
       </Stack>
       {!isBar && <div className={styles.body}>
-        <div className={styles.names}>
+        <div ref={names} className={styles.names}>
           <div className={styles.corner} />
           {lanes.map((it) => (
             <Button key={it.id} size="small" variant="text" block className={styles.name} data-selected={selected.has(it.node.id) || undefined} onClick={() => { store.enter(it.node.within); store.select([it.node.id]); }}>
@@ -180,7 +197,7 @@ export function Timeline({ isBar }: { isBar?: boolean }) {
             })}
             <div ref={head} className={styles.head} />
           </div>
-          {!lanes.length && <Text size="small" tone="muted" className={styles.hint}>Press the diamond beside a setting to move it over time.</Text>}
+          {!lanes.length && <Text ref={hint} size="small" tone="muted" className={styles.hint}>Press the diamond beside a setting to move it over time.</Text>}
         </div>
       </div>}
     </section>

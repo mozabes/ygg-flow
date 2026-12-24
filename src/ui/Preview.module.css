@@ -60,3 +60,9 @@
 }
 .table th { color: var(--ygg-text-muted); font-weight: var(--ygg-font-weight-medium); }
 .table[data-large] { overflow: auto; }
+
+/* As high as its chart and its channels. */
+.signal[data-large] { height: auto; min-height: 11.5rem; contain: content; }
+.channels { display: grid; gap: var(--ygg-spacing-x-small); margin: 0; padding: var(--ygg-spacing-small) var(--ygg-spacing-medium) var(--ygg-spacing-medium); list-style: none; }
+.channels li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--ygg-spacing-small); }
+.channels i { width: 0.6rem; height: 0.6rem; border-radius: var(--ygg-border-radius-circle); }

@@ -80,7 +80,10 @@ function Picture({ node, output = 0, type, label, isLarge }: Props) {
 /** One channel is a line of its last seconds, a few are lines together, and many are bars of what they are now. */
 function SignalChart({ node, output = 0, label, isLarge }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  const session = useSession();
   const [state, setState] = useState<{ text: string; isEmpty: boolean }>({ text: '', isEmpty: true });
+  /** What each channel is called, and what it is now. */
+  const [channels, setChannels] = useState<[string, string][]>([]);
   useShown(() => {
     let chart: ChartHandle<any> | null = null, shape = '';
     return {
@@ -89,8 +92,12 @@ function SignalChart({ node, output = 0, label, isLarge }: Props) {
         if (s.type !== 'signal') return setState((old) => (old.isEmpty ? old : { text: '', isEmpty: true }));
         const text = s.count === 1 ? short(s.last[0]) : `${s.count} channels`;
         setState((old) => (old.text === text && !old.isEmpty ? old : { text, isEmpty: false }));
+        if (isLarge) {
+          const names = s.count > 1 && s.count <= 8 ? session.engine.names(node, output).split('\n') : [];
+          setChannels(names.map((name, c) => [name, short(s.last[c])]));
+        }
         if (!box.current) return;
-        const wanted = s.count > 8 ? 'bars' : s.count > 1 && isLarge ? 'lines' : 'line';
+        const wanted = s.count > 8 ? 'bars' : s.count > 1 ? 'lines' : 'line';
         if (wanted !== shape) {
           box.current.replaceChildren();
           chart = null;
@@ -98,7 +105,7 @@ function SignalChart({ node, output = 0, label, isLarge }: Props) {
         shape = wanted;
         const plain = { label, animate: false, legend: false, renderer: 'canvas' as const, height: isLarge ? 180 : 78 };
         const [def, props] = wanted === 'lines'
-          ? [lineDef, { ...plain, data: s.lines.flatMap((line, c) => line.map((y, x) => ({ x, y, series: String(c + 1) }))), series: 'series', formatX: () => '' }]
+          ? [lineDef, { ...plain, data: s.lines.flatMap((line, c) => line.map((y, x) => ({ x, y, series: String(c + 1) }))), series: 'series', formatX: () => '', yDomain: domain(s.lines.flat()) }]
           : wanted === 'bars' && isLarge
             ? [barDef, { ...plain, data: s.last.map((y, i) => ({ x: String(i + 1), y })) }]
             : [sparklineDef, {
@@ -113,7 +120,14 @@ function SignalChart({ node, output = 0, label, isLarge }: Props) {
   return (
     <div className={styles.signal} data-large={isLarge || undefined}>
       <div ref={box} className={styles.chart} />
-      {state.isEmpty ? <Empty>Nothing yet</Empty> : <span className={styles.note}>{state.text}</span>}
+      {state.isEmpty ? <Empty>Nothing yet</Empty> : !channels.length && <span className={styles.note}>{state.text}</span>}
+      {!state.isEmpty && channels.length > 0 && (
+        <ul className={styles.channels}>
+          {channels.map(([name, value], c) => (
+            <li key={c}><i style={{ background: `var(--yggc-series-${c + 1})` }} /><Text as="span" size="small">{name}</Text><Text as="span" size="small" tone="muted" numeric>{value}</Text></li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

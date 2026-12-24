@@ -8,10 +8,13 @@
 .bar {
   flex: none;
   min-height: 3.25rem;
+  cursor: pointer;
+  user-select: none;
   padding-inline: var(--ygg-spacing-medium);
 }
 .keyEdit { margin-inline-start: var(--ygg-spacing-large); }
 .keyEdit [data-slot='number-input'] { width: 8rem; }
+[data-keep] { cursor: auto; }
 .stats { margin-inline-start: auto; }
 .faint { color: var(--ygg-text-faint); }
 .body {

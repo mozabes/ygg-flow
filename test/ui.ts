@@ -342,7 +342,7 @@ steps.push(['the library, settings and timeline open and close, and it is rememb
   await button('Timeline');
   await wait(400);
   const closed = await openPanels();
-  assert.ok(!closed.library && !closed.settings && closed.play && closed.graph > before.graph + 100, JSON.stringify([before, closed]));
+  assert.ok(!closed.library && !closed.settings && closed.play && closed.graph > before.graph + 40, JSON.stringify([before, closed]));
   await page.reload();
   await page.waitForFunction('window.flow');
   await wait(200);
@@ -357,9 +357,37 @@ steps.push(['the library, settings and timeline open and close, and it is rememb
   await press('t');
   await wait(400);
   const open = await openPanels();
-  assert.ok(open.library && open.settings && open.graph < closed.graph - 100, JSON.stringify(open));
+  assert.ok(open.library && open.settings && open.graph < closed.graph - 40, JSON.stringify(open));
   assert.ok(await isFilled());
   await press('b');
+}]);
+steps.push(['the timeline is as high as its content, and a click on its bar closes and opens it', async () => {
+  const look = () => page.evaluate(() => {
+    const all = [...document.querySelectorAll<HTMLElement>('[aria-label="Timeline"]')].filter((it) => it.tagName === 'SECTION' && it.checkVisibility({ visibilityProperty: true }));
+    const it = all[0], bar = it.firstElementChild!.getBoundingClientRect(), rows = it.querySelector('[class*=names]')?.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+    return { count: all.length, isOpen: !!rows, x: bar.x + bar.width / 2, y: bar.y + bar.height / 2, left: innerHeight - rows };
+  });
+  await page.goto(page.url().split('?')[0] + '?example=mountain-badge');
+  await page.waitForFunction('window.flow');
+  await wait(600);
+  const open = await look();
+  assert.ok(open.count === 1 && open.isOpen && open.left >= 0 && open.left < 24, JSON.stringify(open));
+  const time = await page.evaluate(() => { const it = document.querySelector('section[aria-label="Timeline"] [data-keep]')!.getBoundingClientRect(); return [it.x + it.width / 2, it.y + it.height / 2]; });
+  await page.mouse.click(time[0], time[1]);
+  await wait(200);
+  assert.ok((await look()).isOpen, 'the time closed it');
+  await page.mouse.click(open.x, open.y);
+  await wait(300);
+  const closed = await look();
+  assert.ok(closed.count === 1 && !closed.isOpen, JSON.stringify(closed));
+  await page.mouse.click(closed.x, closed.y);
+  await wait(300);
+  const again = await look();
+  assert.ok(again.isOpen && Math.abs(again.left - open.left) < 2, JSON.stringify([open, again]));
+  await button('Close the timeline');
+  assert.ok(!(await look()).isOpen);
+  await button('Open the timeline');
+  assert.ok((await look()).isOpen);
 }]);
 steps.push(['the play icon is in the middle of its button', async () => {
   const off = await page.evaluate(() => {

@@ -2,7 +2,7 @@ import {
   AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, FileButton, Grid, Heading, MediaTile, Menu, MenuDivider, MenuItem, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
   Progress, RedoIcon, Splitter, Stack, Text, ThemeToggle, Tooltip, UndoIcon, useHotkeys, useToast, type Command,
 } from '@mozabes/ygg-ui';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG } from '../../nodes/catalog.ts';
 import { record } from '../engine/record.ts';
 import * as edits from '../flow/edits.ts';
@@ -49,7 +49,21 @@ export function App({ examples }: { examples: files.Example[] }) {
   const [recording, setRecording] = useState<{ share: number; stop: AbortController } | null>(null);
   const [isHelp, setIsHelp] = useState(false);
   const [isChoosing, setIsChoosing] = useState(false);
-  const [panels, toggle] = usePanels();
+  const [panels, togglePanel] = usePanels();
+  // The timeline is as high as what is in it, up to half of the window, until someone drags its edge. Opening it starts over.
+  const main = useRef<HTMLDivElement>(null);
+  const [mainHeight, setMainHeight] = useState(900), [timelineHeight, setTimelineHeight] = useState(200), [dragged, setDragged] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(([it]) => setMainHeight(it.contentRect.height));
+    watch.observe(main.current!);
+    return () => watch.disconnect();
+  }, []);
+  const fitting = Math.max(50, 100 - (timelineHeight / Math.max(1, mainHeight)) * 100);
+  const toggle = useCallback((which: Panel) => {
+    if (which === 'timeline') setDragged(null);
+    togglePanel(which);
+  }, [togglePanel]);
+  const toggleTimeline = useCallback(() => toggle('timeline'), [toggle]);
   const picker = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), graph = useRef<HTMLDivElement>(null);
   const actions = useMemo<GraphActions>(() => ({
     onAdd: (place, from) => setAdding({ place, from }),
@@ -327,7 +341,7 @@ export function App({ examples }: { examples: files.Example[] }) {
       </header>
       <div ref={picker} hidden><FileButton accept=".yggf" onFiles={([file]) => void openFile(file)}>Open</FileButton></div>
 
-      <Splitter orientation="vertical" defaultValue={75} min={35} max={92} className={styles.main} handleLabel="Resize the timeline" collapsed={!panels.timeline && 'second'}>
+      <Splitter ref={main} orientation="vertical" value={dragged ?? fitting} defaultValue={fitting} onChange={(it) => setDragged(it === fitting ? null : it)} min={35} max={Math.max(92, fitting)} className={styles.main} handleLabel="Resize the timeline" collapsed={!panels.timeline && 'second'}>
         <div className={styles.columns} data-library={panels.library || undefined} data-settings={panels.settings || undefined}>
           {panels.library && <Library saved={saved} onAdd={(kind) => addAt(kind, freePlace())} onAddSaved={addSaved} onRemoveSaved={(it) => void files.removeGroup(it).then(setSaved)} />}
           <ContextMenu menu={<NodeMenu run={run} />} className={styles.graphMenu}>
@@ -355,9 +369,9 @@ export function App({ examples }: { examples: files.Example[] }) {
             <div className={styles.inspector}><Inspector onRecord={(id) => void startRecording(id)} /></div>
           </aside>}
         </div>
-        <Timeline />
+        <Timeline onToggle={toggleTimeline} onHeight={setTimelineHeight} />
       </Splitter>
-      {!panels.timeline && <div className={styles.transport}><Timeline isBar /></div>}
+      {!panels.timeline && <div className={styles.transport}><Timeline isBar onToggle={toggleTimeline} /></div>}
 
       {other && <OutputWindow window={other} onClose={forgetOther} />}
       {isShow && <div ref={show} tabIndex={-1} className={styles.show}><Output isShow /></div>}

@@ -4,9 +4,26 @@
   --flow-stage: color-mix(in srgb, var(--ygg-surface-base-color) 72%, black);
   --flow-table: var(--ygg-text-muted);
   --flow-shape: oklch(0.7 0.18 345);
+  /* ygg-charts' own colors, said here so that a channel's dot has the color of its line. */
+  --yggc-series-1: #338ced;
+  --yggc-series-2: #e76624;
+  --yggc-series-3: #00a888;
+  --yggc-series-4: #d28e05;
+  --yggc-series-5: #e24d8b;
+  --yggc-series-6: #0aac23;
+  --yggc-series-7: #9887ef;
+  --yggc-series-8: #eb6263;
 }
 .ygg-theme-light {
   --flow-graph: color-mix(in srgb, var(--ygg-surface-base-color) 97%, black);
   --flow-stage: color-mix(in srgb, var(--ygg-surface-base-color) 93%, black);
+  --yggc-series-1: #257de0;
+  --yggc-series-2: #f47230;
+  --yggc-series-3: #00b894;
+  --yggc-series-4: #f2a600;
+  --yggc-series-5: #ee7fac;
+  --yggc-series-6: #008a17;
+  --yggc-series-7: #6a4ce2;
+  --yggc-series-8: #ec4647;
 }
 body { margin: 0; overflow: hidden; }
