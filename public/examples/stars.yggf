@@ -1,0 +1,476 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Stars on springs",
+ "width": 1280,
+ "height": 720,
+ "length": 30,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "time",
+   "x": 0,
+   "y": 356,
+   "settings": {
+    "tempo": 90
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "noise",
+   "x": 0,
+   "y": 622,
+   "settings": {
+    "scale": 1,
+    "speed": 2.4,
+    "detail": 3,
+    "contrast": 2.2,
+    "low": -1.1,
+    "high": 1.1,
+    "channels": 4,
+    "seed": 1,
+    "color": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Places"
+  },
+  {
+   "id": 3,
+   "kind": "hold",
+   "x": 280,
+   "y": 489,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 1
+    },
+    "1": {
+     "node": 1,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "A new place each beat"
+  },
+  {
+   "id": 4,
+   "kind": "spring",
+   "x": 560,
+   "y": 489,
+   "settings": {
+    "speed": 1.4,
+    "bounce": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "mouse",
+   "x": 560,
+   "y": 132,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "spring",
+   "x": 840,
+   "y": 53,
+   "settings": {
+    "speed": 2.2,
+    "bounce": 0.75
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Follow the mouse"
+  },
+  {
+   "id": 7,
+   "kind": "flat",
+   "x": 840,
+   "y": 410,
+   "settings": {
+    "shape": 3,
+    "size": 0.62,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0,
+    "x": 0,
+    "y": 0,
+    "color": [
+     1,
+     0.7058823529411765,
+     0.32941176470588235
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1.4
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 0.7
+    },
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 160
+    }
+   ],
+   "keys": {},
+   "name": "Star"
+  },
+  {
+   "id": 8,
+   "kind": "flat",
+   "x": 840,
+   "y": 648,
+   "settings": {
+    "shape": 2,
+    "size": 0.5,
+    "wide": 1,
+    "sides": 6,
+    "turn": 0,
+    "line": 0.05,
+    "soft": 0,
+    "x": 0,
+    "y": 0,
+    "color": [
+     1,
+     0.30980392156862746,
+     0.5058823529411764
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1.4
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 0.7
+    },
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 120
+    }
+   ],
+   "keys": {},
+   "name": "Ring"
+  },
+  {
+   "id": 9,
+   "kind": "flat",
+   "x": 1120,
+   "y": 0,
+   "settings": {
+    "shape": 0,
+    "size": 0.3,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0,
+    "x": 0,
+    "y": 0,
+    "color": [
+     0.35294117647058826,
+     0.8196078431372549,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1.78
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Yours"
+  },
+  {
+   "id": 10,
+   "kind": "blend",
+   "x": 1120,
+   "y": 476,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 11,
+   "kind": "blend",
+   "x": 1400,
+   "y": 238,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    },
+    "1": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All three"
+  },
+  {
+   "id": 12,
+   "kind": "feedback",
+   "x": 1120,
+   "y": 742,
+   "settings": {
+    "keep": 0.93,
+    "zoom": 0.985,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 13,
+   "kind": "color",
+   "x": 1400,
+   "y": 742,
+   "settings": {
+    "brightness": 1,
+    "contrast": 1,
+    "saturation": 1,
+    "hue": -5,
+    "gamma": 1,
+    "tint": [
+     1,
+     1,
+     1
+    ],
+    "invert": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shift the hue"
+  },
+  {
+   "id": 14,
+   "kind": "blend",
+   "x": 1680,
+   "y": 490,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    },
+    "1": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "With trails"
+  },
+  {
+   "id": 15,
+   "kind": "style",
+   "x": 1960,
+   "y": 437,
+   "settings": {
+    "how": 1,
+    "size": 13,
+    "steps": 4,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 16,
+   "kind": "gradient",
+   "x": 1960,
+   "y": 675,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.043137254901960784,
+     0.06274509803921569,
+     0.18823529411764706
+    ],
+    "middle": [
+     0.08627450980392157,
+     0.10196078431372549,
+     0.27058823529411763
+    ],
+    "to": [
+     0.16470588235294117,
+     0.10196078431372549,
+     0.2901960784313726
+    ],
+    "angle": 60,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 17,
+   "kind": "blend",
+   "x": 2240,
+   "y": 556,
+   "settings": {
+    "mode": 1,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 16,
+     "output": 0
+    },
+    "1": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 18,
+   "kind": "screen",
+   "x": 2520,
+   "y": 556,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

@@ -148,3 +148,15 @@ test('nodes only run if something needs them, and stay as they were through a ch
   it.run([2], 1);
   near(it.values(2)[0], 61 / 60);
 });
+
+test('Spring goes past, then settles; Channels takes some', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(['formula', { code: 'x = clamp((t - 0.1) * 1000, 0, 1)\ny = 4\nz = 7' }], ['spring', { speed: 2, bounce: 0.7 }, [[1, 0]]], ['channels', { how: 0, first: 2, count: 2 }, [[1, 0]]], ['channels', { how: 1, first: 2, count: 9 }, [[1, 0]]], ['channels', { how: 0, first: 9 }, [[1, 0]]]));
+  let most = 0;
+  for (let i = 0; i < 400; i++) { it.run([2, 3, 4, 5], i / 60); most = Math.max(most, it.values(2)[0]); }
+  assert.ok(most > 1.2 && most < 2, `went to ${most}`);
+  near(it.values(2)[0], 1);
+  assert.deepEqual([...it.values(3)], [4, 7]);
+  near(it.values(4)[0], 5.5);
+  near(it.values(5)[0], 0);
+});

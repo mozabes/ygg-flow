@@ -139,6 +139,60 @@ fn color(uv: vec2f) -> vec4f {
   let t = smoothstep(n(0) - soft, n(0) + soft, light);
   return vec4f(mix(vec3f(n(2), n(3), n(4)), vec3f(n(5), n(6), n(7)), t), 1.0);
 }",
+        FLAT => "
+fn color(uv: vec2f) -> vec4f {
+  let angle = radians(n(4)); let c = cos(angle); let s = sin(angle);
+  var p = (uv - 0.5) * vec2f(aspect, 1.0) - 0.5 * vec2f(n(7), -n(8));
+  p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c); p.x /= max(n(2), 0.01);
+  let r = n(1) * 0.5; let part = 6.2831853 / max(n(3), 3.0); let around = atan2(p.x, -p.y); var d = length(p) - r;
+  switch i32(n(0)) {
+    case 0: {}
+    case 1: { let q = abs(p) - r; d = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0); }
+    case 2: { let f = around - part * (floor(around / part) + 0.5); d = length(p) * cos(f) - r * cos(part * 0.5); }
+    default: {
+      let f = abs(around - part * round(around / part)); let q = length(p) * vec2f(cos(f), sin(f));
+      let side = 0.45 * r * vec2f(cos(part * 0.5), sin(part * 0.5)) - vec2f(r, 0.0);
+      d = dot(q - vec2f(r, 0.0), vec2f(side.y, -side.x)) / max(length(side), 1e-5);
+    }
+  }
+  if (n(5) > 0.0) { d = abs(d + n(5) * 0.5) - n(5) * 0.5; }
+  let edge = max(n(6) * 0.5, 1.0 / size.y);
+  let shown = select(0.0, 1.0 - smoothstep(-edge, edge, d), r > 0.0);
+  return vec4f(vec3f(n(9), n(10), n(11)), 1.0) * shown;
+}",
+        REMOVE_COLOR => "
+fn without_light(c: vec3f) -> vec3f { return c - dot(c, vec3f(0.299, 0.587, 0.114)); }
+fn color(uv: vec2f) -> vec4f {
+  let it = a(uv);
+  if (it.a <= 0.0) { return it; }
+  var c = it.rgb / it.a;
+  let key = without_light(vec3f(n(0), n(1), n(2))); let tint = without_light(c);
+  let shown = smoothstep(n(3), n(3) + max(n(4), 0.001), distance(key, tint));
+  let way = key / max(length(key), 1e-4);
+  c = max(c - way * max(dot(tint, way), 0.0) * n(5), vec3f(0.0));
+  return vec4f(c, 1.0) * it.a * shown;
+}",
+        STYLE => "
+fn speck(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+fn color(uv: vec2f) -> vec4f {
+  // Sizes are for an image that is 720 high, so that a bigger one looks the same.
+  let cell = n(1) / 720.0; let wide = vec2f(aspect, 1.0); let p = (uv - 0.5) * wide; let it = a(uv); var to = it;
+  switch i32(n(0)) {
+    case 0: { to = a((floor(p / cell) + 0.5) * cell / wide + 0.5); }
+    case 1: {
+      let turn = mat2x2f(0.866, 0.5, -0.5, 0.866); let q = turn * p / cell; let middle = floor(q) + 0.5;
+      let dot_color = a(transpose(turn) * middle * cell / wide + 0.5);
+      let r = 0.72 * sqrt(clamp(max(dot_color.r, max(dot_color.g, dot_color.b)), 0.0, 1.0)); let soft = 720.0 / (size.y * n(1));
+      to = vec4f(dot_color.rgb * (1.0 - smoothstep(r - soft, r + soft, distance(q, middle))), dot_color.a);
+    }
+    case 2: { to = vec4f(it.rgb * (0.55 + 0.45 * cos(p.y / cell * 6.2831853)), it.a); }
+    case 3: { let last = max(n(2) - 1.0, 1.0); to = vec4f(floor(clamp(it.rgb, vec3f(0.0), vec3f(1.0)) * last + 0.5) / last, it.a); }
+    case 4: { let off = vec2f(cell, 0.0) / wide; let l = a(uv - off); let r = a(uv + off); to = vec4f(l.r, it.g, r.b, max(it.a, max(l.a, r.a))); }
+    case 5: { to = vec4f(max(it.rgb + (speck(floor(p / cell) + floor(time * 24.0) * 0.137) - 0.5) * 0.5 * it.a, vec3f(0.0)), it.a); }
+    default: { let far = (uv - 0.5) * 2.0; to = vec4f(it.rgb * (1.0 - smoothstep(0.3, 2.0, dot(far, far))), it.a); }
+  }
+  return mix(it, to, n(3));
+}",
         EDGES => "
 fn light(at: vec2f) -> f32 { return dot(a(at).rgb, vec3f(0.299, 0.587, 0.114)); }
 fn color(uv: vec2f) -> vec4f {

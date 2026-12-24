@@ -159,5 +159,34 @@ mkdirSync('public/examples', { recursive: true });
   it.add('screen', {}, [film]);
   write('animation', 'A ygga file that leaves a trail.', it);
 }
+{
+  const it = new Build('Stars on springs', 30);
+  const time = it.add('time', { tempo: 90 });
+  const places = it.add('noise', { speed: 2.4, scale: 1, contrast: 2.2, low: -1.1, high: 1.1, channels: 4 }, [], 'Places');
+  const jump = it.add('hold', {}, [[places, 1], [time, 1]], 'A new place each beat');
+  const spring = it.add('spring', { speed: 1.4, bounce: 0.8 }, [jump]);
+  const mouse = it.add('mouse');
+  const follow = it.add('spring', { speed: 2.2, bounce: 0.75 }, [mouse], 'Follow the mouse');
+  const star = it.add('flat', { shape: 'Star', size: 0.62, color: '#ffb454' }, [], 'Star');
+  const ring = it.add('flat', { shape: 'Polygon', sides: 6, size: 0.5, line: 0.05, color: '#ff4f81' }, [], 'Ring');
+  const dot = it.add('flat', { shape: 'Circle', size: 0.3, color: '#5ad1ff' }, [], 'Yours');
+  it.drive(star, 'x', spring, 1.4, 0);
+  it.drive(star, 'y', spring, 0.7, 1);
+  it.drive(star, 'turn', spring, 160, 0);
+  it.drive(ring, 'x', spring, 1.4, 2);
+  it.drive(ring, 'y', spring, 0.7, 3);
+  it.drive(ring, 'turn', spring, 120, 2);
+  it.drive(dot, 'x', follow, 1.78, 0);
+  it.drive(dot, 'y', follow, 1, 1);
+  const shapes = it.add('blend', {}, [it.add('blend', {}, [star, ring]), dot], 'All three');
+  const before = it.add('feedback', { keep: 0.93, zoom: 0.985 });
+  const trail = it.add('color', { hue: -5 }, [before], 'Shift the hue');
+  const both = it.add('blend', {}, [trail, shapes], 'With trails');
+  it.wire(both, before, 0);
+  const dots = it.add('style', { how: 'Dots', size: 13 }, [both]);
+  const back = it.add('gradient', { from: '#0b1030', middle: '#161a45', to: '#2a1a4a', angle: 60 });
+  it.add('screen', {}, [it.add('blend', { mode: 'Add' }, [back, dots])]);
+  write('stars', 'Shapes that spring to a new place each beat. One follows your mouse.', it);
+}
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);

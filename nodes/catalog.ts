@@ -153,6 +153,15 @@ export const CATALOG: NodeKind[] = [
       num('angle', 'Angle', 90, 0, 360, 1), num('offset', 'Offset', 0, -1, 1), num('repeat', 'Repeat', 1, 0.1, 20),
     ],
   },
+  {
+    kind: 'flat', label: 'Flat shape', group: 'Sources', about: 'A circle, a box, a polygon or a star, with nothing around it.',
+    inputs: [], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('shape', 'Shape', ['Circle', 'Box', 'Polygon', 'Star']), num('size', 'Size', 0.6, 0, 3), num('wide', 'Width', 1, 0.05, 5, 0.01, 'Against its height.'), whole('sides', 'Corners', 5, 3, 24),
+      num('turn', 'Turn', 0, -360, 360, 1), num('line', 'Line', 0, 0, 0.5, 0.001, 'How thick an outline is. 0 fills the shape.'), num('soft', 'Softness', 0, 0, 1),
+      num('x', 'Across', 0, -2, 2), num('y', 'Up', 0, -2, 2), color('color', 'Color', '#ffc46b'),
+    ],
+  },
 
   // ── Signals ──
   {
@@ -175,6 +184,16 @@ export const CATALOG: NodeKind[] = [
     kind: 'smooth', label: 'Smooth', group: 'Signals', about: 'Takes the jitter out. Rise and fall can differ.',
     inputs: [{ name: 'Signal', type: 'signal' }], outputs: [{ name: 'Signal', type: 'signal' }],
     settings: [num('rise', 'Rise', 0.05, 0, 5, 0.01, 'In seconds.'), num('fall', 'Fall', 0.3, 0, 5, 0.01, 'In seconds.')],
+  },
+  {
+    kind: 'spring', label: 'Spring', group: 'Signals', about: 'Follows a signal as if on a spring, and goes past it.',
+    inputs: [{ name: 'Signal', type: 'signal' }], outputs: [{ name: 'Signal', type: 'signal' }],
+    settings: [num('speed', 'Speed', 2, 0.1, 10, 0.01, 'Swings a second.'), num('bounce', 'Bounce', 0.7, 0, 0.98)],
+  },
+  {
+    kind: 'channels', label: 'Channels', group: 'Signals', about: 'Takes some channels of a signal, or makes them one.',
+    inputs: [{ name: 'Signal', type: 'signal' }], outputs: [{ name: 'Signal', type: 'signal' }],
+    settings: [choice('how', 'How', ['Keep them', 'Average', 'Largest', 'Smallest', 'Sum']), whole('first', 'First', 1, 1, 256), whole('count', 'How many', 1, 1, 256)],
   },
   {
     kind: 'delay', label: 'Delay', group: 'Signals', about: 'The same signal, later.',
@@ -277,6 +296,18 @@ export const CATALOG: NodeKind[] = [
     kind: 'threshold', label: 'Threshold', group: 'Images', about: 'Two colors: one for dark, one for bright.',
     inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
     settings: [num('level', 'Level', 0.5, 0, 1), num('soft', 'Softness', 0.05, 0, 1), color('dark', 'Dark', '#000000'), color('bright', 'Bright', '#ffffff')],
+  },
+  {
+    kind: 'removeColor', label: 'Remove color', group: 'Images', about: 'Makes one color see-through, such as a green screen.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [color('color', 'Color', '#00c040'), num('near', 'How near', 0.25, 0, 1), num('soft', 'Softness', 0.1, 0, 1), num('clean', 'Clean the edges', 0.8, 0, 1, 0.01, 'Takes what is left of the color out of the rest.')],
+  },
+  {
+    kind: 'style', label: 'Style', group: 'Images', about: 'Pixels, dots, scan lines and other looks.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('how', 'How', ['Pixels', 'Dots', 'Scan lines', 'Few colors', 'Split colors', 'Grain', 'Dark corners']), num('size', 'Size', 14, 1, 120, 0.1), whole('steps', 'Steps', 4, 2, 16), num('amount', 'Amount', 1, 0, 1),
+    ],
   },
   {
     kind: 'edges', label: 'Edges', group: 'Images', about: 'Lines where an image changes.',

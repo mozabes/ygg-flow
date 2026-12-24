@@ -634,7 +634,7 @@ impl<'a> Work<'a> {
                 [image, Value::signal(signals::noise(now, time))]
             }
             CAMERA | PICTURE | VIDEO | ANIMATION | TEXT => self.from_page(),
-            GRADIENT => self.filtered(images::code(self.kind)),
+            GRADIENT | FLAT => self.filtered(images::code(self.kind)),
 
             FORMULA => {
                 if self.kept.is_new {
@@ -668,7 +668,7 @@ impl<'a> Work<'a> {
                 one(self.inputs[(which - last * (which / last).floor()) as usize].clone())
             }
             SAMPLE => self.sample(),
-            MATH | REMAP | SMOOTH | DELAY | MIX | HOLD | SPECTRUM | BEAT | ACCUMULATE | LOGIC => {
+            MATH | REMAP | SMOOTH | SPRING | CHANNELS | DELAY | MIX | HOLD | SPECTRUM | BEAT | ACCUMULATE | LOGIC => {
                 let Some(a) = self.signal(0) else { return one(Value::Nothing) };
                 let b = self.signal(1);
                 let memory = &mut self.kept.memory;
@@ -676,6 +676,8 @@ impl<'a> Work<'a> {
                     MATH => signals::math(now, &a, b.as_deref()),
                     REMAP => signals::remap(now, &a),
                     SMOOTH => signals::smooth(now, &a, dt, memory),
+                    SPRING => signals::spring(now, &a, dt, memory),
+                    CHANNELS => signals::channels(now, &a),
                     DELAY => signals::delay(now, &a, dt, memory),
                     MIX => match &b { Some(b) => signals::mixed(now, &a, b), None => (*a).clone() },
                     HOLD => match &self.inputs[1] { Value::Event(it) => signals::hold(&a, it, memory), _ => signals::hold(&a, &[], memory) },
@@ -690,7 +692,7 @@ impl<'a> Work<'a> {
             }
 
             BLUR => self.blur(),
-            COLOR | WARP | TRANSFORM | THRESHOLD | EDGES => {
+            COLOR | WARP | TRANSFORM | THRESHOLD | REMOVE_COLOR | STYLE | EDGES => {
                 if self.picture(0) == 0 { one(Value::Nothing) } else { self.filtered(images::code(self.kind)) }
             }
             BLEND => {

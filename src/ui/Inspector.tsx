@@ -89,6 +89,9 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'math.b': case 'logic.b': return !node.inputs[1];
     case 'warp.scale': case 'warp.speed': return s.how !== 0;
     case 'pointsFromTable.xFrom': case 'pointsFromTable.xTo': case 'pointsFromTable.yFrom': case 'pointsFromTable.yTo': case 'pointsFromTable.zFrom': case 'pointsFromTable.zTo': return s.range === 1;
+    case 'flat.sides': return Number(s.shape) > 1;
+    case 'style.size': return s.how !== 3 && s.how !== 6;
+    case 'style.steps': return s.how === 3;
     case 'grid.height': return s.stand === 1 || Number(s.layers) > 1;
     case 'grid.raise': case 'grid.past': return !!node.inputs[0];
     default: return true;

@@ -23,5 +23,10 @@
   "file": "animation.yggf",
   "name": "Animation in a loop",
   "about": "A ygga file that leaves a trail."
+ },
+ {
+  "file": "stars.yggf",
+  "name": "Stars on springs",
+  "about": "Shapes that spring to a new place each beat. One follows your mouse."
  }
 ]

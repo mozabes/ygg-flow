@@ -111,6 +111,56 @@ pub fn smooth(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal 
     })
 }
 
+/// Small steps keep a stiff spring from flying off.
+pub fn spring(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
+    let dt = dt / it.samples().max(1) as f32;
+    let pull = now[spring::SPEED] * TURN;
+    let slow = 2.0 * (1.0 - now[spring::BOUNCE]) * pull;
+    let steps = (dt * pull / 0.1).ceil().max(1.0).min(64.0);
+    let step = dt / steps;
+    for c in memory.numbers.len() / 2..it.channels.len() {
+        memory.numbers.push(it.at(c, 0));
+        memory.numbers.push(0.0);
+    }
+    let kept = &mut memory.numbers;
+    it.map(|c, x| {
+        let (mut place, mut speed) = (kept[2 * c], kept[2 * c + 1]);
+        for _ in 0..steps as usize {
+            speed += ((x - place) * pull * pull - speed * slow) * step;
+            place += speed * step;
+        }
+        kept[2 * c] = place;
+        kept[2 * c + 1] = speed;
+        place
+    })
+}
+
+pub fn channels(now: &[f32], it: &Signal) -> Signal {
+    let first = (now[channels::FIRST].max(1.0) as usize - 1).min(it.channels.len());
+    let end = (first + now[channels::COUNT].max(1.0) as usize).min(it.channels.len());
+    let names = if it.names.len() >= end { it.names[first..end].to_vec() } else { Vec::new() };
+    let some = &it.channels[first..end];
+    if some.is_empty() {
+        return Signal::of(&[0.0]);
+    }
+    let how = now[channels::HOW] as u32;
+    if how == 0 {
+        return Signal { names, rate: it.rate, channels: some.to_vec() };
+    }
+    let mut one = some[0].clone();
+    for more in &some[1..] {
+        for (x, y) in one.iter_mut().zip(more) {
+            *x = match how { 2 => x.max(*y), 3 => x.min(*y), _ => *x + *y };
+        }
+    }
+    if how == 1 {
+        for x in &mut one {
+            *x /= some.len() as f32;
+        }
+    }
+    Signal { names: Vec::new(), rate: it.rate, channels: vec![one] }
+}
+
 pub fn delay(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
     let samples = it.samples().max(1);
     let back = if it.rate > 0.0 { now[delay::SECONDS] * it.rate } else { now[delay::SECONDS] / if dt > 0.0 { dt } else { 1.0 / 60.0 } } as usize;

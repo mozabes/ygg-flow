@@ -5,14 +5,14 @@ This says what a node is for, not that every option is there. Nobody has compare
 
 | | Yes | Partly | Missing | All |
 |---|---|---|---|---|
-| Images (TOPs) | 32 | 26 | 90 | 148 |
-| Signals (CHOPs) | 37 | 24 | 110 | 171 |
+| Images (TOPs) | 35 | 23 | 90 | 148 |
+| Signals (CHOPs) | 38 | 25 | 108 | 171 |
 | Meshes (SOPs) | 17 | 10 | 86 | 113 |
 | Points (POPs) | 16 | 9 | 81 | 106 |
 | Tables and text (DATs) | 9 | 11 | 54 | 74 |
 | Components (COMPs) | 10 | 6 | 27 | 43 |
 | Materials (MATs) | 2 | 3 | 8 | 13 |
-| All | 123 | 89 | 456 | 668 |
+| All | 127 | 87 | 454 | 668 |
 
 ## Images (TOPs)
 
@@ -24,8 +24,8 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Bloom | Blur | Partly. Glow, without a threshold of its own |
 | Blur | Blur |  |
 | Channel Mix | Shader | Partly. As code |
-| Chroma Key | Shader | Partly. As code |
-| Circle | Gradient | Partly. Round, then Threshold |
+| Chroma Key | Remove color |  |
+| Circle | Flat shape | And polygons |
 | Composite | Blend | Partly. Two images and 8 modes |
 | Constant | Gradient | With the same color three times |
 | Cross | Blend | Over, with an amount |
@@ -60,10 +60,10 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Out | In the editor | A group shows any output |
 | Over | Blend |  |
 | Point File In | Points from table | Partly. From a CSV |
-| RGB Key | Shader | Partly. As code |
+| RGB Key | Remove color | Partly |
 | RGB to HSV | Shader | Partly. As code |
 | Ramp | Gradient | Three colors |
-| Rectangle | Shader | Partly. As code |
+| Rectangle | Flat shape |  |
 | Render | Render |  |
 | Render Simple | Render |  |
 | SVG | Image | Partly. As a picture |
@@ -83,6 +83,7 @@ Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner P
 
 | Theirs | Here | |
 |---|---|---|
+| Analyze | Channels | Partly. Across channels, not over time |
 | Audio Device In | Microphone |  |
 | Audio Device Out | Speaker |  |
 | Audio File In | Audio file |  |
@@ -100,6 +101,7 @@ Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner P
 | Cross | Mix |  |
 | DAT to | Sample | A column |
 | Delay | Delay |  |
+| Delete | Channels | Partly. Those that stay |
 | Envelope | Spectrum | Partly. With one band |
 | Event | Envelope | Partly |
 | Expression | Formula |  |
@@ -132,11 +134,11 @@ Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner P
 | Reorder | Formula | Partly |
 | S Curve | Formula | Partly. smoothstep |
 | SOP to | In the editor | Partly. Points and meshes go straight into other nodes |
-| Select | Formula | Partly. a2 is the second channel |
+| Select | Channels | Partly. By number, not by name |
 | Shuffle | Formula | Partly |
 | Slope | Formula | Partly. Against a Delay |
 | Speed | Accumulate |  |
-| Spring | Smooth | Partly. Without the bounce |
+| Spring | Spring |  |
 | Switch | Switch | Up to 4 |
 | TOP to | Sample | Partly. One place |
 | Timeline | Time |  |
@@ -145,7 +147,7 @@ Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner P
 | Trigger | Envelope |  |
 | Wave | Wave |  |
 
-Missing: Ableton Link, Analyze, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dynamics, Audio Filter, Audio NDI, Audio Para EQ, Audio Render, Audio Stream In, Audio Stream Out, Audio VST, Audio Web Render, BlackTrax, Blob Track, Body Track, Bullet Solver, CPlusPlus, Clip, Clip Blender, Composite, Copy, Cycle, DMX In, DMX Out, Delete, EtherDream, Face Track, Feedback, File In, File Out, FreeD In, FreeD Out, Gesture, Handle, Helios DAC, Hog, Hokuyo, Import Select, Info, Interpolate, Inverse Curve, Inverse Kin, Joystick, Kinect, Kinect Azure, LTC In, LTC Out, Laser, Laser Device, Leap Motion, Leuze ROD4, Lookup, MIDI Out, MoSys, Mouse Out, Ncam, Nuitrack, OAK Device, OAK Select, OSC In, OSC Out, Object, Oculus Audio, Oculus Rift, OpenVR, OptiTrack In, Override, POP to, Pan Tilt, Panel, Pangolin, Phaser, Pipe In, Pipe Out, PosiStageNet, RealSense, Rename, Render Pick, RenderStream In, Replace, Resample, ST2110 Device, Scan, Script, Sequencer, Serial, Shared Mem In, Shared Mem Out, Shift, Sort, Splice, Stretch, Stype In, Stype Out, Sync In, Sync Out, Tablet, Time Slice, Timecode, Touch In, Touch Out, Transform, Transform XYZ, Trim, Warp, WrnchAI, ZED.
+Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dynamics, Audio Filter, Audio NDI, Audio Para EQ, Audio Render, Audio Stream In, Audio Stream Out, Audio VST, Audio Web Render, BlackTrax, Blob Track, Body Track, Bullet Solver, CPlusPlus, Clip, Clip Blender, Composite, Copy, Cycle, DMX In, DMX Out, EtherDream, Face Track, Feedback, File In, File Out, FreeD In, FreeD Out, Gesture, Handle, Helios DAC, Hog, Hokuyo, Import Select, Info, Interpolate, Inverse Curve, Inverse Kin, Joystick, Kinect, Kinect Azure, LTC In, LTC Out, Laser, Laser Device, Leap Motion, Leuze ROD4, Lookup, MIDI Out, MoSys, Mouse Out, Ncam, Nuitrack, OAK Device, OAK Select, OSC In, OSC Out, Object, Oculus Audio, Oculus Rift, OpenVR, OptiTrack In, Override, POP to, Pan Tilt, Panel, Pangolin, Phaser, Pipe In, Pipe Out, PosiStageNet, RealSense, Rename, Render Pick, RenderStream In, Replace, Resample, ST2110 Device, Scan, Script, Sequencer, Serial, Shared Mem In, Shared Mem Out, Shift, Sort, Splice, Stretch, Stype In, Stype Out, Sync In, Sync Out, Tablet, Time Slice, Timecode, Touch In, Touch Out, Transform, Transform XYZ, Trim, Warp, WrnchAI, ZED.
 
 ## Meshes (SOPs)
 
