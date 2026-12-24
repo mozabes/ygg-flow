@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "note",
    "x": 0,
-   "y": 527,
+   "y": 160,
    "settings": {
     "text": "Click the squares to change the beat.\nShift+click makes a softer one."
    },
@@ -22,7 +22,7 @@
    "id": 2,
    "kind": "time",
    "x": 0,
-   "y": 931,
+   "y": 896,
    "settings": {
     "tempo": 480
    },
@@ -35,7 +35,7 @@
    "id": 3,
    "kind": "steps",
    "x": 560,
-   "y": 590,
+   "y": 1064,
    "settings": {
     "steps": "1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 1"
    },
@@ -53,7 +53,7 @@
    "id": 4,
    "kind": "steps",
    "x": 280,
-   "y": 665,
+   "y": 630,
    "settings": {
     "steps": "0 0 1 0 0 0 1 0 0 0 1 0 0.5 0 1 0.5"
    },
@@ -71,7 +71,7 @@
    "id": 5,
    "kind": "steps",
    "x": 280,
-   "y": 931,
+   "y": 896,
    "settings": {
     "steps": "0.3 0 0.3 0 0 0.3 0 0.7 0.3 0 0.3 0 0 0.8 0 1"
    },
@@ -89,7 +89,7 @@
    "id": 6,
    "kind": "steps",
    "x": 280,
-   "y": 1197,
+   "y": 1162,
    "settings": {
     "steps": "0.4 0 0 0.7 0 0 0.9 0 0 0 0.7 0 0 0.4 0 0\n0.4 0 0 0.7 0 0 1 0 0 0.9 0 0 0.7 0 0 0"
    },
@@ -107,7 +107,7 @@
    "id": 7,
    "kind": "envelope",
    "x": 840,
-   "y": 520,
+   "y": 1020,
    "settings": {
     "rise": 0,
     "stay": 0.02,
@@ -128,7 +128,7 @@
    "id": 8,
    "kind": "envelope",
    "x": 560,
-   "y": 324,
+   "y": 294,
    "settings": {
     "rise": 0,
     "stay": 0,
@@ -149,7 +149,7 @@
    "id": 9,
    "kind": "envelope",
    "x": 560,
-   "y": 856,
+   "y": 560,
    "settings": {
     "rise": 0.01,
     "stay": 0.06,
@@ -170,7 +170,7 @@
    "id": 10,
    "kind": "envelope",
    "x": 560,
-   "y": 1626,
+   "y": 1596,
    "settings": {
     "rise": 0.01,
     "stay": 0.03,
@@ -191,7 +191,7 @@
    "id": 11,
    "kind": "tone",
    "x": 1120,
-   "y": 266,
+   "y": 1071,
    "settings": {
     "shape": 0,
     "note": 24,
@@ -227,7 +227,7 @@
    "id": 12,
    "kind": "tone",
    "x": 840,
-   "y": 254,
+   "y": 250,
    "settings": {
     "shape": 4,
     "note": 57,
@@ -273,7 +273,7 @@
    "id": 14,
    "kind": "hold",
    "x": 560,
-   "y": 1094,
+   "y": 798,
    "settings": {},
    "inputs": {
     "0": {
@@ -293,7 +293,7 @@
    "id": 15,
    "kind": "tone",
    "x": 840,
-   "y": 996,
+   "y": 726,
    "settings": {
     "shape": 2,
     "note": 30,
@@ -329,7 +329,7 @@
    "id": 16,
    "kind": "slider",
    "x": 840,
-   "y": 758,
+   "y": 488,
    "settings": {
     "value": 700,
     "low": 100,
@@ -344,7 +344,7 @@
    "id": 17,
    "kind": "soundFilter",
    "x": 1120,
-   "y": 980,
+   "y": 357,
    "settings": {
     "how": 0,
     "pitch": 0,
@@ -375,7 +375,7 @@
    "id": 18,
    "kind": "hold",
    "x": 560,
-   "y": 1360,
+   "y": 1330,
    "settings": {},
    "inputs": {
     "0": {
@@ -395,7 +395,7 @@
    "id": 19,
    "kind": "tone",
    "x": 840,
-   "y": 1528,
+   "y": 1524,
    "settings": {
     "shape": 1,
     "note": 57,
@@ -431,7 +431,7 @@
    "id": 20,
    "kind": "echo",
    "x": 1120,
-   "y": 1694,
+   "y": 1785,
    "settings": {
     "seconds": 0.375,
     "keep": 0.5,
@@ -450,7 +450,7 @@
    "id": 21,
    "kind": "math",
    "x": 1400,
-   "y": 133,
+   "y": 447,
    "settings": {
     "does": 0,
     "b": 1,
@@ -474,7 +474,7 @@
    "id": 22,
    "kind": "math",
    "x": 1400,
-   "y": 1337,
+   "y": 982,
    "settings": {
     "does": 0,
     "b": 1,
@@ -498,7 +498,7 @@
    "id": 23,
    "kind": "math",
    "x": 1680,
-   "y": 724,
+   "y": 715,
    "settings": {
     "does": 0,
     "b": 1,
@@ -522,7 +522,7 @@
    "id": 24,
    "kind": "speaker",
    "x": 1960,
-   "y": 610,
+   "y": 715,
    "settings": {
     "volume": 0.8
    },
@@ -539,7 +539,7 @@
    "id": 25,
    "kind": "pattern",
    "x": 1120,
-   "y": 504,
+   "y": 1309,
    "settings": {
     "shape": 3,
     "size": 0.16,
@@ -578,7 +578,7 @@
    "id": 26,
    "kind": "flat",
    "x": 1120,
-   "y": 742,
+   "y": 833,
    "settings": {
     "shape": 3,
     "size": 0.3,
@@ -625,7 +625,7 @@
    "id": 27,
    "kind": "flat",
    "x": 1120,
-   "y": 1218,
+   "y": 595,
    "settings": {
     "shape": 2,
     "size": 0.9,
@@ -672,7 +672,7 @@
    "id": 28,
    "kind": "flat",
    "x": 1120,
-   "y": 1456,
+   "y": 1547,
    "settings": {
     "shape": 0,
     "size": 0.12,
@@ -729,7 +729,7 @@
    "id": 29,
    "kind": "spring",
    "x": 840,
-   "y": 1290,
+   "y": 1286,
    "settings": {
     "speed": 3,
     "bounce": 0.6
@@ -747,7 +747,7 @@
    "id": 30,
    "kind": "layers",
    "x": 1400,
-   "y": 980,
+   "y": 1248,
    "settings": {
     "mode": 0,
     "first": 1,
@@ -780,7 +780,7 @@
    "id": 31,
    "kind": "rays",
    "x": 1680,
-   "y": 990,
+   "y": 1248,
    "settings": {
     "length": 0.5,
     "strength": 0.9,
@@ -802,7 +802,7 @@
    "id": 32,
    "kind": "screen",
    "x": 1960,
-   "y": 1114,
+   "y": 1248,
    "settings": {},
    "inputs": {
     "0": {
@@ -817,7 +817,7 @@
    "id": 33,
    "kind": "record",
    "x": 1960,
-   "y": 848,
+   "y": 981,
    "settings": {
     "fps": 2,
     "quality": 12

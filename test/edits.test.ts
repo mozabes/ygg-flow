@@ -33,6 +33,13 @@ test('a group shows its loose ends, and folding it out gives the same graph', ()
   assert.ok(copy.shows!.inputs.every((it) => it.node > 5));
 });
 
+test('Blend shows Above over Below, and its wires stay what they were', () => {
+  const flow = flowOf(['gradient'], ['noise'], ['blend', {}, [[1, 0], [2, 0]]]), nodes = edits.byId(flow);
+  assert.deepEqual(portsOf(nodes, nodes.get(3)!).inputs.map((it) => [it.port.name, it.index]), [['Above', 1], ['Below', 0]]);
+  const tidy = edits.byId(edits.tidy(flow, undefined, () => 200));
+  assert.ok(tidy.get(2)!.y < tidy.get(1)!.y);
+});
+
 test('taking a node out joins its neighbours', () => {
   const flow = flowOf(['gradient'], ['blur', {}, [[1, 0]]], ['screen', {}, [[2, 0]]]);
   assert.deepEqual(edits.byId(edits.removeAndJoin(flow, new Set([2]))).get(3)!.inputs, { 0: { node: 1, output: 0 } });

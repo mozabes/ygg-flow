@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "audio",
    "x": 0,
-   "y": 312,
+   "y": 408,
    "settings": {
     "file": "./examples/night-loop.ogg",
     "gain": 1,
@@ -25,7 +25,7 @@
    "id": 2,
    "kind": "spectrum",
    "x": 280,
-   "y": 431,
+   "y": 289,
    "settings": {
     "bands": 1,
     "low": 35,
@@ -47,7 +47,7 @@
    "id": 3,
    "kind": "beat",
    "x": 560,
-   "y": 431,
+   "y": 289,
    "settings": {
     "jump": 1.25,
     "gap": 0.3,
@@ -66,7 +66,7 @@
    "id": 4,
    "kind": "envelope",
    "x": 840,
-   "y": 504,
+   "y": 266,
    "settings": {
     "rise": 0.02,
     "stay": 0,
@@ -116,7 +116,7 @@
    "id": 7,
    "kind": "scatter",
    "x": 840,
-   "y": 266,
+   "y": 504,
    "settings": {
     "count": 60000,
     "shape": 3,
@@ -143,7 +143,7 @@
    "id": 8,
    "kind": "push",
    "x": 1120,
-   "y": 400,
+   "y": 353,
    "settings": {
     "gravity": 0,
     "swirl": 0.5,
@@ -181,7 +181,7 @@
    "id": 9,
    "kind": "render",
    "x": 1400,
-   "y": 111,
+   "y": 128,
    "settings": {
     "around": 0,
     "above": 12,
@@ -252,7 +252,7 @@
    "id": 10,
    "kind": "feedback",
    "x": 1400,
-   "y": 405,
+   "y": 422,
    "settings": {
     "keep": 0.86,
     "zoom": 1.012,
@@ -273,7 +273,7 @@
    "id": 11,
    "kind": "blend",
    "x": 1680,
-   "y": 258,
+   "y": 275,
    "settings": {
     "mode": 5,
     "amount": 1
@@ -295,7 +295,7 @@
    "id": 12,
    "kind": "blur",
    "x": 1960,
-   "y": 381,
+   "y": 270,
    "settings": {
     "size": 0.02,
     "glow": 0.55
@@ -325,7 +325,7 @@
    "id": 13,
    "kind": "screen",
    "x": 2240,
-   "y": 381,
+   "y": 270,
    "settings": {},
    "inputs": {
     "0": {
@@ -340,7 +340,7 @@
    "id": 14,
    "kind": "speaker",
    "x": 280,
-   "y": 193,
+   "y": 527,
    "settings": {
     "volume": 0.7
    },

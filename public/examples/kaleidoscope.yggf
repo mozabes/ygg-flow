@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "time",
    "x": 0,
-   "y": 25,
+   "y": 294,
    "settings": {
     "tempo": 60
    },
@@ -22,7 +22,7 @@
    "id": 2,
    "kind": "gradient",
    "x": 280,
-   "y": 0,
+   "y": 266,
    "settings": {
     "shape": 2,
     "from": [
@@ -63,7 +63,7 @@
    "id": 3,
    "kind": "noise",
    "x": 0,
-   "y": 291,
+   "y": 28,
    "settings": {
     "scale": 5,
     "speed": 0.35,
@@ -83,7 +83,7 @@
    "id": 4,
    "kind": "threshold",
    "x": 280,
-   "y": 266,
+   "y": 0,
    "settings": {
     "level": 0.62,
     "soft": 0.02,

@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "note",
    "x": 0,
-   "y": 568,
+   "y": 480,
    "settings": {
     "text": "Move the mouse over the output to stir it."
    },
@@ -52,7 +52,7 @@
    "id": 4,
    "kind": "flat",
    "x": 560,
-   "y": 0,
+   "y": 238,
    "settings": {
     "shape": 0,
     "size": 0.07,
@@ -99,7 +99,7 @@
    "id": 5,
    "kind": "flat",
    "x": 560,
-   "y": 238,
+   "y": 0,
    "settings": {
     "shape": 0,
     "size": 0.07,

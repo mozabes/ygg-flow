@@ -107,7 +107,7 @@ export function portsOf(nodes: Map<number, FlowNode>, node: FlowNode): { inputs:
   if (node.kind !== GROUP) {
     const kind = kindOf(node);
     return {
-      inputs: kind.inputs.map((port, index) => ({ port, node: node.id, index })),
+      inputs: (kind.shown ?? kind.inputs.map((_, i) => i)).map((index) => ({ port: kind.inputs[index], node: node.id, index })),
       outputs: kind.outputs.map((port, index) => ({ port, node: node.id, index })),
     };
   }

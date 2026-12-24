@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "note",
    "x": 0,
-   "y": 588,
+   "y": 547,
    "settings": {
     "text": "Move the mouse over the output: it grows where you are."
    },
@@ -22,7 +22,7 @@
    "id": 2,
    "kind": "mouse",
    "x": 0,
-   "y": 60,
+   "y": 53,
    "settings": {},
    "inputs": {},
    "drives": [],
@@ -32,7 +32,7 @@
    "id": 3,
    "kind": "smooth",
    "x": 280,
-   "y": 60,
+   "y": 53,
    "settings": {
     "rise": 0.15,
     "fall": 0.15
@@ -143,7 +143,7 @@
    "id": 7,
    "kind": "blur",
    "x": 1120,
-   "y": 89,
+   "y": 79,
    "settings": {
     "size": 0.012,
     "glow": 0
@@ -162,7 +162,7 @@
    "id": 8,
    "kind": "recolor",
    "x": 1400,
-   "y": 208,
+   "y": 198,
    "settings": {
     "one": [
      0.0196078431372549,
@@ -212,7 +212,7 @@
    "id": 9,
    "kind": "wave",
    "x": 1120,
-   "y": 327,
+   "y": 317,
    "settings": {
     "shape": 0,
     "speed": 0.04,
@@ -230,7 +230,7 @@
    "id": 10,
    "kind": "edges",
    "x": 1680,
-   "y": 208,
+   "y": 198,
    "settings": {
     "strength": 1.5,
     "width": 1,
@@ -254,7 +254,7 @@
    "id": 11,
    "kind": "screen",
    "x": 1960,
-   "y": 208,
+   "y": 198,
    "settings": {},
    "inputs": {
     "0": {

@@ -331,6 +331,9 @@ export class Sources {
     it.video = video;
   }
 
+  hearsTab(id: number) {
+    return !!this.kept.get(id)?.ear;
+  }
   /** Asks which tab to hear. It goes on playing as it did. */
   async chooseTab(id: number) {
     const node = this.nodes.get(id);

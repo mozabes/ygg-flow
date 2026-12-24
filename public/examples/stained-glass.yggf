@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "note",
    "x": 0,
-   "y": 225,
+   "y": 200,
    "settings": {
     "text": "Drag the pad and the sliders, and press the button. With nothing selected, the settings show them all together."
    },
@@ -22,7 +22,7 @@
    "id": 2,
    "kind": "pad",
    "x": 840,
-   "y": 5,
+   "y": 0,
    "settings": {
     "x": 0.3,
     "y": 0.4
@@ -36,7 +36,7 @@
    "id": 3,
    "kind": "slider",
    "x": 0,
-   "y": 548,
+   "y": 562,
    "settings": {
     "value": 6,
     "low": 2,
@@ -51,7 +51,7 @@
    "id": 4,
    "kind": "slider",
    "x": 1120,
-   "y": 255,
+   "y": 253,
    "settings": {
     "value": 1.4,
     "low": 0,
@@ -66,7 +66,7 @@
    "id": 5,
    "kind": "button",
    "x": 560,
-   "y": 381,
+   "y": 386,
    "settings": {},
    "inputs": {},
    "drives": [],
@@ -96,7 +96,7 @@
    "id": 7,
    "kind": "envelope",
    "x": 840,
-   "y": 364,
+   "y": 371,
    "settings": {
     "rise": 0.02,
     "stay": 0,
@@ -116,7 +116,7 @@
    "id": 8,
    "kind": "cells",
    "x": 280,
-   "y": 490,
+   "y": 508,
    "settings": {
     "how": 0,
     "scale": 0.5,
@@ -159,7 +159,7 @@
    "id": 9,
    "kind": "noise",
    "x": 280,
-   "y": 728,
+   "y": 746,
    "settings": {
     "scale": 1.2,
     "speed": 0.15,
@@ -180,7 +180,7 @@
    "id": 10,
    "kind": "blend",
    "x": 560,
-   "y": 647,
+   "y": 652,
    "settings": {
     "mode": 3,
     "amount": 1
@@ -203,7 +203,7 @@
    "id": 11,
    "kind": "blend",
    "x": 840,
-   "y": 602,
+   "y": 609,
    "settings": {
     "mode": 2,
     "amount": 0.45
@@ -225,7 +225,7 @@
    "id": 12,
    "kind": "warp",
    "x": 1120,
-   "y": 493,
+   "y": 491,
    "settings": {
     "how": 1,
     "amount": 0,
@@ -257,7 +257,7 @@
    "id": 13,
    "kind": "rays",
    "x": 1400,
-   "y": 249,
+   "y": 248,
    "settings": {
     "length": 0.75,
     "strength": 0,
@@ -310,7 +310,7 @@
    "id": 14,
    "kind": "style",
    "x": 1680,
-   "y": 249,
+   "y": 248,
    "settings": {
     "how": 6,
     "size": 14,
@@ -330,7 +330,7 @@
    "id": 15,
    "kind": "screen",
    "x": 1960,
-   "y": 249,
+   "y": 248,
    "settings": {},
    "inputs": {
     "0": {

@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "animation",
    "x": 560,
-   "y": 133,
+   "y": 161,
    "settings": {
     "file": "./examples/orbits.yggab",
     "speed": 1,
@@ -28,7 +28,7 @@
    "id": 2,
    "kind": "wave",
    "x": 0,
-   "y": 333,
+   "y": 368,
    "settings": {
     "shape": 0,
     "speed": 0.125,
@@ -46,7 +46,7 @@
    "id": 3,
    "kind": "feedback",
    "x": 280,
-   "y": 333,
+   "y": 368,
    "settings": {
     "keep": 0.94,
     "zoom": 1.03,
@@ -78,7 +78,7 @@
    "id": 4,
    "kind": "color",
    "x": 560,
-   "y": 399,
+   "y": 427,
    "settings": {
     "brightness": 1,
     "contrast": 1,
@@ -106,7 +106,7 @@
    "id": 5,
    "kind": "blend",
    "x": 840,
-   "y": 266,
+   "y": 294,
    "settings": {
     "mode": 5,
     "amount": 1
@@ -128,7 +128,7 @@
    "id": 6,
    "kind": "blur",
    "x": 1120,
-   "y": 266,
+   "y": 294,
    "settings": {
     "size": 0.03,
     "glow": 0.35
@@ -147,7 +147,7 @@
    "id": 7,
    "kind": "screen",
    "x": 1400,
-   "y": 266,
+   "y": 294,
    "settings": {},
    "inputs": {
     "0": {

@@ -1,6 +1,6 @@
 /** Changes to a project. Each gives a new one, and nodes that stay the same are the same objects. */
 import {
-  GROUP, canConnect, dependsOn, kindOf, newNode, outputType, settingOf,
+  GROUP, canConnect, dependsOn, kindOf, newNode, outputType, portsOf, settingOf,
   type Drive, type Flow, type FlowNode, type From, type Key, type SettingValue, type Shows,
 } from './types.ts';
 
@@ -206,13 +206,16 @@ export function tidy(flow: Flow, within: number | undefined, heightOf: (node: Fl
     for (let it = nodes.get(id); it; it = it.within === undefined ? undefined : nodes.get(it.within)) if (it.within === within) return it.id;
     return undefined;
   };
-  const sources = new Map(shown.map((it) => [it.id, new Set<number>()]));
+  const sources = new Map(shown.map((it) => [it.id, new Set<number>()])), ports = new Map<string, number>();
   for (const it of flow.nodes) {
     const to = outer(it.id);
     if (to === undefined) continue;
     for (const [input, from] of [...Object.entries(it.inputs), ...it.drives.map((d) => ['-1', d.from] as const)]) {
       const source = outer(from.node);
-      if (source !== undefined && source !== to && !(it.kind === 'feedback' && input === '0')) sources.get(to)?.add(source);
+      if (source !== undefined && source !== to && !(it.kind === 'feedback' && input === '0')) {
+        sources.get(to)?.add(source);
+        ports.set(`${source} ${to}`, Math.max(0, portsOf(nodes, nodes.get(to)!).inputs.findIndex((port) => port.node === it.id && port.index === Number(input))));
+      }
     }
   }
   const depth = (id: number, seen: Set<number>): number => {
@@ -234,7 +237,8 @@ export function tidy(flow: Flow, within: number | undefined, heightOf: (node: Fl
   const columns: FlowNode[][] = [];
   for (const it of [...shown].sort((a, b) => a.y - b.y)) (columns[ids.get(it.id)!] ??= []).push(it);
   const places = new Map<number, [number, number]>(shown.map((it) => [it.id, [ids.get(it.id)! * (WIDTH + 64), 0]]));
-  const middle = (list: number[]) => list.reduce((sum, id) => sum + places.get(id)![1], 0) / list.length;
+  // What goes into a lower port stands lower.
+  const middle = (list: number[], of: number) => list.reduce((sum, id) => sum + places.get(id)![1] + (ports.get(`${of} ${id}`) ?? 0) * PORT, 0) / list.length;
   // Each column settles beside its neighbours, from the right and from the left in turn, so that wires cross less.
   for (let turn = 0; turn < 8; turn++) {
     for (let i = 0; i < columns.length; i++) {
@@ -242,7 +246,7 @@ export function tidy(flow: Flow, within: number | undefined, heightOf: (node: Fl
       if (!column) continue;
       const wanted = new Map(column.map((it) => {
         const [first, second] = turn % 2 ? [[...sources.get(it.id)!], targets.get(it.id)!] : [targets.get(it.id)!, [...sources.get(it.id)!]];
-        return [it.id, first.length ? middle(first) : second.length ? middle(second) : places.get(it.id)![1]];
+        return [it.id, first.length ? middle(first, it.id) : second.length ? middle(second, it.id) : places.get(it.id)![1]];
       }));
       column.sort((a, b) => wanted.get(a.id)! - wanted.get(b.id)!);
       let y = -Infinity, off = 0;

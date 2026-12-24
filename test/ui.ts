@@ -337,6 +337,7 @@ steps.push(['the library, settings and timeline open and close, and it is rememb
   const before = await openPanels();
   assert.ok(before.library && before.settings);
   await button('Library');
+  await press('b');
   await button('Output and settings');
   await button('Timeline');
   await wait(400);
@@ -346,12 +347,19 @@ steps.push(['the library, settings and timeline open and close, and it is rememb
   await page.waitForFunction('window.flow');
   await wait(200);
   assert.equal((await openPanels()).library, false);
+  const isFilled = () => page.evaluate(() => {
+    const it = document.querySelector('canvas[aria-label="Output"][aria-hidden="true"]')!, a = it.getBoundingClientRect(), b = it.parentElement!.getBoundingClientRect();
+    return b.width > 300 && a.left <= b.left + 1 && a.right >= b.right - 1 && a.top <= b.top + 1 && a.bottom >= b.bottom - 1;
+  });
+  assert.ok(await isFilled());
   await press('[');
   await press(']');
   await press('t');
   await wait(400);
   const open = await openPanels();
   assert.ok(open.library && open.settings && open.graph < closed.graph - 100, JSON.stringify(open));
+  assert.ok(await isFilled());
+  await press('b');
 }]);
 steps.push(['the play icon is in the middle of its button', async () => {
   const off = await page.evaluate(() => {

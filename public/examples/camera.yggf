@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "note",
    "x": 0,
-   "y": 663,
+   "y": 577,
    "settings": {
     "text": "It asks for your camera. Nothing leaves this page."
    },
@@ -22,7 +22,7 @@
    "id": 2,
    "kind": "camera",
    "x": 0,
-   "y": 403,
+   "y": 863,
    "settings": {
     "fit": 1,
     "mirror": 1
@@ -35,7 +35,7 @@
    "id": 3,
    "kind": "time",
    "x": 560,
-   "y": 964,
+   "y": 266,
    "settings": {
     "tempo": 15
    },
@@ -47,7 +47,7 @@
    "id": 4,
    "kind": "scan",
    "x": 840,
-   "y": 238,
+   "y": 802,
    "settings": {
     "way": 1,
     "seconds": 5,
@@ -72,7 +72,7 @@
    "id": 5,
    "kind": "edges",
    "x": 280,
-   "y": 403,
+   "y": 964,
    "settings": {
     "strength": 3,
     "width": 1,
@@ -96,7 +96,7 @@
    "id": 6,
    "kind": "feedback",
    "x": 280,
-   "y": 12,
+   "y": 698,
    "settings": {
     "keep": 0.92,
     "zoom": 1.02,
@@ -117,7 +117,7 @@
    "id": 7,
    "kind": "blend",
    "x": 560,
-   "y": 208,
+   "y": 831,
    "settings": {
     "mode": 5,
     "amount": 1
@@ -140,7 +140,7 @@
    "id": 8,
    "kind": "recolor",
    "x": 840,
-   "y": 0,
+   "y": 564,
    "settings": {
     "one": [
      0.0196078431372549,
@@ -180,7 +180,7 @@
    "id": 9,
    "kind": "style",
    "x": 840,
-   "y": 476,
+   "y": 1040,
    "settings": {
     "how": 1,
     "size": 11,
@@ -200,7 +200,7 @@
    "id": 10,
    "kind": "recolor",
    "x": 840,
-   "y": 714,
+   "y": 1278,
    "settings": {
     "one": [
      0.027450980392156862,
@@ -240,7 +240,7 @@
    "id": 11,
    "kind": "count",
    "x": 840,
-   "y": 952,
+   "y": 0,
    "settings": {
     "until": 0,
     "step": 1
@@ -259,7 +259,7 @@
    "id": 12,
    "kind": "switch",
    "x": 1120,
-   "y": 476,
+   "y": 737,
    "settings": {
     "which": 1
    },
@@ -300,7 +300,7 @@
    "id": 13,
    "kind": "screen",
    "x": 1400,
-   "y": 476,
+   "y": 737,
    "settings": {},
    "inputs": {
     "0": {

@@ -74,10 +74,20 @@ function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: numbe
       {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
       {node.kind === 'time' && <TapTempo node={node} />}
       {node.kind === 'window' && <Button onClick={() => void session.engine.sources.chooseWindow(node.id)}>Choose a window</Button>}
-      {node.kind === 'tabSound' && <Button onClick={() => void session.engine.sources.chooseTab(node.id)}>Choose a tab</Button>}
+      {node.kind === 'tabSound' && <ChooseTab node={node.id} />}
       {seen.map((it) => <Row key={it.key} node={node} setting={it} />)}
       {parent && <ShownOnGroup node={node} group={parent} />}
       <ClipSettings node={node} />
+    </Stack>
+  );
+}
+
+function ChooseTab({ node }: { node: number }) {
+  const { sources } = useSession().engine, isOn = useSlow(useCallback((it) => it.engine.sources.hearsTab(node), [node]));
+  return (
+    <Stack gap="medium">
+      <Text size="small" tone="muted">{isOn ? 'Listening to a tab.' : 'Not listening to a tab yet.'}</Text>
+      <Button onClick={() => void sources.chooseTab(node)}>{isOn ? 'Choose another tab' : 'Choose a tab'}</Button>
     </Stack>
   );
 }

@@ -10,7 +10,7 @@
    "id": 1,
    "kind": "table",
    "x": 0,
-   "y": 660,
+   "y": 252,
    "settings": {
     "from": 2,
     "rows": "name,value\nMon,3\nTue,7\nWed,5\nThu,9\nFri,6",
@@ -27,7 +27,7 @@
    "id": 2,
    "kind": "filter",
    "x": 280,
-   "y": 690,
+   "y": 252,
    "settings": {
     "column": "mag",
     "test": 3,
@@ -47,7 +47,7 @@
    "id": 3,
    "kind": "sort",
    "x": 560,
-   "y": 977,
+   "y": 50,
    "settings": {
     "column": "mag",
     "down": 1,
@@ -67,7 +67,7 @@
    "id": 4,
    "kind": "pointsFromTable",
    "x": 560,
-   "y": 739,
+   "y": 288,
    "settings": {
     "x": "longitude",
     "y": "mag",
@@ -109,7 +109,7 @@
    "id": 5,
    "kind": "shapes",
    "x": 560,
-   "y": 0,
+   "y": 526,
    "settings": {
     "shape": 3,
     "width": 0.5,
@@ -126,7 +126,7 @@
    "id": 6,
    "kind": "copies",
    "x": 840,
-   "y": 167,
+   "y": 357,
    "settings": {
     "size": 0.011,
     "stand": 1,
@@ -151,7 +151,7 @@
    "id": 7,
    "kind": "table",
    "x": 280,
-   "y": 452,
+   "y": 994,
    "settings": {
     "from": 1,
     "rows": "name,value\nMon,3\nTue,7\nWed,5\nThu,9\nFri,6",
@@ -168,7 +168,7 @@
    "id": 8,
    "kind": "pointsFromTable",
    "x": 560,
-   "y": 263,
+   "y": 1002,
    "settings": {
     "x": "longitude",
     "y": "none",
@@ -211,7 +211,7 @@
    "id": 9,
    "kind": "shapes",
    "x": 560,
-   "y": 501,
+   "y": 764,
    "settings": {
     "shape": 3,
     "width": 1,
@@ -229,7 +229,7 @@
    "id": 10,
    "kind": "copies",
    "x": 840,
-   "y": 433,
+   "y": 861,
    "settings": {
     "size": 0.022,
     "stand": 0,
@@ -254,7 +254,7 @@
    "id": 11,
    "kind": "wave",
    "x": 840,
-   "y": 699,
+   "y": 623,
    "settings": {
     "shape": 0,
     "speed": 0.025,
@@ -273,7 +273,7 @@
    "id": 12,
    "kind": "render",
    "x": 1120,
-   "y": 509,
+   "y": 532,
    "settings": {
     "around": 0,
     "above": 38,
@@ -329,7 +329,7 @@
    "id": 13,
    "kind": "sample",
    "x": 840,
-   "y": 937,
+   "y": 0,
    "settings": {
     "x": 0,
     "y": 0,
@@ -350,7 +350,7 @@
    "id": 14,
    "kind": "text",
    "x": 1120,
-   "y": 937,
+   "y": 0,
    "settings": {
     "text": "Strongest in the last day: {1}",
     "size": 0.05,
@@ -379,7 +379,7 @@
    "id": 15,
    "kind": "blend",
    "x": 1400,
-   "y": 723,
+   "y": 266,
    "settings": {
     "mode": 0,
     "amount": 1
@@ -401,7 +401,7 @@
    "id": 16,
    "kind": "screen",
    "x": 1680,
-   "y": 723,
+   "y": 266,
    "settings": {},
    "inputs": {
     "0": {

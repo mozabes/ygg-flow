@@ -24,6 +24,8 @@ export interface NodeKind {
   inputs: Port[];
   outputs: Port[];
   settings: Setting[];
+  /** The order in which the inputs are shown, when it isn't the engine's. */
+  shown?: number[];
 }
 
 const num = (key: string, label: string, value: number, min: number, max: number, step = 0.01, help?: string): Setting =>
@@ -369,7 +371,7 @@ export const CATALOG: NodeKind[] = [
   },
   {
     kind: 'blend', label: 'Blend', group: 'Images', about: 'Puts one image on another.',
-    inputs: [{ name: 'Below', type: 'image' }, { name: 'Above', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    inputs: [{ name: 'Below', type: 'image' }, { name: 'Above', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }], shown: [1, 0],
     settings: [choice('mode', 'Mode', ['Over', 'Add', 'Screen', 'Multiply', 'Difference', 'Lighter', 'Darker', 'Cut out by']), num('amount', 'Amount', 1, 0, 1)],
   },
   {

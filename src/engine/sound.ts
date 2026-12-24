@@ -33,6 +33,8 @@ export async function decodeSound(file: Blob): Promise<AudioBuffer> {
 
 /** A live sound, and room for its last samples. */
 export interface Ear {
+  /** Kept, as a browser may throw away a node that nothing holds. */
+  source: MediaStreamAudioSourceNode;
   analyser: AnalyserNode;
   stream: MediaStream;
   room: Float32Array<ArrayBuffer>;
@@ -108,9 +110,9 @@ export class Sound {
     return this.hear(this.microphone, count, gain);
   }
   ear(stream: MediaStream): Ear {
-    const context = this.open(), analyser = new AnalyserNode(context, { fftSize: 8192 });
-    context.createMediaStreamSource(stream).connect(analyser);
-    return { analyser, stream, room: new Float32Array(8192) };
+    const context = this.open(), analyser = new AnalyserNode(context, { fftSize: 8192 }), source = context.createMediaStreamSource(stream);
+    source.connect(analyser);
+    return { source, analyser, stream, room: new Float32Array(8192) };
   }
   hear({ analyser, room }: Ear, count: number, gain: number): Float32Array {
     analyser.getFloatTimeDomainData(room);

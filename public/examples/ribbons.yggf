@@ -93,7 +93,7 @@
    "id": 5,
    "kind": "tube",
    "x": 840,
-   "y": 60,
+   "y": 53,
    "settings": {
     "count": 140,
     "width": 0.04,
@@ -114,7 +114,7 @@
    "id": 6,
    "kind": "time",
    "x": 840,
-   "y": 298,
+   "y": 291,
    "settings": {
     "tempo": 120
    },
@@ -126,7 +126,7 @@
    "id": 7,
    "kind": "render",
    "x": 1120,
-   "y": 179,
+   "y": 172,
    "settings": {
     "around": 30,
     "above": 18,
@@ -174,7 +174,7 @@
    "id": 8,
    "kind": "blur",
    "x": 1400,
-   "y": 179,
+   "y": 172,
    "settings": {
     "size": 0.025,
     "glow": 0.35
@@ -193,7 +193,7 @@
    "id": 9,
    "kind": "screen",
    "x": 1680,
-   "y": 179,
+   "y": 172,
    "settings": {},
    "inputs": {
     "0": {

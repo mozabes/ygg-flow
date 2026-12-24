@@ -169,7 +169,7 @@ export function Graph({ actions, isClear }: { actions: GraphActions; isClear?: b
         const id = Number(body.dataset.node), known = edits.byId(store.flow), node = known.get(id)!;
         // Dropped on a node, a wire goes to the first free input that takes it, and a signal can drive a setting.
         const ports = portsOf(known, node).inputs.filter((it) => canConnect(known, from, it.node, it.index));
-        const free = ports.find((it) => !known.get(it.node)!.inputs[it.index]);
+        const free = ports.filter((it) => !known.get(it.node)!.inputs[it.index]).sort((a, b) => (a.node === b.node ? a.index - b.index : 0))[0];
         if (outputType(known, from) === 'signal' && node.kind !== GROUP && !(free && !free.port.optional)) return actions.onDrive(id, from, [m.clientX, m.clientY]);
         const chosen = free ?? ports[0];
         if (chosen) store.edit((it) => edits.connect(it, from, chosen.node, chosen.index));
