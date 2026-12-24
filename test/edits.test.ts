@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as edits from '../src/flow/edits.ts';
-import { Store } from '../src/flow/store.ts';
+import { Store, newDrag } from '../src/flow/store.ts';
 import { canConnect, emptyFlow, forEngine, outputType, portsOf, readFlow } from '../src/flow/types.ts';
 import { flowOf } from './fake.ts';
 
@@ -65,4 +65,24 @@ test('a group shows what it makes, and has no picture without an output', () => 
   const [grouped, id] = edits.group(flow, new Set([wave]), 'Group'), node = edits.byId(grouped).get(id)!;
   assert.equal(edits.previewOf(node), edits.PREVIEW);
   assert.equal(edits.previewOf(edits.byId(edits.toggleShown(grouped, id, 'outputs', wave, 0)).get(id)!), 0);
+});
+
+test('a drag is one step of undo, however long it takes, and the next drag is another', () => {
+  const store = new Store(), real = performance.now;
+  let now = 0;
+  performance.now = () => now;
+  try {
+    store.edit((it) => edits.add(it, 'wave', 0, 0)[0]);
+    const [one, two] = [newDrag(), newDrag()], x = () => store.flow.nodes[0].x, move = (merge: number) => { now += 5000; store.edit((it) => edits.move(it, new Set([1]), 10, 0), merge); };
+    move(one);
+    move(one);
+    move(two);
+    assert.equal(x(), 30);
+    store.undo();
+    assert.equal(x(), 20);
+    store.undo();
+    assert.equal(x(), 0);
+  } finally {
+    performance.now = real;
+  }
 });

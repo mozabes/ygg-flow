@@ -105,6 +105,59 @@ const steps: [string, () => Promise<void>][] = [
     assert.equal((await flow()).nodes[0].keys.scale.length, 1);
     assert.ok(await page.$('[aria-label="Timeline"] [aria-label^="Key at"]'));
   }],
+  ['keys on the timeline: add, move, change, delete', async () => {
+    const at = '[aria-label="Timeline"] [aria-label^="Key at"]', keys = async () => (await flow()).nodes[0].keys.scale, before = (await keys())[0];
+    const [x, y] = await middleOf(at);
+    await page.mouse.click(x + 300, y, { count: 2 });
+    await wait(80);
+    assert.equal((await keys()).length, 2);
+    const second = (await keys())[1].time;
+    assert.equal((await keys())[1].value, before.value);
+    await drag([x + 300, y], [x + 450, y]);
+    const moved = (await keys())[1].time;
+    assert.ok(Math.abs((moved - before.time) / (second - before.time) - 1.5) < 0.05, `${second} went to ${moved}`);
+    await page.click('[aria-label="Timeline"] input[aria-label="Value"]', { count: 3 });
+    await page.keyboard.type('5');
+    await page.keyboard.press('Enter');
+    await wait(80);
+    assert.equal((await keys())[1].value, 5);
+    await page.mouse.click(x + 450, y);
+    await page.keyboard.press('Delete');
+    await wait(80);
+    assert.equal((await keys()).length, 1);
+    // With a key chosen and then a node clicked, Delete is for the node.
+    const all = await count();
+    await page.mouse.click(...(await middleOf(at)));
+    await page.mouse.click(...(await middleOf('[data-node="1"] header')));
+    await page.keyboard.press('Delete');
+    await wait(80);
+    assert.equal(await count(), all - 1);
+    await press('Control', 'z');
+    assert.equal((await keys()).length, 1);
+    await page.mouse.click(...(await middleOf('[data-node="1"] header')));
+    await wait(80);
+  }],
+  ['a clip: drag it, drag its end, and undo one drag at a time', async () => {
+    await button('Only run for a part of the timeline');
+    const clip = async () => (await flow()).nodes[0].clip, first = await clip(), box = async () => (await (await page.$('[aria-label="Timeline"] [class*=clip]'))!.boundingBox())!;
+    let it = await box();
+    await drag([it.x + 40, it.y + it.height / 2], [it.x + 140, it.y + it.height / 2]);
+    const second = await clip();
+    assert.ok(second[0] > 0.5 && Math.abs(second[1] - second[0] - first[1] + first[0]) < 0.02, JSON.stringify(second));
+    it = await box();
+    await drag([it.x + 40, it.y + it.height / 2], [it.x + 90, it.y + it.height / 2]);
+    const third = await clip();
+    assert.ok(third[0] > second[0]);
+    it = await box();
+    await drag([it.x + it.width - 2, it.y + it.height / 2], [it.x + it.width - 60, it.y + it.height / 2]);
+    assert.ok((await clip())[1] < third[1] && (await clip())[0] === third[0]);
+    await press('Control', 'z');
+    assert.deepEqual(await clip(), third);
+    await press('Control', 'z');
+    assert.deepEqual(await clip(), second);
+    await button('Always run');
+    assert.equal(await clip(), undefined);
+  }],
   ['moving a node', async () => {
     const [x, y] = await middleOf('[data-node="3"] header'), before = (await flow()).nodes[2].y;
     await drag([x, y], [x, y + 60]);

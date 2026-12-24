@@ -1,7 +1,7 @@
 import { Button, Menu, MenuDivider, MenuItem, MenuLabel, Text } from '@mozabes/ygg-ui';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as edits from '../flow/edits.ts';
-import { useStore } from '../flow/store.ts';
+import { newDrag, useStore } from '../flow/store.ts';
 import { GROUP, canConnect, kindOf, nameOf, outputType, portsOf, type FlowNode, type From } from '../flow/types.ts';
 import { Preview } from './Preview.tsx';
 import { useSession } from './session.ts';
@@ -140,7 +140,7 @@ export function Graph({ actions }: { actions: GraphActions }) {
       store.select(next);
     } else if (!store.selected.has(id)) store.select([id]);
     let last: [number, number] = [e.clientX, e.clientY];
-    const merge = `move ${performance.now()}`;
+    const merge = newDrag();
     follow(e, (m) => {
       const { zoom } = view.current, dx = Math.round((m.clientX - last[0]) / zoom), dy = Math.round((m.clientY - last[1]) / zoom);
       if (!dx && !dy) return;

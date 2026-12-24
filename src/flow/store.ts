@@ -4,6 +4,10 @@ import { emptyFlow, type Flow, type FlowNode } from './types.ts';
 const MOST_UNDO = 200;
 
 /** The open project, what is selected in it, and undo. */
+let drags = 0;
+/** For all the changes of one drag. */
+export const newDrag = () => ++drags;
+
 export class Store {
   flow: Flow = emptyFlow();
   selected: ReadonlySet<number> = new Set();
@@ -14,7 +18,7 @@ export class Store {
   opened = 0;
   private past: Flow[] = [];
   private future: Flow[] = [];
-  private lastMerge = '';
+  private lastMerge: string | number = '';
   private lastTime = 0;
   private listeners = new Set<() => void>();
 
@@ -26,12 +30,12 @@ export class Store {
     this.listeners.forEach((it) => it());
   }
 
-  /** Changes with the same `merge` soon after each other are one step of undo, as for a slider. */
-  edit(change: (flow: Flow) => Flow, merge = '') {
+  /** Changes with the same `merge` soon after each other are one step of undo, as for a slider. With a number, from `newDrag`, they are however long it takes. */
+  edit(change: (flow: Flow) => Flow, merge: string | number = '') {
     const next = change(this.flow);
     if (next === this.flow) return;
     const now = performance.now();
-    if (!merge || merge !== this.lastMerge || now - this.lastTime > 1200) this.past = [...this.past.slice(1 - MOST_UNDO), this.flow];
+    if (!merge || merge !== this.lastMerge || (typeof merge === 'string' && now - this.lastTime > 1200)) this.past = [...this.past.slice(1 - MOST_UNDO), this.flow];
     this.lastMerge = merge;
     this.lastTime = now;
     this.future = [];

@@ -1,7 +1,7 @@
 import { Button, NumberInput, PauseIcon, PlayIcon, Select, SkipBackIcon, Stack, Text, TrashIcon } from '@mozabes/ygg-ui';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as edits from '../flow/edits.ts';
-import { useStore } from '../flow/store.ts';
+import { newDrag, useStore } from '../flow/store.ts';
 import { EASES, nameOf, settingOf, type Ease, type FlowNode, type Key } from '../flow/types.ts';
 import { useIsPlaying, useSession, useSlow } from './session.ts';
 import styles from './Timeline.module.css';
@@ -32,6 +32,13 @@ export function Timeline() {
     watch.observe(scroller.current!);
     return () => watch.disconnect();
   }, []);
+  // Once something else is clicked, Delete is about that.
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const press = (e: PointerEvent) => { if (!section.current?.contains(e.target as Node)) setChosen(null); };
+    addEventListener('pointerdown', press, { capture: true });
+    return () => removeEventListener('pointerdown', press, { capture: true });
+  }, []);
   const long = Math.max(200, width * zoom - 24), perSecond = long / flow.length;
 
   useEffect(() => {
@@ -44,10 +51,10 @@ export function Timeline() {
   }, [session, perSecond]);
 
   const timeAt = (e: { clientX: number }) => Math.max(0, Math.min(flow.length, (e.clientX - area.current!.getBoundingClientRect().left) / perSecond));
-  const drag = (e: React.PointerEvent, go: (time: number) => void) => {
+  const drag = (e: React.PointerEvent, go: (time: number, merge: number) => void) => {
     if (e.button !== 0) return;
     e.stopPropagation();
-    const move = (m: PointerEvent) => go(timeAt(m));
+    const merge = newDrag(), move = (m: PointerEvent) => go(timeAt(m), merge);
     const up = () => {
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', up);
@@ -86,7 +93,7 @@ export function Timeline() {
   });
 
   return (
-    <section className={styles.timeline} aria-label="Timeline">
+    <section ref={section} className={styles.timeline} aria-label="Timeline">
       <Stack direction="row" gap="medium" align="center" className={styles.bar}>
         <Button size="small" variant="text" circle aria-label="Back to the start" onClick={() => session.seek(0)}><SkipBackIcon /></Button>
         <Button size="small" variant="primary" circle aria-label={isPlaying ? 'Pause' : 'Play'} onClick={() => session.play()}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</Button>
@@ -121,7 +128,7 @@ export function Timeline() {
               const { node, key } = lane;
               if (!key) {
                 const [start, end] = node.clip ?? [0, flow.length];
-                const set = (clip: [number, number]) => store.edit((it) => edits.change(it, node.id, { clip }), `clip ${node.id}`);
+                const set = (clip: [number, number], merge: number) => store.edit((it) => edits.change(it, node.id, { clip }), merge);
                 return (
                   <div key={lane.id} className={styles.lane}>
                     <div
@@ -130,12 +137,12 @@ export function Timeline() {
                         store.select([node.id]);
                         if (!node.clip) return;
                         const grabbed = timeAt(e) - start;
-                        drag(e, (time) => { const to = near(Math.max(0, Math.min(flow.length - (end - start), time - grabbed))); set([to, near(to + end - start)]); });
+                        drag(e, (time, merge) => { const to = near(Math.max(0, Math.min(flow.length - (end - start), time - grabbed))); set([to, near(to + end - start)], merge); });
                       }}
                     >
                       {lane.isSound && <Waveform node={node.id} file={String(node.settings.file)} width={(end - start) * perSecond} seconds={end - start} />}
-                      <i data-end="start" onPointerDown={(e) => drag(e, (time) => set([near(Math.min(time, end - 0.05)), end]))} />
-                      <i data-end="end" onPointerDown={(e) => drag(e, (time) => set([start, near(Math.max(time, start + 0.05))]))} />
+                      <i data-end="start" onPointerDown={(e) => drag(e, (time, merge) => set([near(Math.min(time, end - 0.05)), end], merge))} />
+                      <i data-end="end" onPointerDown={(e) => drag(e, (time, merge) => set([start, near(Math.max(time, start + 0.05))], merge))} />
                     </div>
                   </div>
                 );
@@ -156,8 +163,8 @@ export function Timeline() {
                       onPointerDown={(e) => {
                         store.select([node.id]);
                         setChosen({ node: node.id, key, time: k.time });
-                        const others = keys.filter((o) => o !== k), merge = `key ${performance.now()}`;
-                        drag(e, (time) => {
+                        const others = keys.filter((o) => o !== k);
+                        drag(e, (time, merge) => {
                           const to = near(time);
                           if (others.some((o) => Math.abs(o.time - to) < 0.01)) return;
                           store.edit((it) => edits.setKeys(it, node.id, key, [...others, { ...k, time: to }]), merge);
