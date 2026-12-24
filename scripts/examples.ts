@@ -348,6 +348,36 @@ mkdirSync('public/examples', { recursive: true });
   write('camera', 'Four looks at you, one after the other. It asks for your camera.', it);
 }
 {
+  const it = new Build('Tab music', 60);
+  it.add('note', { text: 'Play music in another tab. Then select Tab sound, and press Choose a tab.' });
+  const sound = it.add('tabSound');
+  const bands = it.add('spectrum', { bands: 3, low: 40, high: 9000, gain: 1.5, fall: 0.12 }, [sound], 'Low, middle, high');
+  const even = it.add('overTime', { how: 'From lowest to highest', seconds: 6 }, [bands], 'Loud or soft music');
+  const smooth = it.add('smooth', { rise: 0.02, fall: 0.22 }, [even]);
+  const low = it.add('spectrum', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.05 }, [sound], 'Bass');
+  const beat = it.add('beat', { jump: 1.25, gap: 0.3 }, [low]);
+  const pulse = it.add('envelope', { rise: 0.01, fall: 0.4 }, [beat], 'Pulse');
+  const time = it.add('time');
+  const ring = (name: string, shape: string, color: string, size: number, channel: number, turn: number) => {
+    const id = it.add('flat', { shape, sides: 6, size, line: 0.012, soft: 0.05, color }, [], name);
+    it.drive(id, 'size', smooth, 0.4, channel);
+    it.drive(id, 'line', smooth, 0.012, channel);
+    it.drive(id, 'turn', time, turn);
+    return id;
+  };
+  const inner = it.add('blend', { mode: 'Add' }, [ring('Low', 'Polygon', '#ff3d71', 0.5, 0, 9), ring('Middle', 'Circle', '#ffb03a', 0.3, 1, 0)]);
+  const rings = it.add('blend', { mode: 'Add' }, [inner, ring('High', 'Star', '#35c8ff', 0.12, 2, -24)], 'Rings');
+  const before = it.add('feedback', { keep: 0.86, zoom: 1.03, turn: 0.6 });
+  it.drive(before, 'zoom', pulse, 0.03);
+  const both = it.add('blend', { mode: 'Lighter' }, [before, rings]);
+  it.wire(both, before, 0);
+  const night = it.add('gradient', { shape: 'Round', from: '#1a1440', middle: '#0c0a22', to: '#05050f' }, [], 'Night');
+  const glow = it.add('blur', { size: 0.025, glow: 0.3 }, [it.add('blend', { mode: 'Add' }, [night, both])], 'Glow');
+  it.drive(glow, 'glow', pulse, 0.35);
+  it.add('screen', {}, [glow]);
+  write('tab-music', 'Rings that move to whatever another tab plays. You choose the tab.', it);
+}
+{
   const it = new Build('Ink', 60);
   it.add('note', { text: 'Move the mouse over the output to stir it.' });
   const time = it.add('time');

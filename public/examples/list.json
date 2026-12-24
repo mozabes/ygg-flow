@@ -77,6 +77,12 @@
   "about": "Four looks at you, one after the other. It asks for your camera."
  },
  {
+  "file": "tab-music.yggf",
+  "name": "Tab music",
+  "about": "Rings that move to whatever another tab plays. You choose the tab.",
+  "picture": "tab-music.webp"
+ },
+ {
   "file": "ink.yggf",
   "name": "Ink",
   "about": "Two inks in water. Stir them with your mouse.",

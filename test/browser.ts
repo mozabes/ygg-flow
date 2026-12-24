@@ -9,7 +9,7 @@ const { browser, page, problems } = await openApp('/?example=swarm');
 /** Each choice of a node is a project of its own, as each can be another shader. */
 const tests: { name: string; flow: Flow; id: number; type: string }[] = [];
 for (const kind of CATALOG) {
-  if (['midi', 'microphone'].includes(kind.kind)) continue;
+  if (['midi', 'microphone', 'tabSound'].includes(kind.kind)) continue;
   const choices = kind.settings.flatMap((it) => (it.kind === 'choice' ? it.options.map((_, i) => ({ key: it.key, value: i })) : it.kind === 'toggle' ? [{ key: it.key, value: 0 }, { key: it.key, value: 1 }] : []));
   for (const isWired of kind.inputs.length ? [false, true] : [false]) for (const choice of [null, ...(isWired || !kind.inputs.length ? choices : [])]) {
     let flow = { ...emptyFlow(), width: 320, height: 180 };

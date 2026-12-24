@@ -106,6 +106,10 @@ export const CATALOG: NodeKind[] = [
     inputs: [], outputs: [{ name: 'Sound', type: 'signal' }], settings: [num('gain', 'Gain', 1, 0, 8)],
   },
   {
+    kind: 'tabSound', label: 'Tab sound', group: 'Sources', about: 'What another browser tab plays, such as music or a video.',
+    inputs: [], outputs: [{ name: 'Sound', type: 'signal' }], settings: [num('gain', 'Gain', 1, 0, 8)],
+  },
+  {
     kind: 'audio', label: 'Audio file', group: 'Sources', about: 'Sound from a file, in step with the timeline.',
     inputs: [], outputs: [{ name: 'Sound', type: 'signal' }],
     settings: [file('audio/*,video/*'), num('gain', 'Gain', 1, 0, 4), toggle('loop', 'Loop', true)],

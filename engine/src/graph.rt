@@ -621,7 +621,7 @@ impl<'a> Work<'a> {
             SLIDER => one(Value::signal(Signal::of(&now[slider::VALUE..slider::VALUE + 1]))),
             PAD => one(Value::signal(Signal::named(&["across", "up"], &[now[pad::X], now[pad::Y]]))),
             TONE => one(Value::signal(signals::tone(now, time, dt, &mut self.kept.memory))),
-            BUTTON | GAMEPAD | CLOCK | MESSAGES | MOUSE | KEYBOARD | MIDI | MICROPHONE | AUDIO => {
+            BUTTON | GAMEPAD | CLOCK | MESSAGES | MOUSE | KEYBOARD | MIDI | MICROPHONE | TAB_SOUND | AUDIO => {
                 let (mut it, events) = self.heard();
                 it.names = match self.kind {
                     MOUSE => ["across", "up", "down"].map(|it| it.to_string()).to_vec(),

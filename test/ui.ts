@@ -409,7 +409,7 @@ steps.push(['a skipped node passes on what it gets', async () => {
   assert.equal(await page.evaluate(() => (window as any).flow.engine.summary(3).last[0]), 0.5);
 }]);
 
-steps.push(['messages, a gamepad, the clock and a window', async () => {
+steps.push(['messages, a gamepad, the clock, a window and the sound of a tab', async () => {
   // The least of a WebSocket server: it says one thing five times a second.
   const server = createServer().on('upgrade', (request, socket) => {
     const key = createHash('sha1').update(`${request.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
@@ -426,21 +426,28 @@ steps.push(['messages, a gamepad, the clock and a window', async () => {
       const timer = setInterval(() => { context.fillStyle = '#00ff00'; context.fillRect(0, 0, 320, 180); }, 30);
       navigator.mediaDevices.getDisplayMedia = async () => canvas.captureStream(30);
       let it = emptyFlow();
-      for (const [i, kind] of ['messages', 'count', 'gamepad', 'clock', 'window', 'sample'].entries()) [it] = edits.add(it, kind, i * 300, 0);
+      for (const [i, kind] of ['messages', 'count', 'gamepad', 'clock', 'window', 'sample', 'tabSound', 'loudness'].entries()) [it] = edits.add(it, kind, i * 300, 0);
       it = edits.set(it, 1, 'url', `ws://127.0.0.1:${port}`);
       it = edits.connect(edits.connect(it, { node: 1, output: 1 }, 2, 0), { node: 5, output: 0 }, 6, 0);
+      it = edits.connect(it, { node: 7, output: 0 }, 8, 0);
       store.open(it);
       await new Promise((done) => setTimeout(done, 100));
       await engine.sources.chooseWindow(5);
+      const speaker = new AudioContext(), tone = new OscillatorNode(speaker), out = speaker.createMediaStreamDestination();
+      tone.connect(out);
+      tone.start();
+      navigator.mediaDevices.getDisplayMedia = async () => out.stream;
+      await engine.sources.chooseTab(7);
       await new Promise((done) => setTimeout(done, 1500));
       clearInterval(timer);
-      return { messages: engine.summary(1).last, count: engine.summary(2).last[0], pad: engine.summary(3).last, clock: engine.summary(4).last, hour: new Date().getHours(), window: engine.summary(6).last, problems: [...engine.problems] };
+      return { messages: engine.summary(1).last, count: engine.summary(2).last[0], pad: engine.summary(3).last, clock: engine.summary(4).last, hour: new Date().getHours(), window: engine.summary(6).last, tab: engine.summary(8).last[0], problems: [...engine.problems] };
     }, (server.address() as { port: number }).port);
     assert.deepEqual(seen.problems, []);
     assert.deepEqual(seen.messages, [0.25, 1, 2]);
     assert.ok(seen.count >= 4 && seen.count <= 10, `${seen.count} messages`);
     assert.deepEqual(seen.pad, [0.5, 1, 0, 0, 0, 0.75].slice(0, seen.pad.length));
     assert.equal(seen.clock[0], seen.hour);
+    assert.ok(seen.tab > 0.5, `the tab is ${seen.tab} loud`);
     assert.ok(seen.window[1] > 0.8 && seen.window[0] < 0.3, JSON.stringify(seen.window));
   } finally {
     server.closeAllConnections();

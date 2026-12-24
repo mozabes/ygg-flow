@@ -2,7 +2,7 @@ import { decode, createPlayerFromAnimation, type YggPlayer } from 'ygg-animation
 import type { Asset, Flow, FlowNode } from '../flow/types.ts';
 import type { Gpu } from './gpu.ts';
 import { readModel } from './model.ts';
-import { RATE, decodeSound, type Sound } from './sound.ts';
+import { RATE, decodeSound, type Ear, type Sound } from './sound.ts';
 
 /** What one node of the page keeps: its picture, and what that is made from. */
 interface Kept {
@@ -14,6 +14,7 @@ interface Kept {
   video?: HTMLVideoElement;
   stream?: MediaStream;
   sound?: AudioBuffer;
+  ear?: Ear;
   player?: YggPlayer;
   box?: HTMLElement;
   picture?: { canvas: OffscreenCanvas; context: GPUCanvasContext };
@@ -82,6 +83,13 @@ export function numbersIn(text: string): number[] {
   return all.slice(0, 256);
 }
 
+/** Asks for a window or a tab. Chrome would go to the one chosen, and a page that nobody sees stops drawing, so it is told to stay. */
+function share(options: object): Promise<MediaStream | null> {
+  const Controller = (window as any).CaptureController, controller = Controller && new Controller();
+  controller?.setFocusBehavior?.('no-focus-change');
+  return navigator.mediaDevices.getDisplayMedia({ ...options, ...(controller && { controller }) }).catch(() => null);
+}
+
 /** Everything that nodes get from the page: files, cameras, sound, keys and words. */
 export class Sources {
   flow: Flow;
@@ -104,7 +112,7 @@ export class Sources {
     const sameSize = flow.width === this.flow.width && flow.height === this.flow.height;
     this.flow = flow;
     this.nodes = new Map(flow.nodes.map((it) => [it.id, it]));
-    for (const [id, it] of this.kept) if (!this.nodes.has(id) || !sameSize) this.forget(id, it);
+    for (const [id, it] of this.kept) if (!this.nodes.has(id) || (!sameSize && !it.ear)) this.forget(id, it);
     this.sound.hush(new Set(this.nodes.keys()));
     if (!flow.nodes.some((it) => it.kind === 'microphone')) this.sound.deafen();
     for (const it of flow.nodes) if (it.kind === 'table' || it.kind === 'model') this.load(it);
@@ -313,7 +321,7 @@ export class Sources {
   async chooseWindow(id: number) {
     const node = this.nodes.get(id);
     if (!node) return;
-    const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 } }).catch(() => null);
+    const stream = await share({ video: { frameRate: 60 } });
     if (!stream) return;
     const old = this.kept.get(id);
     if (old) this.forget(id, old);
@@ -321,6 +329,31 @@ export class Sources {
     it.stream = stream;
     await video.play();
     it.video = video;
+  }
+
+  /** Asks which tab to hear. It goes on playing as it did. */
+  async chooseTab(id: number) {
+    const node = this.nodes.get(id);
+    if (!node) return;
+    // A tab only gives its sound along with its picture, so that is kept small. With a low frame rate too, Chrome goes to the tab after all.
+    const wanted = { video: { width: 16, height: 16 }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, selfBrowserSurface: 'exclude', systemAudio: 'include' };
+    const stream = await share(wanted);
+    if (!stream) return;
+    const old = this.kept.get(id), [track] = stream.getAudioTracks();
+    if (old) this.forget(id, old);
+    if (!track) {
+      stream.getTracks().forEach((it) => it.stop());
+      return this.onProblem(id, 'That came without sound. Choose a tab, not a window, and turn on its sound in the same box.');
+    }
+    const it = this.of(node, '');
+    it.stream = stream;
+    it.ear = this.sound.ear(stream);
+    track.onended = () => {
+      if (it.isGone) return;
+      this.forget(id, it);
+      this.onProblem(id, 'The tab is no longer shared.');
+    };
+    this.onProblem(id, '');
   }
 
   private animation(node: FlowNode, [speed, loop, fit, value]: Float32Array, time: number, picture: number): number {
@@ -419,6 +452,10 @@ export class Sources {
       case 'microphone': {
         const count = Math.max(1, Math.round(dt * RATE));
         return write(RATE, [this.sound.listen(id, count, numbers[0])]);
+      }
+      case 'tabSound': {
+        const ear = this.kept.get(id)?.ear;
+        return ear ? write(RATE, [this.sound.hear(ear, Math.max(1, Math.round(dt * RATE)), numbers[0])]) : 0;
       }
       case 'audio': return this.audio(node, numbers, time, dt, write);
       default: return 0;

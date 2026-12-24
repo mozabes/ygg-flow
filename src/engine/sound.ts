@@ -31,11 +31,18 @@ export async function decodeSound(file: Blob): Promise<AudioBuffer> {
   return new OfflineAudioContext(2, 1, RATE).decodeAudioData(await file.arrayBuffer());
 }
 
+/** A live sound, and room for its last samples. */
+export interface Ear {
+  analyser: AnalyserNode;
+  stream: MediaStream;
+  room: Float32Array<ArrayBuffer>;
+}
+
 export class Sound {
   private context: AudioContext | null = null;
   private speakers = new Map<number, AudioWorkletNode>();
   private isReady = false;
-  private microphone: { analyser: AnalyserNode; stream: MediaStream; room: Float32Array<ArrayBuffer> } | null = null;
+  private microphone: Ear | null = null;
   private asked = false;
   /** While recording, sound goes here in place of the speakers. */
   captured: { left: Float32Array[]; right: Float32Array[] } | null = null;
@@ -92,17 +99,22 @@ export class Sound {
         this.asked = true;
         const plain = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
         navigator.mediaDevices.getUserMedia({ audio: plain }).then((stream) => {
-          const context = this.open();
-          const analyser = new AnalyserNode(context, { fftSize: 8192 });
-          context.createMediaStreamSource(stream).connect(analyser);
-          this.microphone = { analyser, stream, room: new Float32Array(8192) };
+          this.microphone = this.ear(stream);
           this.onProblem(node, '');
         }, (error) => this.onProblem(node, `No microphone: ${error.message}`));
       }
       return new Float32Array(count);
     }
-    this.microphone.analyser.getFloatTimeDomainData(this.microphone.room);
-    return this.microphone.room.slice(-Math.min(count, 8192)).map((x) => x * gain);
+    return this.hear(this.microphone, count, gain);
+  }
+  ear(stream: MediaStream): Ear {
+    const context = this.open(), analyser = new AnalyserNode(context, { fftSize: 8192 });
+    context.createMediaStreamSource(stream).connect(analyser);
+    return { analyser, stream, room: new Float32Array(8192) };
+  }
+  hear({ analyser, room }: Ear, count: number, gain: number): Float32Array {
+    analyser.getFloatTimeDomainData(room);
+    return room.slice(-Math.min(count, 8192)).map((x) => x * gain);
   }
   /** Turns the microphone off, and lets a new node ask again. */
   deafen() {

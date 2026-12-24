@@ -89,7 +89,7 @@ Missing: Blob Track, CHOP to, CPlusPlus, Cache, Cache Select, Convolve, Corner P
 | Theirs | Here | |
 |---|---|---|
 | Analyze | Over time | And Channels, across channels |
-| Audio Device In | Microphone |  |
+| Audio Device In | Microphone | And Tab sound, for what another tab plays |
 | Audio Device Out | Speaker |  |
 | Audio File In | Audio file |  |
 | Audio File Out | Record | Partly. In the MP4 |

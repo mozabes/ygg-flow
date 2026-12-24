@@ -74,6 +74,7 @@ function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: numbe
       {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
       {node.kind === 'time' && <TapTempo node={node} />}
       {node.kind === 'window' && <Button onClick={() => void session.engine.sources.chooseWindow(node.id)}>Choose a window</Button>}
+      {node.kind === 'tabSound' && <Button onClick={() => void session.engine.sources.chooseTab(node.id)}>Choose a tab</Button>}
       {seen.map((it) => <Row key={it.key} node={node} setting={it} />)}
       {parent && <ShownOnGroup node={node} group={parent} />}
       <ClipSettings node={node} />
