@@ -185,7 +185,7 @@ const SHOW = `@group(0) @binding(1) var smooth_sampler: sampler;
   return vec4f(it.rgb, max(it.a, max(it.r, max(it.g, it.b))));
 }`;
 
-interface Kept { texture?: GPUTexture; view?: GPUTextureView; buffer?: GPUBuffer; room?: number; pipeline?: GPURenderPipeline | null }
+interface Kept { texture?: GPUTexture; view?: GPUTextureView; buffer?: GPUBuffer; room?: number; pipeline?: GPURenderPipeline | null; /** Whose pipeline it is, and what is wrong with it. */ node?: number; problem?: string }
 export interface Memory { bytes(at: number, size: number): Uint8Array<ArrayBuffer>; floats(at: number, count: number): Float32Array }
 export type OnPixels = (node: number, pixels: Uint8Array, columns: number, rows: number) => void;
 
@@ -551,7 +551,7 @@ export class Gpu {
       },
       gpu_free: (number: number) => this.drop(number),
       gpu_pipeline: (node: number, at: number, size: number) => {
-        const it: Kept = { pipeline: this.working.get(node) ?? null };
+        const it: Kept = { pipeline: this.working.get(node) ?? null, node };
         this.device.pushErrorScope('validation');
         const module = this.device.createShaderModule({ code: PRELUDE + text(at, size) });
         const pipeline = this.filterPipeline('', FORMAT, module);
@@ -562,7 +562,9 @@ export class Gpu {
             it.pipeline = pipeline;
             this.working.set(node, pipeline);
           }
-          this.onProblem(node, problem ? `Line ${Math.max(1, problem.lineNum - PRELUDE_LINES)}: ${problem.message}` : (error?.message ?? ''));
+          it.problem = problem ? `Line ${Math.max(1, problem.lineNum - PRELUDE_LINES)}: ${problem.message}` : (error?.message ?? '');
+          // A node can have several, and one that works says nothing about the others.
+          this.onProblem(node, this.kept.find((other) => other?.node === node && other.problem)?.problem ?? '');
         });
         return this.keep(it);
       },

@@ -91,7 +91,8 @@ pub const SCAN_CODE: &str = "
 fn color(uv: vec2f) -> vec4f {
   let way = i32(n(0));
   let at = select(select(uv.y, uv.x, way == 1), length((uv - 0.5) * vec2f(aspect, 1.0)) / length(vec2f(aspect, 1.0) * 0.5), way == 2);
-  let passed = select(at >= n(20) || at < n(21), at >= n(20) && at < n(21), n(21) >= n(20));
+  // In brackets, as `at < …, … >` would be read as a type.
+  let passed = select((at >= n(20)) || (at < n(21)), (at >= n(20)) && (at < n(21)), n(21) >= n(20));
   return select(b(uv), a(uv), passed);
 }";
 pub const SCAN_LINE: &str = "
