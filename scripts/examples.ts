@@ -397,6 +397,33 @@ mkdirSync('public/examples', { recursive: true });
   write('charts', 'Three charts from ygg-charts: two follow the music, and one shows a table.', it);
 }
 {
+  const it = new Build('Mountain badge', 10);
+  const ring = it.add('ellipse', { width: 0.84, height: 0.84 }, [], 'Badge');
+  const badge = it.add('fill', { color: '#1c2350' }, [ring], 'Night blue');
+  const sun = it.add('ellipse', { width: 0.3, height: 0.3, x: 0.07 }, [], 'Sun');
+  it.keys(sun, 'y', [[0, -0.3], [3, 0.3]], 'slow end');
+  const warm = it.add('fill', { color: '#ff8a5c' }, [sun], 'Orange');
+  const hills = it.add('path', { path: 'M0 60 L22 30 L31 40 L52 8 L72 38 L80 28 L104 60 Z', size: 0.56, y: -0.2 }, [], 'Mountains');
+  const dark = it.add('fill', { color: '#3d4a94' }, [hills], 'Blue');
+  const line = it.add('outline', { color: '#dfe6ff', width: 0.008 }, [dark], 'Pale line');
+  const drawn = it.add('trim', {}, [line], 'Draws the line');
+  it.keys(drawn, 'end', [[0.5, 0], [4, 1]]);
+  const inside = it.add('shapeLayers', { secondBlend: 'Screen' }, [badge, warm, drawn], 'Inside');
+  const edge = it.add('outline', { color: '#ff8a5c', width: 0.014 }, [ring], 'Orange line');
+  const part = it.add('trim', { start: 0, end: 0 }, [edge], 'Goes around');
+  it.keys(part, 'end', [[1, 0], [5, 1]]);
+  const time = it.add('time');
+  it.drive(part, 'shift', time, 0.04);
+  const star = it.add('star', { points: 4, inside: 0.28, x: -0.16, y: 0.42 }, [], 'Star');
+  it.keys(star, 'size', [[3.5, 0], [4.5, 0.09]], 'slow end');
+  it.drive(star, 'turn', time, 12);
+  const all = it.add('shapeLayers', {}, [inside, part, star], 'All of it');
+  const back = it.add('gradient', { shape: 'Round', from: '#2a1b3d', middle: '#150f26', to: '#0a0814' }, [], 'Behind');
+  const both = it.add('blend', { mode: 'Over' }, [back, all]);
+  it.add('screen', {}, [it.add('blur', { size: 0.02, glow: 0.25 }, [both], 'Glow')]);
+  write('mountain-badge', 'Drawn from shapes: outlines that draw themselves, a sun that rises, and layers that blend.', it);
+}
+{
   const it = new Build('Tab music', 60);
   it.add('note', { text: 'Play music in another tab. Then select Tab sound, and press Choose a tab.' });
   const sound = it.add('tabSound');

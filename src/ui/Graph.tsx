@@ -318,10 +318,11 @@ export function useProblem(id: number): string | undefined {
 }
 
 /** What can be done with the nodes that are selected. */
-export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' | 'ungroup' | 'skip' | 'remove' | 'keep', () => void> }) {
+export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' | 'ungroup' | 'skip' | 'preview' | 'remove' | 'keep', () => void> }) {
   const { store } = useSession();
   const selected = useStore(store, (it) => it.selected);
   const isSkipped = [...selected].every((id) => store.node(id)?.isSkipped);
+  const isHidden = [...selected].every((id) => store.node(id)?.hidesPreview);
   const isGroup = selected.size === 1 && store.node([...selected][0])?.kind === GROUP;
   if (!selected.size) return <Menu><MenuLabel>Select a node first</MenuLabel></Menu>;
   return (
@@ -329,6 +330,7 @@ export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' |
       <MenuItem shortcut="Ctrl+C" onSelect={run.copy}>Copy</MenuItem>
       <MenuItem shortcut="Ctrl+D" onSelect={run.duplicate}>Duplicate</MenuItem>
       {!isGroup && <MenuItem shortcut="X" onSelect={run.skip}>{isSkipped ? 'Don’t skip' : 'Skip'}</MenuItem>}
+      <MenuItem shortcut="V" onSelect={run.preview}>{isHidden ? 'Show preview' : 'Hide preview'}</MenuItem>
       <MenuDivider />
       {isGroup ? <MenuItem shortcut="Ctrl+Shift+G" onSelect={run.ungroup}>Ungroup</MenuItem> : <MenuItem shortcut="Ctrl+G" onSelect={run.group}>Group</MenuItem>}
       {isGroup && <MenuItem onSelect={run.keep}>Keep in the library</MenuItem>}

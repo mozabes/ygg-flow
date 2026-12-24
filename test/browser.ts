@@ -4,7 +4,7 @@ import * as edits from '../src/flow/edits.ts';
 import { emptyFlow, type Flow } from '../src/flow/types.ts';
 import { openApp } from '../scripts/browser.ts';
 
-const SOURCES: Record<string, [string, number]> = { signal: ['wave', 0], event: ['time', 1], image: ['gradient', 0], points: ['grid', 0], mesh: ['shapes', 0], table: ['table', 0], any: ['gradient', 0] };
+const SOURCES: Record<string, [string, number]> = { signal: ['wave', 0], event: ['time', 1], image: ['gradient', 0], points: ['grid', 0], mesh: ['shapes', 0], shape: ['star', 0], table: ['table', 0], any: ['gradient', 0] };
 const { browser, page, problems } = await openApp('/?example=swarm');
 /** Each choice of a node is a project of its own, as each can be another shader. */
 const tests: { name: string; flow: Flow; id: number; type: string }[] = [];
@@ -36,7 +36,7 @@ const bad = await page.evaluate(async (list) => {
     store.open(it.flow);
     for (let i = 0; i < 4; i++) {
       engine.run([it.id], i / 60, 1 / 60);
-      engine.gpu.show(it.type === 'points' || it.type === 'mesh' ? engine.smallView(it.id, 20, 20, 4) : engine.image(it.id, 0), context);
+      engine.gpu.show(it.type === 'points' || it.type === 'mesh' ? engine.smallView(it.id, 20, 20, 4) : it.type === 'shape' ? engine.smallView(it.id) : engine.image(it.id, 0), context);
       engine.gpu.submit();
       await new Promise((d) => setTimeout(d, 4));
     }

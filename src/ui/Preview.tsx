@@ -13,7 +13,7 @@ interface Props { node: number; output?: number; type: Wire | 'any'; label: stri
 /** What a node makes, as it makes it. */
 export function Preview(props: Props) {
   switch (props.type) {
-    case 'image': case 'points': case 'mesh': return <Picture {...props} />;
+    case 'image': case 'shape': case 'points': case 'mesh': return <Picture {...props} />;
     case 'signal': return <SignalChart {...props} />;
     case 'event': return <Events {...props} />;
     case 'table': return <Rows {...props} />;
@@ -46,14 +46,14 @@ function Picture({ node, output = 0, type, label, isLarge }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const camera = useRef({ around: 25, above: 20, distance: 4 });
   const [note, setNote] = useState('');
-  const isSolid = type !== 'image';
+  const isSolid = type === 'points' || type === 'mesh';
   useShown(() => {
     const it = canvas.current!;
     return {
-      node, output, canvas: it, context: session.engine.gpu.openCanvas(it), camera: isSolid ? camera.current : undefined,
+      node, output, canvas: it, context: session.engine.gpu.openCanvas(it), camera: isSolid ? camera.current : undefined, isShape: type === 'shape',
       onSummary: (s) => setNote(s.type === 'points' ? `${s.count.toLocaleString()} points` : s.type === 'mesh' ? `${(s.triangles * Math.max(1, s.copies)).toLocaleString()} triangles` : s.type === 'nothing' ? 'Nothing yet' : ''),
     };
-  }, canvas, [node, output, isSolid]);
+  }, canvas, [node, output, type]);
 
   const turn = (e: React.PointerEvent) => {
     if (!isSolid || e.button !== 0 || !(isLarge || e.altKey)) return;

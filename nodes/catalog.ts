@@ -2,7 +2,7 @@
  * Every node: what goes in, what comes out, and its settings. The editor draws nodes from this, and
  * `scripts/generate.ts` makes the engine's half of it, so the two can't disagree.
  */
-export type Wire = 'signal' | 'event' | 'image' | 'points' | 'mesh' | 'table';
+export type Wire = 'signal' | 'event' | 'image' | 'shape' | 'points' | 'mesh' | 'table';
 export type Port = { name: string; type: Wire | 'any'; optional?: boolean };
 
 export type Setting =
@@ -13,7 +13,7 @@ export type Setting =
   | { key: string; label: string; kind: 'text' | 'code' | 'column'; value: string; help?: string }
   | { key: string; label: string; kind: 'file'; value: string; accept: string; help?: string };
 
-export const GROUPS = ['Sources', 'Signals', 'Images', 'Points and meshes', 'Tables', 'Code', 'Output', 'Notes'] as const;
+export const GROUPS = ['Sources', 'Signals', 'Images', 'Shapes', 'Points and meshes', 'Tables', 'Code', 'Output', 'Notes'] as const;
 export type Group = (typeof GROUPS)[number];
 
 export interface NodeKind {
@@ -46,6 +46,9 @@ export function rgb(hex: string): [number, number, number] {
 export const hex = (c: readonly number[]) =>
   '#' + c.slice(0, 3).map((it) => Math.round(Math.min(1, Math.max(0, it)) * 255).toString(16).padStart(2, '0')).join('');
 
+/** How a shape is laid over what is below it. They have the numbers that the ygga format gives them. */
+export const BLENDS = ['Normal', 'Multiply', 'Screen', 'Overlay', 'Darken', 'Lighten', 'Color dodge', 'Color burn', 'Hard light', 'Soft light', 'Difference', 'Exclusion', 'Hue', 'Saturation', 'Color', 'Luminosity'];
+const PLACE: Setting[] = [num('x', 'Across', 0, -2, 2), num('y', 'Up', 0, -2, 2), num('turn', 'Turn', 0, -360, 360, 1)];
 const FIT = ['Fit inside', 'Fill', 'Stretch'];
 
 /** The types of the Chart node. New ones go at the end, as projects keep the number. */
@@ -474,6 +477,58 @@ export const CATALOG: NodeKind[] = [
     settings: [choice('way', 'Goes', ['Down', 'Across', 'Outward']), num('seconds', 'Seconds', 4, 0.1, 60), num('line', 'Line', 0.003, 0, 0.1, 0.001), color('color', 'Line color', '#ffffff')],
   },
 
+  // ── Shapes ──
+  {
+    kind: 'rectangle', label: 'Rectangle', group: 'Shapes', about: 'A box with sharp or round corners. It stays a drawing until an image is needed.',
+    inputs: [], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [num('width', 'Width', 0.6, 0, 4, 0.01, '1 is as wide as the picture is high.'), num('height', 'Height', 0.6, 0, 4), num('corners', 'Round corners', 0, 0, 1), ...PLACE],
+  },
+  {
+    kind: 'ellipse', label: 'Ellipse', group: 'Shapes', about: 'A circle, or a flattened one.',
+    inputs: [], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [num('width', 'Width', 0.6, 0, 4, 0.01, '1 is as wide as the picture is high.'), num('height', 'Height', 0.6, 0, 4), ...PLACE],
+  },
+  {
+    kind: 'star', label: 'Star', group: 'Shapes', about: 'A star, or a shape with equal sides.',
+    inputs: [], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [
+      choice('shape', 'Shape', ['Star', 'Equal sides']), whole('points', 'Points', 5, 3, 64), num('size', 'Size', 0.7, 0, 4), num('inside', 'Inside', 0.45, 0, 1, 0.01, 'How far in the inner corners are.'),
+      num('round', 'Roundness', 0, -2, 2), ...PLACE,
+    ],
+  },
+  {
+    kind: 'path', label: 'Path', group: 'Shapes', about: 'Any outline, from the path of an SVG.',
+    inputs: [], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [
+      code('path', 'Path', 'M12 21 C5 15 2 12 2 8 A5 5 0 0 1 12 6 A5 5 0 0 1 22 8 C22 12 19 15 12 21 Z', 'The d of an SVG path. Most drawing apps can copy one.'),
+      num('size', 'Size', 0.7, 0, 4, 0.01, 'Of its longer side.'), ...PLACE,
+    ],
+  },
+  {
+    kind: 'fill', label: 'Fill', group: 'Shapes', about: 'Fills a shape with a color.',
+    inputs: [{ name: 'Shape', type: 'shape' }], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [color('color', 'Color', '#ff6f91'), num('opacity', 'Opacity', 1, 0, 1)],
+  },
+  {
+    kind: 'outline', label: 'Outline', group: 'Shapes', about: 'Draws a line along a shape.',
+    inputs: [{ name: 'Shape', type: 'shape' }], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [color('color', 'Color', '#ffffff'), num('width', 'Width', 0.02, 0, 1, 0.001), num('opacity', 'Opacity', 1, 0, 1), choice('ends', 'Ends', ['Flat', 'Round', 'Square'], 1), choice('corners', 'Corners', ['Sharp', 'Round', 'Cut'], 1)],
+  },
+  {
+    kind: 'trim', label: 'Trim', group: 'Shapes', about: 'Keeps a part of a shape’s line. Key the end to draw it.',
+    inputs: [{ name: 'Shape', type: 'shape' }], outputs: [{ name: 'Shape', type: 'shape' }],
+    settings: [num('start', 'Start', 0, 0, 1), num('end', 'End', 0.6, 0, 1), num('shift', 'Move along', 0, -10, 10, 0.01, '1 is once around.'), toggle('fill', 'Trim its fill too', false)],
+  },
+  {
+    kind: 'shapeLayers', label: 'Shape layers', group: 'Shapes', about: 'Up to four shapes over each other. They stay a drawing.',
+    inputs: [{ name: 'Lowest', type: 'shape' }, { name: 'Second', type: 'shape', optional: true }, { name: 'Third', type: 'shape', optional: true }, { name: 'Highest', type: 'shape', optional: true }],
+    outputs: [{ name: 'Shape', type: 'shape' }], shown: [3, 2, 1, 0],
+    settings: [
+      choice('fourthBlend', 'Highest, blend', BLENDS), num('fourth', 'Highest, opacity', 1, 0, 1), choice('thirdBlend', 'Third, blend', BLENDS), num('third', 'Third, opacity', 1, 0, 1),
+      choice('secondBlend', 'Second, blend', BLENDS), num('second', 'Second, opacity', 1, 0, 1), choice('firstBlend', 'Lowest, blend', BLENDS), num('first', 'Lowest, opacity', 1, 0, 1),
+    ],
+  },
+
   // ── Points and meshes ──
   {
     kind: 'grid', label: 'Grid', group: 'Points and meshes', about: 'Points in rows. A signal can raise them, one channel for each column.',
@@ -532,7 +587,7 @@ export const CATALOG: NodeKind[] = [
     settings: [whole('columns', 'Columns', 96, 4, 128), num('width', 'Width', 3, 0, 20), num('raise', 'Raise', 0.5, -5, 5), num('cut', 'Leave out below', 0.05, 0, 1), num('size', 'Point size', 1.5, 0, 10)],
   },
   {
-    kind: 'shapes', label: 'Shapes', group: 'Points and meshes', about: 'A box, a ball and other simple meshes.',
+    kind: 'shapes', label: 'Simple mesh', group: 'Points and meshes', about: 'A box, a ball and other simple meshes.',
     inputs: [], outputs: [{ name: 'Mesh', type: 'mesh' }],
     settings: [
       choice('shape', 'Shape', ['Box', 'Ball', 'Ring', 'Cylinder', 'Cone', 'Sheet']), num('width', 'Width', 1, 0, 10), num('height', 'Height', 1, 0, 10), num('depth', 'Depth', 1, 0, 10),

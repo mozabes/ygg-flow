@@ -31,6 +31,7 @@ export type Summary =
   | { type: 'signal'; count: number; last: number[]; lines: number[][] }
   | { type: 'event'; count: number; strength: number }
   | { type: 'image' }
+  | { type: 'shape'; count: number }
   | { type: 'points'; count: number }
   | { type: 'mesh'; triangles: number; copies: number }
   | { type: 'table'; rows: number; columns: number };
@@ -75,6 +76,7 @@ export class Engine {
     const env = {
       ...gpu.imports(at),
       host_texture: (node: number, from: number, count: number, time: number, picture: number) => sources.texture(node, at.floats(from, count).slice(), time, picture),
+      host_shape: (node: number, from: number, count: number, isSmall: number) => sources.shapes.draw(node, at.floats(from, count).slice(), !!isSmall),
       host_words: (node: number, from: number, size: number) => sources.takeWords(node, new TextDecoder().decode(at.bytes(from, size).slice())),
       host_signal: (node: number, from: number, count: number, time: number, dt: number, room: number, size: number) =>
         sources.signal(node, at.floats(from, count).slice(), time, dt, at.floats(room, size)),
@@ -119,7 +121,8 @@ export class Engine {
   imageInto(node: number) {
     return this.program.image_into(this.app, node);
   }
-  smallView(node: number, around: number, above: number, distance: number) {
+  /** Points or a mesh from this side, or a shape. */
+  smallView(node: number, around = 0, above = 0, distance = 1) {
     return this.program.small_view(this.app, node, around, above, distance);
   }
   setting(node: number, slot: number) {
@@ -146,6 +149,7 @@ export class Engine {
       case 4: return { type: 'points', count: list[1] };
       case 5: return { type: 'mesh', triangles: list[1], copies: list[2] };
       case 6: return { type: 'table', rows: list[1], columns: list[2] };
+      case 7: return { type: 'shape', count: list[1] };
       default: return { type: 'nothing' };
     }
   }

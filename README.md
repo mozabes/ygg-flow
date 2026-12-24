@@ -9,7 +9,7 @@ npm install
 npm run dev        # http://localhost:5206
 ```
 
-It needs `ygg-rattle-wasm` and `ygg-animation-rattle` beside it, the packed `ygg-ui` and `ygg-charts`, a built Rattle compiler, and a browser with WebGPU.
+It needs `ygg-rattle-wasm`, a built `ygg-animation` and `ygg-animation-rattle` beside it, the packed `ygg-ui` and `ygg-charts`, a built Rattle compiler, and a browser with WebGPU.
 
 ## The words
 
@@ -28,7 +28,7 @@ It needs `ygg-rattle-wasm` and `ygg-animation-rattle` beside it, the packed `ygg
 
 ## How it works
 
-- `nodes/catalog.ts` lists the 103 kinds of nodes, for the editor and the engine both.
+- `nodes/catalog.ts` lists the 111 kinds of nodes, for the editor and the engine both.
 - `engine/` runs a frame. Only nodes that can be seen, or lead to Screen, Speaker or Record, are run.
 - `order/` decides what runs when. `npm run prove` proves that for any graph, each node that has a place in the order comes after everything wired into it. It doesn't prove the rest of the engine, which runs the nodes in that order.
 - `src/engine/` is the browser's side: WebGPU, sound, files, camera, MIDI and recording.

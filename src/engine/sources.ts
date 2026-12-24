@@ -4,6 +4,7 @@ import { createTextureChart, type TextureChart } from '@mozabes/ygg-charts';
 import { chartOf, readCells, type ChartData } from './chart.ts';
 import { FORMAT, type Gpu } from './gpu.ts';
 import { readModel } from './model.ts';
+import { Shapes } from './shapes.ts';
 import { RATE, decodeSound, type Ear, type Sound } from './sound.ts';
 
 /** What one node of the page keeps: its picture, and what that is made from. */
@@ -103,6 +104,7 @@ export class Sources {
   private charts = new Map<number, ChartData>();
   private midi = { asked: false, note: 0, strength: 0, held: new Set<number>(), knobs: new Map<string, number>(), presses: [] as { channel: number; strength: number }[] };
   isRecording = false;
+  readonly shapes: Shapes;
 
   constructor(
     flow: Flow, private gpu: Gpu, private sound: Sound,
@@ -110,6 +112,10 @@ export class Sources {
     private onProblem: (node: number, text: string) => void,
   ) {
     this.flow = flow;
+    this.shapes = new Shapes(gpu, [flow.width, flow.height], (job) => {
+      const load = job.catch((error) => console.error(error)).finally(() => this.loads.delete(load));
+      this.loads.add(load);
+    });
   }
 
   setFlow(flow: Flow) {
@@ -117,6 +123,7 @@ export class Sources {
     this.flow = flow;
     this.nodes = new Map(flow.nodes.map((it) => [it.id, it]));
     for (const [id, it] of this.kept) if (!this.nodes.has(id) || (!sameSize && !it.ear)) this.forget(id, it);
+    this.shapes.setSize(flow.width, flow.height, new Set(this.nodes.keys()));
     for (const id of this.charts.keys()) if (this.nodes.get(id)?.kind !== 'chart') this.charts.delete(id);
     this.sound.hush(new Set(this.nodes.keys()));
     if (!flow.nodes.some((it) => it.kind === 'microphone')) this.sound.deafen();

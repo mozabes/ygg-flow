@@ -69,7 +69,8 @@ function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: numbe
   return (
     <Stack gap="xLarge" className={styles.panel}>
       <Title node={node} />
-      {CONTROLS.has(node.kind) ? node.kind !== 'note' && <div className={styles.preview} data-type={node.kind}><Control node={node} isLarge /></div> : type !== 'any' && <div className={styles.preview} data-type={type}><Preview node={node.id} type={type} label={`${nameOf(node)}, now`} isLarge /></div>}
+      {CONTROLS.has(node.kind) ? node.kind !== 'note' && <div className={styles.preview} data-type={node.kind}><Control node={node} isLarge /></div> : type !== 'any' && !node.hidesPreview && <div className={styles.preview} data-type={type}><Preview node={node.id} type={type} label={`${nameOf(node)}, now`} isLarge /></div>}
+      {!CONTROLS.has(node.kind) && kind.outputs.length > 0 && <PreviewSwitch node={node} />}
       {problem && <Text size="small" tone="danger" role="alert">{problem}</Text>}
       {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
       {node.kind === 'time' && <TapTempo node={node} />}
@@ -80,6 +81,11 @@ function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: numbe
       <ClipSettings node={node} />
     </Stack>
   );
+}
+
+function PreviewSwitch({ node }: { node: FlowNode }) {
+  const { store } = useSession();
+  return <Switch label="Preview" checked={!node.hidesPreview} onChange={(e) => { const hides = !e.currentTarget.checked; store.edit((it) => edits.change(it, node.id, { hidesPreview: hides || undefined })); }} />;
 }
 
 function ChooseTab({ node }: { node: number }) {
@@ -117,6 +123,7 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'table.rows': return s.from === 0;
     case 'table.file': return s.from === 1;
     case 'table.url': case 'table.refresh': return s.from === 2;
+    case 'star.inside': return s.shape === 0;
     case 'shapes.thick': return s.shape === 2;
     case 'mix.amount': return s.how !== 2;
     case 'math.b': case 'logic.b': return !node.inputs[1];

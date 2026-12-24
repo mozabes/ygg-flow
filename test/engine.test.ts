@@ -10,7 +10,7 @@ const tone = (hertz: number, loud = 0.5) => (_: number, time: number, dt: number
 });
 
 /** A source for each type of wire. */
-const SOURCES: Record<string, [string, number]> = { signal: ['wave', 0], event: ['time', 1], image: ['gradient', 0], points: ['grid', 0], mesh: ['shapes', 0], table: ['table', 0], any: ['wave', 0] };
+const SOURCES: Record<string, [string, number]> = { signal: ['wave', 0], event: ['time', 1], image: ['gradient', 0], points: ['grid', 0], mesh: ['shapes', 0], shape: ['star', 0], table: ['table', 0], any: ['wave', 0] };
 
 test('every kind of node runs, with and without its inputs, and frees what it made', async () => {
   const it = await openFake((_, time, dt) => tone(220)(_, time, dt));

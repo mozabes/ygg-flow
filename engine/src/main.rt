@@ -11,6 +11,7 @@ mod maths;
 mod meshes;
 mod points;
 mod scene;
+mod shape;
 mod signals;
 mod tables;
 mod value;

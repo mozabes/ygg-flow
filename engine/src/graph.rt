@@ -3,6 +3,7 @@
 use crate::formula::Formula;
 use crate::kinds::*;
 use crate::scene::{self, View};
+use crate::shape::{self, Layer, Paint, Shape, Single, Trim};
 use crate::signals::{self, Memory};
 use crate::value::{Image, Mesh, Point, Signal, Table, Value};
 use crate::{gpu, images, maths, meshes, points};
@@ -54,6 +55,8 @@ struct Kept {
     small: Vec<Image>,
     small_buffers: Vec<u32>,
     formula: Formula,
+    /// The path of a Path, as numbers.
+    path: Vec<f32>,
     /// Colors that were read from an image, and in how many columns and rows.
     pixels: Vec<u8>,
     places: (usize, usize),
@@ -321,14 +324,22 @@ impl Graph {
     fn keep_for_feedback(&mut self, at: usize) {
         let input = self.nodes[at].inputs[0].map(|(from, output)| self.outputs[from][output].clone());
         let Some(kept) = self.nodes[at].kept.textures.get(1) else { return };
+        let input = input.map(|it| self.drawn(self.nodes[at].inputs[0].map_or(0, |it| self.nodes[it.0].id), it));
         match input {
             Some(Value::Image(it)) if it.width == kept.width && it.height == kept.height => gpu::copy(it.texture, kept.texture),
             _ => gpu::clear(kept.texture),
         }
     }
 
+    /// A shape as an image, for whoever needs one. Other values stay what they are.
+    fn drawn(&self, id: u32, it: Value) -> Value {
+        drawn(id, it, (self.width, self.height))
+    }
+
     fn run_node(&mut self, at: usize, time: f32, dt: f32) {
         let Graph { nodes, outputs, room, width, height, frame, .. } = self;
+        let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | SWITCH);
+        let ids: Vec<u32> = nodes[at].inputs.iter().map(|it| it.map_or(0, |it| nodes[it.0].id)).collect();
         let node = &mut nodes[at];
         for i in 0..node.set.len() {
             node.now[i] = node.set[i];
@@ -349,7 +360,11 @@ impl Graph {
             }
             local = time - start;
         }
-        let inputs: Vec<Value> = node.inputs.iter().map(|it| match it { Some((from, output)) => outputs[*from][*output].clone(), None => Value::Nothing }).collect();
+        let inputs: Vec<Value> = node.inputs.iter().zip(ids).map(|(it, id)| match it {
+            Some((from, output)) if takes_shapes => outputs[*from][*output].clone(),
+            Some((from, output)) => drawn(id, outputs[*from][*output].clone(), (*width, *height)),
+            None => Value::Nothing,
+        }).collect();
         // Some nodes only have to run when something changed.
         if matches!(node.kind, TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES | WRAP) {
             let kept = &mut node.kept;
@@ -374,7 +389,7 @@ impl Graph {
     // ── What the page asks for ──
 
     pub fn image(&self, id: u32, output: usize) -> u32 {
-        match self.place(id).map(|at| &self.outputs[at][output.min(1)]) {
+        match self.place(id).map(|at| self.drawn(id, self.outputs[at][output.min(1)].clone())) {
             Some(Value::Image(it)) => it.texture,
             _ => 0,
         }
@@ -382,16 +397,21 @@ impl Graph {
 
     /// The image that is wired into a node.
     pub fn image_into(&self, id: u32) -> u32 {
-        match self.place(id).and_then(|at| self.nodes[at].inputs.first().copied().flatten()).map(|(from, output)| &self.outputs[from][output]) {
+        match self.place(id).and_then(|at| self.nodes[at].inputs.first().copied().flatten()).map(|(from, output)| self.drawn(self.nodes[from].id, self.outputs[from][output].clone())) {
             Some(Value::Image(it)) => it.texture,
             _ => 0,
         }
     }
 
-    /// Films a node's points or mesh for the picture on it.
+    /// Films a node's points or mesh, or draws its shape, for the picture on it.
     pub fn small_view(&mut self, id: u32, around: f32, above: f32, distance: f32) -> u32 {
         let Some(at) = self.place(id) else { return 0 };
         let output = self.outputs[at][0].clone();
+        if let Value::Shape(it) = &output {
+            let mut numbers = Vec::new();
+            it.write(&mut numbers);
+            return gpu::shape(id, &numbers, true);
+        }
         let kept = &mut self.nodes[at].kept;
         let target = texture_at(&mut kept.small, 0, SMALL);
         let view = View {
@@ -438,6 +458,7 @@ impl Graph {
             Value::Mesh(it) => into.extend_from_slice(&[
                 5.0, it.parts.iter().map(|it| it.geometry.indices.len() / 3).sum::<usize>() as f32, it.parts.first().map(|it| it.copies.len()).unwrap_or(0) as f32,
             ]),
+            Value::Shape(it) => into.extend_from_slice(&[7.0, it.count() as f32]),
             Value::Table(it) => into.extend_from_slice(&[6.0, it.rows.len() as f32, it.columns.len() as f32]),
         }
     }
@@ -500,6 +521,16 @@ impl Kept {
     }
 }
 
+fn drawn(id: u32, it: Value, (width, height): (u32, u32)) -> Value {
+    let Value::Shape(shape) = it else { return it };
+    let mut numbers = Vec::new();
+    shape.write(&mut numbers);
+    match gpu::shape(id, &numbers, false) {
+        0 => Value::Nothing,
+        texture => Value::Image(Image { texture, width, height }),
+    }
+}
+
 /// One of a node's textures, made again if its size changed.
 fn texture_at(textures: &mut Vec<Image>, which: usize, size: (u32, u32)) -> u32 {
     while textures.len() <= which {
@@ -549,6 +580,9 @@ impl<'a> Work<'a> {
     }
     fn mesh(&self, input: usize) -> Option<Rc<Mesh>> {
         match self.inputs.get(input) { Some(Value::Mesh(it)) => Some(it.clone()), _ => None }
+    }
+    fn shape(&self, input: usize) -> Option<Rc<Shape>> {
+        match self.inputs.get(input) { Some(Value::Shape(it)) => Some(it.clone()), _ => None }
     }
     fn table(&self, input: usize) -> Option<Rc<Table>> {
         match self.inputs.get(input) { Some(Value::Table(it)) => Some(it.clone()), _ => None }
@@ -608,6 +642,43 @@ impl<'a> Work<'a> {
         let texture = gpu::host_texture(self.id, &given, self.time, 0);
         if texture == 0 { one(Value::Nothing) } else { self.image(texture) }
     }
+    /// A new outline: where it is comes last in its settings, and its own numbers come after that here.
+    fn outline(&self, what: f32, place: usize, own: &[f32]) -> Two {
+        let mut source = vec![what, self.now[place], self.now[place + 1], self.now[place + 2]];
+        source.extend_from_slice(own);
+        one(Value::Shape(Rc::new(Shape::Single(Single { source, ..Single::default() }))))
+    }
+    /// The path of an SVG.
+    fn path(&mut self) -> Two {
+        if self.kept.is_new {
+            let mut lines = shape::read_path(&self.words[path::PATH]);
+            shape::fitted(&mut lines);
+            gpu::problem(self.id, if lines.is_empty() { "This isn’t the path of an SVG. One starts with M and two numbers." } else { "" });
+            let list = &mut self.kept.path;
+            list.clear();
+            list.push(lines.len() as f32);
+            for it in &lines {
+                list.extend_from_slice(&[it.is_closed as u32 as f32, it.corners.len() as f32]);
+                list.extend(it.corners.iter().flatten());
+            }
+        }
+        if self.kept.path.len() < 2 {
+            return one(Value::Nothing);
+        }
+        let mut own = vec![self.now[path::SIZE]];
+        own.extend_from_slice(&self.kept.path);
+        self.outline(shape::PATH, path::X, &own)
+    }
+    /// What is done with each outline of a shape.
+    fn reshaped(&self, change: impl Fn(&mut Single)) -> Two {
+        match self.shape(0) { Some(it) => one(Value::Shape(Rc::new(it.each(&change)))), None => one(Value::Nothing) }
+    }
+    fn shape_layers(&self) -> Two {
+        use shape_layers::*;
+        let layers: Vec<Layer> = [(FIRST_BLEND, FIRST), (SECOND_BLEND, SECOND), (THIRD_BLEND, THIRD), (FOURTH_BLEND, FOURTH)].iter().enumerate()
+            .filter_map(|(i, (blend, opacity))| Some(Layer { blend: self.now[*blend], opacity: self.now[*opacity], shape: self.shape(i)? })).collect();
+        if layers.is_empty() { one(Value::Nothing) } else { one(Value::Shape(Rc::new(Shape::Layers(layers)))) }
+    }
     /// A signal and events that the page has.
     fn heard(&mut self) -> (Signal, Vec<f32>) {
         let count = gpu::host_signal(self.id, self.now, self.time, self.dt, self.room).min(self.room.len());
@@ -666,6 +737,16 @@ impl<'a> Work<'a> {
             }
             CAMERA | WINDOW | PICTURE | VIDEO | ANIMATION | TEXT => self.from_page(),
             CHART => self.chart(),
+            RECTANGLE => self.outline(shape::RECTANGLE, rectangle::X, &[now[rectangle::WIDTH], now[rectangle::HEIGHT], now[rectangle::CORNERS]]),
+            ELLIPSE => self.outline(shape::ELLIPSE, ellipse::X, &[now[ellipse::WIDTH], now[ellipse::HEIGHT]]),
+            STAR => self.outline(shape::STAR, star::X, &[now[star::SHAPE], now[star::POINTS], now[star::SIZE], now[star::INSIDE], now[star::ROUND]]),
+            PATH => self.path(),
+            FILL => self.reshaped(|it| it.paints.push(Paint { is_outline: false, color: [now[fill::COLOR], now[fill::COLOR + 1], now[fill::COLOR + 2]], opacity: now[fill::OPACITY], width: 0.0, ends: 0.0, corners: 0.0 })),
+            OUTLINE => self.reshaped(|it| it.paints.push(Paint {
+                is_outline: true, color: [now[outline::COLOR], now[outline::COLOR + 1], now[outline::COLOR + 2]], opacity: now[outline::OPACITY], width: now[outline::WIDTH], ends: now[outline::ENDS], corners: now[outline::CORNERS],
+            })),
+            TRIM => self.reshaped(|it| it.trims.push(Trim { start: now[trim::START], end: now[trim::END], shift: now[trim::SHIFT], fills_too: now[trim::FILL] > 0.5 })),
+            SHAPE_LAYERS => self.shape_layers(),
             GRADIENT | FLAT | PATTERN | CELLS => self.filtered(images::code(self.kind)),
 
             FORMULA => {

@@ -11,6 +11,7 @@ export interface Preview {
   canvas?: HTMLCanvasElement;
   context?: GPUCanvasContext;
   isVisible: boolean;
+  isShape?: boolean;
   /** For points and meshes. */
   camera?: { around: number; above: number; distance: number };
   onSummary?: (it: Summary) => void;
@@ -90,6 +91,7 @@ export class Session {
       const mine = this.count + turn++;
       if (it.context && mine % 2 === 0) {
         if (it.camera) engine.gpu.show(engine.smallView(it.node, it.camera.around, it.camera.above, it.camera.distance), it.context);
+        else if (it.isShape) engine.gpu.show(engine.smallView(it.node), it.context);
         else engine.gpu.show(engine.image(it.node, it.output), it.context);
       }
     }

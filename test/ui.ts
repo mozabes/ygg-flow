@@ -463,6 +463,27 @@ steps.push(['messages, a gamepad, the clock, a window and the sound of a tab', a
   }
 }]);
 
+steps.push(['a node without its preview is smaller, and only runs when something needs it', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let it = emptyFlow();
+    for (const [i, kind] of ['star', 'fill'].entries()) [it] = edits.add(it, kind, i * 300, 0);
+    store.open(edits.connect(it, { node: 1, output: 0 }, 2, 0));
+    await new Promise((done) => setTimeout(done, 700));
+    store.select([1, 2]);
+  });
+  /** How many shapes are drawn while the star turns, and how high the second node is. */
+  const look = () => page.evaluate(async () => {
+    const { store, engine } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), from = engine.sources.shapes.drawn;
+    for (let i = 1; i <= 6; i++) { store.edit((flow: any) => edits.set(flow, 1, 'turn', i * 7 + Math.random())); await new Promise((done) => setTimeout(done, 60)); }
+    return { drawn: engine.sources.shapes.drawn - from, height: document.querySelector('[data-node="2"]')!.getBoundingClientRect().height };
+  });
+  const before = await look();
+  await press('v');
+  await new Promise((done) => setTimeout(done, 200));
+  const after = await look();
+  assert.ok(before.drawn > 3 && after.drawn === 0 && after.height < before.height, JSON.stringify({ before, after }));
+}]);
 steps.push(['a chart of a table, drawn from left to right', async () => {
   const seen = await page.evaluate(async () => {
     const { store, engine } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);

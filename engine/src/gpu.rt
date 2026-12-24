@@ -19,6 +19,7 @@ mod js {
         pub safe fn gpu_scene_end();
         pub safe fn gpu_read(texture: u32, node: u32, columns: u32, rows: u32, x: f32, y: f32);
         pub unsafe fn host_texture(node: u32, numbers: *const f32, count: usize, time: f32, picture: u32) -> u32;
+        pub unsafe fn host_shape(node: u32, numbers: *const f32, count: usize, is_small: bool) -> u32;
         pub unsafe fn host_words(node: u32, text: *const u8, bytes: usize);
         pub unsafe fn host_signal(node: u32, numbers: *const f32, count: usize, time: f32, dt: f32, room: *mut f32, size: usize) -> usize;
         pub unsafe fn host_speak(node: u32, left: *const f32, right: *const f32, count: usize, volume: f32);
@@ -84,6 +85,10 @@ pub fn host_signal(node: u32, numbers: &[f32], time: f32, dt: f32, room: &mut [f
 }
 pub fn speak(node: u32, left: &[f32], right: &[f32], volume: f32) {
     unsafe { js::host_speak(node, left.as_ptr(), right.as_ptr(), left.len().min(right.len()), volume) }
+}
+/// Has the page draw a shape, over the whole picture or as the small one on its node.
+pub fn shape(node: u32, numbers: &[f32], is_small: bool) -> u32 {
+    unsafe { js::host_shape(node, numbers.as_ptr(), numbers.len(), is_small) }
 }
 /// Gives the page the words that a node's picture needs.
 pub fn words(node: u32, text: &str) {

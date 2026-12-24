@@ -1,0 +1,357 @@
+//! Shapes: drawings that are still made of lines and colors. The page turns one into a small ygga file and
+//! has the ygga player draw it, so what is seen is what a file of it would show.
+
+use std::rc::Rc;
+
+pub const RECTANGLE: f32 = 0.0;
+pub const ELLIPSE: f32 = 1.0;
+pub const STAR: f32 = 2.0;
+pub const PATH: f32 = 3.0;
+
+/// A fill, or an outline if it has a width.
+#[derive(Clone, Copy)]
+pub struct Paint {
+    pub is_outline: bool,
+    pub color: [f32; 3],
+    pub opacity: f32,
+    pub width: f32,
+    pub ends: f32,
+    pub corners: f32,
+}
+
+#[derive(Clone, Copy)]
+pub struct Trim {
+    pub start: f32,
+    pub end: f32,
+    pub shift: f32,
+    pub fills_too: bool,
+}
+
+/// One outline, and what is done with it.
+#[derive(Clone, Default)]
+pub struct Single {
+    /// What it is, where it is and how it is turned, and then its own numbers.
+    pub source: Vec<f32>,
+    pub trims: Vec<Trim>,
+    /// The first is the lowest.
+    pub paints: Vec<Paint>,
+}
+
+pub struct Layer {
+    pub blend: f32,
+    pub opacity: f32,
+    pub shape: Rc<Shape>,
+}
+
+pub enum Shape {
+    Single(Single),
+    /// The first is the lowest.
+    Layers(Vec<Layer>),
+}
+
+impl Shape {
+    /// The same drawing with every outline in it changed.
+    pub fn each(&self, change: &impl Fn(&mut Single)) -> Shape {
+        match self {
+            Shape::Single(it) => {
+                let mut it = it.clone();
+                change(&mut it);
+                Shape::Single(it)
+            }
+            Shape::Layers(all) => Shape::Layers(all.iter().map(|it| Layer { blend: it.blend, opacity: it.opacity, shape: Rc::new(it.shape.each(change)) }).collect()),
+        }
+    }
+
+    pub fn count(&self) -> usize {
+        match self {
+            Shape::Single(_) => 1,
+            Shape::Layers(all) => all.iter().map(|it| it.shape.count()).sum(),
+        }
+    }
+
+    /// As numbers, which `src/engine/shapes.ts` reads.
+    pub fn write(&self, into: &mut Vec<f32>) {
+        match self {
+            Shape::Single(it) => {
+                into.extend_from_slice(&[0.0, it.source.len() as f32]);
+                into.extend_from_slice(&it.source);
+                into.push(it.trims.len() as f32);
+                for t in &it.trims {
+                    into.extend_from_slice(&[t.start, t.end, t.shift, t.fills_too as u32 as f32]);
+                }
+                into.push(it.paints.len() as f32);
+                for p in &it.paints {
+                    into.extend_from_slice(&[p.is_outline as u32 as f32, p.color[0], p.color[1], p.color[2], p.opacity, p.width, p.ends, p.corners]);
+                }
+            }
+            Shape::Layers(all) => {
+                into.extend_from_slice(&[1.0, all.len() as f32]);
+                for it in all {
+                    into.extend_from_slice(&[it.blend, it.opacity]);
+                    it.shape.write(into);
+                }
+            }
+        }
+    }
+}
+
+// ── The path of an SVG ──
+
+/// A line of corners. Each has its place, and its handles from there: the one before it, and the one after it.
+#[derive(Clone, Default)]
+pub struct Line {
+    pub corners: Vec<[f32; 6]>,
+    pub is_closed: bool,
+}
+
+/// Goes through the letters and numbers of a path.
+struct Reader<'a> {
+    text: &'a [u8],
+    at: usize,
+}
+
+impl<'a> Reader<'a> {
+    fn skip(&mut self) {
+        while self.at < self.text.len() && matches!(self.text[self.at], b' ' | b',' | b'\n' | b'\r' | b'\t') {
+            self.at += 1;
+        }
+    }
+    fn letter(&mut self) -> Option<u8> {
+        self.skip();
+        let it = *self.text.get(self.at)?;
+        if !it.is_ascii_alphabetic() {
+            return None;
+        }
+        self.at += 1;
+        Some(it)
+    }
+    fn digits(&mut self) {
+        while self.at < self.text.len() && self.text[self.at].is_ascii_digit() {
+            self.at += 1;
+        }
+    }
+    fn number(&mut self) -> Option<f32> {
+        self.skip();
+        let from = self.at;
+        if matches!(self.text.get(self.at), Some(b'-' | b'+')) {
+            self.at += 1;
+        }
+        self.digits();
+        // Numbers may touch: 1.5.5 is 1.5 and 0.5.
+        if self.text.get(self.at) == Some(&b'.') {
+            self.at += 1;
+            self.digits();
+        }
+        if matches!(self.text.get(self.at), Some(b'e' | b'E')) {
+            let before = self.at;
+            self.at += 1;
+            if matches!(self.text.get(self.at), Some(b'-' | b'+')) {
+                self.at += 1;
+            }
+            let digits = self.at;
+            self.digits();
+            if digits == self.at {
+                self.at = before;
+            }
+        }
+        let it = std::str::from_utf8(&self.text[from..self.at]).ok()?.parse::<f32>().ok().filter(|it| it.is_finite());
+        if it.is_none() {
+            self.at = from;
+        }
+        it
+    }
+    /// A flag of an arc, which may touch what comes after it.
+    fn flag(&mut self) -> Option<bool> {
+        self.skip();
+        let it = match self.text.get(self.at)? { b'0' => false, b'1' => true, _ => return None };
+        self.at += 1;
+        Some(it)
+    }
+}
+
+type At = [f32; 2];
+
+/// Draws lines and curves as corners with handles.
+#[derive(Default)]
+struct Pen {
+    lines: Vec<Line>,
+    at: At,
+    start: At,
+    is_down: bool,
+}
+
+impl Pen {
+    fn go(&mut self, to: At) {
+        (self.at, self.start, self.is_down) = (to, to, false);
+    }
+    fn curve(&mut self, a: At, b: At, to: At) {
+        if !self.is_down {
+            self.lines.push(Line { corners: vec![[self.at[0], self.at[1], 0.0, 0.0, 0.0, 0.0]], is_closed: false });
+            self.is_down = true;
+        }
+        let Some(line) = self.lines.last_mut() else { return };
+        if let Some(last) = line.corners.last_mut() {
+            (last[4], last[5]) = (a[0] - self.at[0], a[1] - self.at[1]);
+        }
+        line.corners.push([to[0], to[1], b[0] - to[0], b[1] - to[1], 0.0, 0.0]);
+        self.at = to;
+    }
+    fn line(&mut self, to: At) {
+        self.curve(self.at, to, to);
+    }
+    fn close(&mut self) {
+        if let (Some(line), true) = (self.lines.last_mut(), self.is_down) {
+            line.is_closed = true;
+            // A last corner on the first one is that one.
+            if let (Some(last), true) = (line.corners.last().copied(), line.corners.len() > 2) {
+                let first = &mut line.corners[0];
+                if (last[0] - first[0]).abs() + (last[1] - first[1]).abs() < 1e-4 {
+                    (first[2], first[3]) = (last[2], last[3]);
+                    line.corners.pop();
+                }
+            }
+        }
+        self.go(self.start);
+    }
+    /// A part of an ellipse, as SVG says it, in curves of a quarter at most.
+    fn arc(&mut self, mut rx: f32, mut ry: f32, turn: f32, is_large: bool, is_clockwise: bool, to: At) {
+        let from = self.at;
+        (rx, ry) = (rx.abs(), ry.abs());
+        if rx < 1e-6 || ry < 1e-6 || from == to {
+            return self.line(to);
+        }
+        let (sin, cos) = turn.to_radians().sin_cos();
+        let (dx, dy) = ((from[0] - to[0]) / 2.0, (from[1] - to[1]) / 2.0);
+        let (x, y) = (cos * dx + sin * dy, cos * dy - sin * dx);
+        let size = (x * x) / (rx * rx) + (y * y) / (ry * ry);
+        if size > 1.0 {
+            (rx, ry) = (rx * size.sqrt(), ry * size.sqrt());
+        }
+        let below = rx * rx * y * y + ry * ry * x * x;
+        let far = ((rx * rx * ry * ry - below) / below).max(0.0).sqrt() * if is_large == is_clockwise { -1.0 } else { 1.0 };
+        let (cx, cy) = (far * rx * y / ry, -far * ry * x / rx);
+        let middle = [cos * cx - sin * cy + (from[0] + to[0]) / 2.0, sin * cx + cos * cy + (from[1] + to[1]) / 2.0];
+        let first = ((y - cy) / ry).atan2((x - cx) / rx);
+        let mut whole = ((-y - cy) / ry).atan2((-x - cx) / rx) - first;
+        let around = std::f32::consts::TAU;
+        if is_clockwise && whole < 0.0 {
+            whole += around;
+        } else if !is_clockwise && whole > 0.0 {
+            whole -= around;
+        }
+        let parts = (whole.abs() / (around / 4.0) - 1e-3).ceil().max(1.0);
+        let step = whole / parts;
+        let reach = 4.0 / 3.0 * (step / 4.0).tan();
+        let place = |x: f32, y: f32| [middle[0] + cos * x * rx - sin * y * ry, middle[1] + sin * x * rx + cos * y * ry];
+        for i in 0..parts as u32 {
+            let (s0, c0) = (first + step * i as f32).sin_cos();
+            let (s1, c1) = (first + step * (i + 1) as f32).sin_cos();
+            let end = if i + 1 == parts as u32 { to } else { place(c1, s1) };
+            self.curve(place(c0 - reach * s0, s0 + reach * c0), place(c1 + reach * s1, s1 - reach * c1), end);
+        }
+    }
+}
+
+/// Reads the `d` of an SVG path, as far as it makes sense.
+pub fn read_path(text: &str) -> Vec<Line> {
+    let mut reader = Reader { text: text.as_bytes(), at: 0 };
+    let mut pen = Pen::default();
+    let mut last = b'M';
+    // The handle that S and T mirror, and which letter it was for.
+    let mut handle = ([0.0; 2], b' ');
+    loop {
+        let letter = match reader.letter() {
+            Some(it) => it,
+            // Numbers that go on without a letter are more of the same, and after a move they are lines.
+            None if reader.at < reader.text.len() => match last { b'M' => b'L', b'm' => b'l', b'Z' | b'z' => break, it => it },
+            None => break,
+        };
+        last = letter;
+        let base = if letter.is_ascii_lowercase() { pen.at } else { [0.0; 2] };
+        let at = pen.at;
+        let mut pair = || Some([base[0] + reader.number()?, base[1] + reader.number()?]);
+        let what = letter.to_ascii_uppercase();
+        let mirrored = |of: u8| if handle.1 == of { [2.0 * at[0] - handle.0[0], 2.0 * at[1] - handle.0[1]] } else { at };
+        // A curve with one handle, as one with two.
+        let two = |q: At, to: At| ([at[0] + (q[0] - at[0]) * 2.0 / 3.0, at[1] + (q[1] - at[1]) * 2.0 / 3.0], [to[0] + (q[0] - to[0]) * 2.0 / 3.0, to[1] + (q[1] - to[1]) * 2.0 / 3.0]);
+        let mut next = ([0.0; 2], b' ');
+        let done = match what {
+            b'M' => pair().map(|to| pen.go(to)),
+            b'L' => pair().map(|to| pen.line(to)),
+            b'H' => reader.number().map(|x| pen.line([base[0] + x, at[1]])),
+            b'V' => reader.number().map(|y| pen.line([at[0], base[1] + y])),
+            b'C' => match (pair(), pair(), pair()) {
+                (Some(a), Some(b), Some(to)) => {
+                    next = (b, b'C');
+                    Some(pen.curve(a, b, to))
+                }
+                _ => None,
+            },
+            b'S' => match (pair(), pair()) {
+                (Some(b), Some(to)) => {
+                    next = (b, b'C');
+                    Some(pen.curve(mirrored(b'C'), b, to))
+                }
+                _ => None,
+            },
+            b'Q' => match (pair(), pair()) {
+                (Some(q), Some(to)) => {
+                    next = (q, b'Q');
+                    let (a, b) = two(q, to);
+                    Some(pen.curve(a, b, to))
+                }
+                _ => None,
+            },
+            b'T' => pair().map(|to| {
+                let q = mirrored(b'Q');
+                next = (q, b'Q');
+                let (a, b) = two(q, to);
+                pen.curve(a, b, to);
+            }),
+            b'A' => {
+                let numbers = (reader.number(), reader.number(), reader.number());
+                let flags = (reader.flag(), reader.flag());
+                let to = (reader.number(), reader.number());
+                match (numbers, flags, to) {
+                    ((Some(rx), Some(ry), Some(turn)), (Some(is_large), Some(is_clockwise)), (Some(x), Some(y))) => Some(pen.arc(rx, ry, turn, is_large, is_clockwise, [base[0] + x, base[1] + y])),
+                    _ => None,
+                }
+            }
+            b'Z' => Some(pen.close()),
+            _ => None,
+        };
+        if done.is_none() {
+            break;
+        }
+        handle = next;
+    }
+    pen.lines
+}
+
+/// Puts the middle of a path at 0, 0 and makes its longer side 1.
+pub fn fitted(lines: &mut [Line]) {
+    let (mut low, mut high) = ([f32::MAX; 2], [f32::MIN; 2]);
+    for line in lines.iter() {
+        let n = line.corners.len();
+        for i in 0..if line.is_closed { n } else { n - 1 } {
+            let (a, b) = (&line.corners[i], &line.corners[(i + 1) % n]);
+            for step in 0..=16 {
+                let t = step as f32 / 16.0;
+                let u = 1.0 - t;
+                for k in 0..2 {
+                    let it = u * u * u * a[k] + 3.0 * u * u * t * (a[k] + a[k + 4]) + 3.0 * u * t * t * (b[k] + b[k + 2]) + t * t * t * b[k];
+                    (low[k], high[k]) = (low[k].min(it), high[k].max(it));
+                }
+            }
+        }
+    }
+    let size = (high[0] - low[0]).max(high[1] - low[1]).max(1e-6);
+    for corner in lines.iter_mut().flat_map(|it| &mut it.corners) {
+        for k in 0..2 {
+            corner[k] = (corner[k] - (low[k] + high[k]) / 2.0) / size;
+        }
+        for it in &mut corner[2..] {
+            *it /= size;
+        }
+    }
+}

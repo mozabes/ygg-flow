@@ -349,6 +349,8 @@ export class Gpu {
       },
       gpu_copy: (from: number, to: number) => {
         const [a, b] = [this.kept[from]!, this.kept[to]!];
+        // What the ygga player and the charts draw has another format, which can't be copied as it is.
+        if (a.texture!.format !== b.texture!.format) return this.filter(b.view!, sizeOf(b), this.copyPipeline, from, 0, []);
         this.commands().copyTextureToTexture({ texture: a.texture! }, { texture: b.texture! }, sizeOf(b));
       },
       gpu_clear: (target: number) => {

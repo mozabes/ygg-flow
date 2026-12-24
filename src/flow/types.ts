@@ -25,6 +25,8 @@ export interface FlowNode {
   clip?: [number, number];
   /** Passes on what comes in, as if it weren't there. */
   isSkipped?: boolean;
+  /** Its picture isn't drawn, and it only runs when something needs it. */
+  hidesPreview?: boolean;
   /** The group that it is in. */
   within?: number;
   /** Only for a group: which inputs, outputs and settings of its nodes it shows. */
@@ -84,8 +86,8 @@ export function canConnect(nodes: Map<number, FlowNode>, from: From, to: number,
   const port = node && kindOf(node).inputs[input];
   if (!node || !port) return false;
   const type = outputType(nodes, from);
-  if (type !== 'any' && port.type !== 'any' && type !== port.type) return false;
-  if (node.kind === 'sample' && type !== 'any' && type !== 'image' && type !== 'table') return false;
+  if (type !== 'any' && port.type !== 'any' && type !== port.type && !(type === 'shape' && port.type === 'image')) return false;
+  if (node.kind === 'sample' && type !== 'any' && type !== 'image' && type !== 'shape' && type !== 'table') return false;
   // Only a Feedback may close a circle.
   return (node.kind === 'feedback' && input === 0) || !dependsOn(nodes, from.node, to);
 }

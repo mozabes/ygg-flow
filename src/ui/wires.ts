@@ -5,7 +5,7 @@ import { outputType, portsOf, type Flow, type FlowNode } from '../flow/types.ts'
 /** Each type of wire has a color, which its ports and its nodes share. */
 export const COLORS: Record<Wire | 'any', string> = {
   signal: 'var(--ygg-spectrum-amber)', event: 'var(--ygg-spectrum-coral)', image: 'var(--ygg-spectrum-violet)',
-  points: 'var(--ygg-spectrum-mint)', mesh: 'var(--ygg-spectrum-sky)', table: 'var(--flow-table)', any: 'var(--ygg-text-faint)',
+  shape: 'var(--flow-shape)', points: 'var(--ygg-spectrum-mint)', mesh: 'var(--ygg-spectrum-sky)', table: 'var(--flow-table)', any: 'var(--ygg-text-faint)',
 };
 
 export interface Nodes extends Map<number, FlowNode> {}
