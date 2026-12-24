@@ -1,0 +1,90 @@
+//! The engine's calls to the page: `web/host.ts` answers them. Textures, buffers and pipelines are
+//! numbers here, and 0 is none.
+
+use std::mem::size_of;
+
+mod js {
+    unsafe extern "C" {
+        pub safe fn gpu_texture(width: u32, height: u32) -> u32;
+        pub unsafe fn gpu_buffer(kind: u32, from: *const u8, bytes: usize) -> u32;
+        pub unsafe fn gpu_write(buffer: u32, from: *const u8, bytes: usize) -> u32;
+        pub safe fn gpu_free(object: u32);
+        pub unsafe fn gpu_pipeline(node: u32, code: *const u8, bytes: usize) -> u32;
+        pub unsafe fn gpu_filter(target: u32, pipeline: u32, a: u32, b: u32, numbers: *const f32, count: usize);
+        pub safe fn gpu_copy(from: u32, to: u32);
+        pub safe fn gpu_clear(target: u32);
+        pub unsafe fn gpu_scene(target: u32, numbers: *const f32, count: usize);
+        pub safe fn gpu_scene_mesh(vertices: u32, indices: u32, count: u32, copies: u32, how_many: u32);
+        pub safe fn gpu_scene_points(points: u32, count: u32, adds: bool);
+        pub safe fn gpu_scene_end();
+        pub safe fn gpu_read(texture: u32, node: u32, columns: u32, rows: u32, x: f32, y: f32);
+        pub unsafe fn host_texture(node: u32, numbers: *const f32, count: usize, time: f32, picture: u32) -> u32;
+        pub unsafe fn host_signal(node: u32, numbers: *const f32, count: usize, time: f32, dt: f32, room: *mut f32, size: usize) -> usize;
+        pub unsafe fn host_speak(node: u32, left: *const f32, right: *const f32, count: usize, volume: f32);
+        pub unsafe fn host_problem(node: u32, text: *const u8, bytes: usize);
+    }
+}
+
+pub const VERTICES: u32 = 0;
+pub const INDICES: u32 = 1;
+
+pub fn texture(width: u32, height: u32) -> u32 {
+    js::gpu_texture(width, height)
+}
+pub fn buffer<T: Copy>(kind: u32, items: &[T]) -> u32 {
+    unsafe { js::gpu_buffer(kind, items.as_ptr() as *const u8, items.len() * size_of::<T>()) }
+}
+/// Writes to a buffer, and makes a larger one if this doesn't fit. The number may change.
+pub fn write<T: Copy>(buffer: u32, items: &[T]) -> u32 {
+    unsafe { js::gpu_write(buffer, items.as_ptr() as *const u8, items.len() * size_of::<T>()) }
+}
+pub fn free(object: u32) {
+    if object != 0 {
+        js::gpu_free(object);
+    }
+}
+/// A pipeline that runs `fn color(uv: vec2f) -> vec4f` for each pixel. Mistakes are shown at the node.
+pub fn pipeline(node: u32, code: &str) -> u32 {
+    unsafe { js::gpu_pipeline(node, code.as_ptr(), code.len()) }
+}
+pub fn filter(target: u32, pipeline: u32, a: u32, b: u32, numbers: &[f32]) {
+    unsafe { js::gpu_filter(target, pipeline, a, b, numbers.as_ptr(), numbers.len()) }
+}
+pub fn copy(from: u32, to: u32) {
+    js::gpu_copy(from, to);
+}
+pub fn clear(target: u32) {
+    js::gpu_clear(target);
+}
+pub fn scene(target: u32, numbers: &[f32]) {
+    unsafe { js::gpu_scene(target, numbers.as_ptr(), numbers.len()) }
+}
+pub fn scene_mesh(buffers: (u32, u32), count: usize, copies: u32, how_many: usize) {
+    js::gpu_scene_mesh(buffers.0, buffers.1, count as u32, copies, how_many as u32);
+}
+pub fn scene_points(points: u32, count: usize, adds: bool) {
+    js::gpu_scene_points(points, count as u32, adds);
+}
+pub fn scene_end() {
+    js::gpu_scene_end();
+}
+/// Asks for the colors of an image in this many places, which come to `take_pixels` later. With one
+/// place, it is at `x` and `y`.
+pub fn read(texture: u32, node: u32, columns: u32, rows: u32, x: f32, y: f32) {
+    js::gpu_read(texture, node, columns, rows, x, y);
+}
+pub fn host_texture(node: u32, numbers: &[f32], time: f32, picture: u32) -> u32 {
+    unsafe { js::host_texture(node, numbers.as_ptr(), numbers.len(), time, picture) }
+}
+/// Gets a signal from the page: how many channels, how many samples of each, the rate, and then the
+/// samples of one channel after the other. What comes after those are events.
+pub fn host_signal(node: u32, numbers: &[f32], time: f32, dt: f32, room: &mut [f32]) -> usize {
+    unsafe { js::host_signal(node, numbers.as_ptr(), numbers.len(), time, dt, room.as_mut_ptr(), room.len()) }
+}
+pub fn speak(node: u32, left: &[f32], right: &[f32], volume: f32) {
+    unsafe { js::host_speak(node, left.as_ptr(), right.as_ptr(), left.len().min(right.len()), volume) }
+}
+/// Says what is wrong at a node, or with no text that nothing is.
+pub fn problem(node: u32, text: &str) {
+    unsafe { js::host_problem(node, text.as_ptr(), text.len()) }
+}

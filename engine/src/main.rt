@@ -1,0 +1,134 @@
+//! ygg-flow's engine. The page gives it a graph and calls `run` for each frame.
+
+#![dialect(Rust)]
+
+mod formula;
+mod gpu;
+mod graph;
+mod images;
+mod kinds;
+mod maths;
+mod meshes;
+mod points;
+mod scene;
+mod signals;
+mod tables;
+mod value;
+
+use graph::Graph;
+
+pub struct App {
+    graph: Graph,
+    /// What the page writes for a call, and what a call leaves for the page.
+    given: Vec<u8>,
+    text: String,
+    list: Vec<f32>,
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn start() -> *mut App {
+    Box::into_raw(Box::new(App { graph: Graph::new(), given: Vec::new(), text: String::new(), list: Vec::new() }))
+}
+
+/// Room for this many bytes, which the next call reads. Its start is a multiple of 8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn room(app: *mut App, bytes: usize) -> *mut u8 {
+    let app = unsafe { &mut *app };
+    app.given.clear();
+    app.given.resize(bytes, 0);
+    app.given.as_mut_ptr()
+}
+
+fn words(bytes: &[u8]) -> Vec<u32> {
+    bytes.chunks(4).map(|b| b[0] as u32 | (b[1] as u32) << 8 | (b[2] as u32) << 16 | (b[3] as u32) << 24).collect()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn set_graph(app: *mut App) {
+    let app = unsafe { &mut *app };
+    app.graph.read(&String::from_utf8_lossy(&app.given));
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn restart(app: *mut App) {
+    unsafe { (*app).graph.restart() }
+}
+
+/// Runs a frame. What was given are the ids of the nodes that are wanted.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn run(app: *mut App, time: f32, dt: f32) {
+    let app = unsafe { &mut *app };
+    let wanted = words(&app.given);
+    app.graph.run(&wanted, time, dt);
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image(app: *mut App, node: u32, output: u32) -> u32 {
+    unsafe { (*app).graph.image(node, output as usize) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn image_into(app: *mut App, node: u32) -> u32 {
+    unsafe { (*app).graph.image_into(node) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn small_view(app: *mut App, node: u32, around: f32, above: f32, distance: f32) -> u32 {
+    unsafe { (*app).graph.small_view(node, around, above, distance) }
+}
+
+/// A summary of a node's result. `list_at` says where it is, and this how many numbers it has.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn summary(app: *mut App, node: u32, output: u32) -> usize {
+    let app = unsafe { &mut *app };
+    app.graph.summary(node, output as usize, &mut app.list);
+    app.list.len()
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn list_at(app: *mut App) -> *const f32 {
+    unsafe { (*app).list.as_ptr() }
+}
+
+/// The names of a signal's channels, or the first rows of a table. `text_at` says where they are.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn names(app: *mut App, node: u32, output: u32) -> usize {
+    let app = unsafe { &mut *app };
+    app.text = app.graph.names(node, output as usize);
+    app.text.len()
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn text_at(app: *mut App) -> *const u8 {
+    unsafe { (*app).text.as_ptr() }
+}
+
+/// What a setting is now, with its keys and drives.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn setting(app: *mut App, node: u32, slot: u32) -> f32 {
+    unsafe { (*app).graph.setting(node, slot as usize) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn take_table(app: *mut App, node: u32) {
+    let app = unsafe { &mut *app };
+    let text = String::from_utf8_lossy(&app.given).to_string();
+    app.graph.take_table(node, &text);
+}
+
+/// What was given are 8 numbers for each corner, and then the corners of each triangle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn take_model(app: *mut App, node: u32, corners: u32) {
+    let app = unsafe { &mut *app };
+    let all = words(&app.given);
+    let end = (corners as usize * 8).min(all.len());
+    let numbers = all[..end].iter().map(|it| f32::from_bits(*it)).collect();
+    app.graph.take_model(node, numbers, all[end..].to_vec());
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn take_pixels(app: *mut App, node: u32, columns: u32, rows: u32) {
+    let app = unsafe { &mut *app };
+    let pixels = std::mem::take(&mut app.given);
+    app.graph.take_pixels(node, pixels, columns as usize, rows as usize);
+}
+
+fn main() {}

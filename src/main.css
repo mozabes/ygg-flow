@@ -1,0 +1,11 @@
+:root {
+  --flow-graph: color-mix(in srgb, var(--ygg-surface-base-color) 92%, black);
+  --flow-dot: color-mix(in oklch, var(--ygg-text-faint) 38%, transparent);
+  --flow-stage: color-mix(in srgb, var(--ygg-surface-base-color) 72%, black);
+  --flow-table: var(--ygg-text-muted);
+}
+.ygg-theme-light {
+  --flow-graph: color-mix(in srgb, var(--ygg-surface-base-color) 97%, black);
+  --flow-stage: color-mix(in srgb, var(--ygg-surface-base-color) 93%, black);
+}
+body { margin: 0; overflow: hidden; }

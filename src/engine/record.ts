@@ -1,0 +1,73 @@
+import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec } from 'mediabunny';
+import type { FlowNode, Flow } from '../flow/types.ts';
+import type { Engine } from './engine.ts';
+import { RATE } from './sound.ts';
+
+export const RATES = [24, 30, 60];
+
+/**
+ * Makes an MP4 of the timeline, one frame after the other, however long each takes. Nodes forget what
+ * they knew first, so the same project gives the same video.
+ */
+export async function record(engine: Engine, flow: Flow, node: FlowNode, onShare: (share: number) => void, signal: AbortSignal): Promise<Blob> {
+  // Most encoders want even sizes.
+  const width = flow.width & ~1, height = flow.height & ~1;
+  const fps = RATES[Number(node.settings.fps)] ?? 60, bitrate = Number(node.settings.quality) * 1e6;
+  const codec = await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width, height, bitrate });
+  if (!codec) throw new Error('This browser can’t make a video of that size.');
+  const canvas = new OffscreenCanvas(width, height), context = engine.gpu.openCanvas(canvas);
+  const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
+  const video = new CanvasSource(canvas, { codec, bitrate });
+  output.addVideoTrack(video, { frameRate: fps });
+  let audio: AudioBufferSource | null = null;
+  if (node.inputs[1]) {
+    const audioCodec = await getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: RATE });
+    if (audioCodec) output.addAudioTrack((audio = new AudioBufferSource({ codec: audioCodec, bitrate: QUALITY_HIGH })));
+  }
+  const { sound, sources, gpu } = engine;
+  const captured = (sound.captured = { left: [], right: [] } as NonNullable<typeof sound.captured>);
+  sources.isRecording = true;
+  try {
+    await output.start();
+    // A first run starts what has to load.
+    engine.run([node.id], 0, 0);
+    gpu.submit();
+    await sources.loaded();
+    await gpu.device.queue.onSubmittedWorkDone();
+    engine.restart();
+    const frames = Math.max(1, Math.round(flow.length * fps));
+    for (let i = 0; i < frames; i++) {
+      if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
+      const time = i / fps;
+      await sources.prepare(time);
+      engine.run([node.id], time, 1 / fps);
+      gpu.show(engine.imageInto(node.id), context);
+      gpu.submit();
+      await gpu.settled();
+      await video.add(time, 1 / fps);
+      if (audio && (captured.left.length >= fps || i === frames - 1) && captured.left.length) {
+        const size = captured.left.reduce((n, it) => n + it.length, 0), buffer = new AudioBuffer({ length: size, numberOfChannels: 2, sampleRate: RATE });
+        [captured.left, captured.right].forEach((list, c) => {
+          let at = 0;
+          for (const it of list.splice(0)) {
+            buffer.copyToChannel(it as Float32Array<ArrayBuffer>, c, at);
+            at += it.length;
+          }
+        });
+        await audio.add(buffer);
+      }
+      onShare((i + 1) / frames);
+      // Lets the page draw, and hear a click on Stop.
+      if (i % 4 === 0) await new Promise((done) => setTimeout(done));
+    }
+    await output.finalize();
+    return new Blob([(output.target as BufferTarget).buffer!], { type: 'video/mp4' });
+  } catch (error) {
+    await output.cancel().catch(() => {});
+    throw error;
+  } finally {
+    sound.captured = null;
+    sources.isRecording = false;
+    engine.restart();
+  }
+}

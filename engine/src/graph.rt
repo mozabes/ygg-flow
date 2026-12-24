@@ -1,0 +1,853 @@
+//! The graph: which nodes there are, what is wired to what, and running them.
+
+use crate::formula::Formula;
+use crate::kinds::*;
+use crate::scene::{self, View};
+use crate::signals::{self, Memory};
+use crate::value::{Image, Mesh, Point, Signal, Table, Value};
+use crate::{gpu, images, maths, meshes, points};
+use std::collections::VecDeque;
+use std::rc::Rc;
+
+/// A signal that adds to a setting.
+struct Drive {
+    setting: usize,
+    from: (usize, usize),
+    channel: usize,
+    amount: f32,
+}
+
+/// A setting's keys on the timeline: when, what, and how it goes on to the next.
+struct Track {
+    setting: usize,
+    keys: Vec<(f32, f32, u8)>,
+}
+
+impl Track {
+    fn at(&self, time: f32) -> f32 {
+        let next = self.keys.partition_point(|it| it.0 <= time);
+        if next == 0 {
+            return self.keys[0].1;
+        }
+        let (from, a, ease) = self.keys[next - 1];
+        if next == self.keys.len() || ease == 0 {
+            return a;
+        }
+        let (to, b, _) = self.keys[next];
+        let t = (time - from) / (to - from).max(1e-6);
+        maths::mix(a, b, match ease { 1 => t, 2 => t * t * (3.0 - 2.0 * t), 3 => t * t * t, _ => 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t) })
+    }
+}
+
+/// What a node keeps from one frame to the next, and through changes of the graph.
+#[derive(Default)]
+struct Kept {
+    memory: Memory,
+    points: Rc<Vec<Point>>,
+    moved: Vec<Point>,
+    heights: VecDeque<Vec<f32>>,
+    old_points: VecDeque<Vec<Point>>,
+    textures: Vec<Image>,
+    pipelines: Vec<u32>,
+    buffers: Vec<u32>,
+    /// For the picture on the node.
+    small: Vec<Image>,
+    small_buffers: Vec<u32>,
+    formula: Formula,
+    /// Colors that were read from an image, and in how many columns and rows.
+    pixels: Vec<u8>,
+    places: (usize, usize),
+    /// What the page has loaded for it.
+    table: Rc<Table>,
+    corners: Vec<f32>,
+    indices: Vec<u32>,
+    /// What its result was made of, for nodes that only run when that changes.
+    made_of: Vec<Value>,
+    made_with: Vec<f32>,
+    /// The last values, for the line on the node, and how many events there were.
+    history: Vec<VecDeque<f32>>,
+    events: u32,
+    is_new: bool,
+}
+
+impl Drop for Kept {
+    fn drop(&mut self) {
+        for it in self.textures.iter().chain(&self.small) {
+            gpu::free(it.texture);
+        }
+        for it in self.pipelines.iter().chain(&self.buffers).chain(&self.small_buffers) {
+            gpu::free(*it);
+        }
+    }
+}
+
+struct Node {
+    id: u32,
+    kind: usize,
+    /// The settings as they were set, and as they are now, with keys and drives.
+    set: Vec<f32>,
+    now: Vec<f32>,
+    words: Vec<String>,
+    inputs: Vec<Option<(usize, usize)>>,
+    drives: Vec<Drive>,
+    tracks: Vec<Track>,
+    clip: Option<(f32, f32)>,
+    kept: Kept,
+}
+
+pub struct Graph {
+    nodes: Vec<Node>,
+    outputs: Vec<[Value; 2]>,
+    /// Places in `nodes`, in the order that they run.
+    order: Vec<usize>,
+    pub width: u32,
+    pub height: u32,
+    frame: u32,
+    /// Where the page writes signals.
+    room: Vec<f32>,
+}
+
+/// Room for a second of sound in two channels.
+const ROOM: usize = 96_100;
+const SMALL: (u32, u32) = (384, 216);
+const HISTORY: usize = 120;
+
+fn numbers<T: std::str::FromStr>(words: &str) -> Vec<T> {
+    words.split(' ').filter_map(|it| it.parse().ok()).collect()
+}
+
+fn unescaped(text: &str) -> String {
+    let mut result = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            result.push(c);
+        } else {
+            match chars.next() {
+                Some('n') => result.push('\n'),
+                Some(other) => result.push(other),
+                None => {}
+            }
+        }
+    }
+    result
+}
+
+impl Graph {
+    pub fn new() -> Graph {
+        Graph { nodes: Vec::new(), outputs: Vec::new(), order: Vec::new(), width: 1280, height: 720, frame: 0, room: vec![0.0; ROOM] }
+    }
+
+    fn place(&self, id: u32) -> Option<usize> {
+        self.nodes.iter().position(|it| it.id == id)
+    }
+
+    /// Takes a new graph, as `src/flow/send.ts` writes it. Nodes that stay keep what they had.
+    pub fn read(&mut self, text: &str) {
+        let mut old: Vec<Option<(Node, [Value; 2])>> = std::mem::take(&mut self.nodes).into_iter().zip(std::mem::take(&mut self.outputs)).map(Some).collect();
+        // Wires name nodes by their id, which only has a place once all are read.
+        let mut wires: Vec<(usize, usize, u32, usize)> = Vec::new();
+        let mut drives: Vec<(usize, usize, u32, usize, usize, f32)> = Vec::new();
+        for line in text.split('\n') {
+            let (what, rest) = match line.find(' ') { Some(at) => (&line[..at], &line[at + 1..]), None => (line, "") };
+            if what == "size" {
+                let it: Vec<u32> = numbers(rest);
+                if it.len() == 2 && (it[0] != self.width || it[1] != self.height) {
+                    (self.width, self.height) = (it[0].max(16), it[1].max(16));
+                }
+                continue;
+            }
+            if what == "node" {
+                let Some((id, name)) = rest.split_once(' ') else { continue };
+                let (Ok(id), Some(kind)) = (id.parse::<u32>(), KINDS.iter().position(|it| it.0 == name)) else { continue };
+                let before = old.iter_mut().find(|it| matches!(it, Some((node, _)) if node.id == id && node.kind == kind)).and_then(|it| it.take());
+                let (_, inputs, count, words) = KINDS[kind];
+                let (kept, output) = match before {
+                    Some((mut node, output)) => {
+                        // The words are kept too, to see whether new ones differ.
+                        let kept = std::mem::take(&mut node.kept);
+                        self.nodes.push(Node { inputs: vec![None; inputs], drives: Vec::new(), tracks: Vec::new(), clip: None, kept: Kept::default(), ..node });
+                        (kept, output)
+                    }
+                    None => {
+                        self.nodes.push(Node {
+                            id, kind, set: vec![0.0; count], now: vec![0.0; count], words: vec![String::new(); words], inputs: vec![None; inputs],
+                            drives: Vec::new(), tracks: Vec::new(), clip: None, kept: Kept::default(),
+                        });
+                        let mut kept = Kept::default();
+                        kept.is_new = true;
+                        (kept, [Value::Nothing, Value::Nothing])
+                    }
+                };
+                self.outputs.push(output);
+                if let Some(it) = self.nodes.last_mut() {
+                    it.kept = kept;
+                }
+                continue;
+            }
+            let at = self.nodes.len().wrapping_sub(1);
+            let Some(node) = self.nodes.last_mut() else { continue };
+            match what {
+                "set" => for (slot, value) in node.set.iter_mut().zip(numbers::<f32>(rest)) {
+                    *slot = value;
+                },
+                "words" => {
+                    let (which, text) = rest.split_once(' ').unwrap_or((rest, ""));
+                    let text = unescaped(text);
+                    if let Some(it) = which.parse::<usize>().ok().and_then(|it| node.words.get_mut(it)) {
+                        if *it != text {
+                            *it = text;
+                            node.kept.is_new = true;
+                        }
+                    }
+                }
+                "wire" => {
+                    let it: Vec<u32> = numbers(rest);
+                    if it.len() == 3 {
+                        wires.push((at, it[0] as usize, it[1], it[2] as usize));
+                    }
+                }
+                "drive" => {
+                    let it: Vec<f32> = numbers(rest);
+                    if it.len() == 5 {
+                        drives.push((at, it[0] as usize, it[1] as u32, it[2] as usize, it[3] as usize, it[4]));
+                    }
+                }
+                "keys" => {
+                    let it: Vec<f32> = numbers(rest);
+                    if it.len() >= 4 && (it[0] as usize) < node.set.len() {
+                        node.tracks.push(Track { setting: it[0] as usize, keys: it[1..].chunks(3).filter(|k| k.len() == 3).map(|k| (k[0], k[1], k[2] as u8)).collect() });
+                    }
+                }
+                "clip" => {
+                    let it: Vec<f32> = numbers(rest);
+                    if it.len() == 2 {
+                        node.clip = Some((it[0], it[1]));
+                    }
+                }
+                _ => {}
+            }
+        }
+        for (at, input, id, output) in wires {
+            if let Some(from) = self.place(id) {
+                if input < self.nodes[at].inputs.len() && output < 2 {
+                    self.nodes[at].inputs[input] = Some((from, output));
+                }
+            }
+        }
+        for (at, setting, id, output, channel, amount) in drives {
+            if let Some(from) = self.place(id) {
+                if setting < self.nodes[at].set.len() && output < 2 {
+                    self.nodes[at].drives.push(Drive { setting, from: (from, output), channel, amount });
+                }
+            }
+        }
+        self.sort();
+    }
+
+    fn sort(&mut self) {
+        let (mut from, mut to) = (Vec::new(), Vec::new());
+        for (at, node) in self.nodes.iter().enumerate() {
+            for (input, wire) in node.inputs.iter().enumerate() {
+                // Feedback shows the frame before, so it doesn't wait for its image.
+                if let (Some((source, _)), false) = (wire, node.kind == FEEDBACK && input == 0) {
+                    from.push(*source as u32);
+                    to.push(at as u32);
+                }
+            }
+            for it in &node.drives {
+                from.push(it.from.0 as u32);
+                to.push(at as u32);
+            }
+        }
+        let mut ranks = vec![0u32; self.nodes.len()];
+        order::rank(&from, &to, &mut ranks);
+        self.order = (0..self.nodes.len()).filter(|it| ranks[*it] > 0).collect();
+        self.order.sort_by_key(|it| ranks[*it]);
+    }
+
+    /// Forgets everything that nodes remember, as at the start of a recording.
+    pub fn restart(&mut self) {
+        self.frame = 0;
+        for (node, output) in self.nodes.iter_mut().zip(&mut self.outputs) {
+            let kept = &mut node.kept;
+            kept.memory = Memory::default();
+            kept.moved.clear();
+            kept.heights.clear();
+            kept.old_points.clear();
+            kept.history.clear();
+            kept.pixels.clear();
+            kept.events = 0;
+            if node.kind == FEEDBACK {
+                for it in &kept.textures {
+                    gpu::clear(it.texture);
+                }
+            }
+            if node.kind == PUSH || node.kind == SAMPLE {
+                *output = [Value::Nothing, Value::Nothing];
+            }
+        }
+    }
+
+    /// Runs one frame of these nodes and of all that they need.
+    pub fn run(&mut self, wanted: &[u32], time: f32, dt: f32) {
+        let mut needed = vec![false; self.nodes.len()];
+        let mut waiting: Vec<usize> = wanted.iter().filter_map(|id| self.place(*id)).collect();
+        while let Some(at) = waiting.pop() {
+            if needed[at] {
+                continue;
+            }
+            needed[at] = true;
+            let node = &self.nodes[at];
+            waiting.extend(node.inputs.iter().flatten().map(|it| it.0));
+            waiting.extend(node.drives.iter().map(|it| it.from.0));
+        }
+        for i in 0..self.order.len() {
+            let at = self.order[i];
+            if needed[at] {
+                self.run_node(at, time, dt);
+            }
+        }
+        if dt > 0.0 {
+            for at in 0..self.nodes.len() {
+                if self.nodes[at].kind == FEEDBACK && needed[at] {
+                    self.keep_for_feedback(at);
+                }
+            }
+            self.frame += 1;
+        }
+    }
+
+    fn keep_for_feedback(&mut self, at: usize) {
+        let input = self.nodes[at].inputs[0].map(|(from, output)| self.outputs[from][output].clone());
+        let Some(kept) = self.nodes[at].kept.textures.get(1) else { return };
+        match input {
+            Some(Value::Image(it)) if it.width == kept.width && it.height == kept.height => gpu::copy(it.texture, kept.texture),
+            _ => gpu::clear(kept.texture),
+        }
+    }
+
+    fn run_node(&mut self, at: usize, time: f32, dt: f32) {
+        let Graph { nodes, outputs, room, width, height, frame, .. } = self;
+        let node = &mut nodes[at];
+        for i in 0..node.set.len() {
+            node.now[i] = node.set[i];
+        }
+        for it in &node.tracks {
+            node.now[it.setting] = it.at(time);
+        }
+        for it in &node.drives {
+            if let Value::Signal(signal) = &outputs[it.from.0][it.from.1] {
+                node.now[it.setting] += signal.last(it.channel) * it.amount;
+            }
+        }
+        let mut local = time;
+        if let Some((start, end)) = node.clip {
+            if time < start || time >= end {
+                outputs[at] = [Value::Nothing, Value::Nothing];
+                return;
+            }
+            local = time - start;
+        }
+        let inputs: Vec<Value> = node.inputs.iter().map(|it| match it { Some((from, output)) => outputs[*from][*output].clone(), None => Value::Nothing }).collect();
+        // Some nodes only have to run when something changed.
+        if matches!(node.kind, TABLE | FILTER | SORT | JOIN | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE) {
+            let kept = &mut node.kept;
+            let is_same = !kept.is_new && kept.made_with == node.now && kept.made_of.len() == inputs.len() && kept.made_of.iter().zip(&inputs).all(|(a, b)| a.is_same(b));
+            if is_same && !matches!(outputs[at][0], Value::Nothing) {
+                return;
+            }
+            kept.made_with = node.now.clone();
+            kept.made_of = inputs.clone();
+        }
+        // Its last result goes first, so that its memory can be used again.
+        outputs[at] = [Value::Nothing, Value::Nothing];
+        let mut work = Work { id: node.id, kind: node.kind, now: &node.now, words: &node.words, inputs, time: local, dt, size: (*width, *height), frame: *frame, room, kept: &mut node.kept };
+        let result = work.run();
+        work.kept.is_new = false;
+        if dt > 0.0 {
+            work.kept.remember(&result);
+        }
+        outputs[at] = result;
+    }
+
+    // ── What the page asks for ──
+
+    pub fn image(&self, id: u32, output: usize) -> u32 {
+        match self.place(id).map(|at| &self.outputs[at][output.min(1)]) {
+            Some(Value::Image(it)) => it.texture,
+            _ => 0,
+        }
+    }
+
+    /// The image that is wired into a node.
+    pub fn image_into(&self, id: u32) -> u32 {
+        match self.place(id).and_then(|at| self.nodes[at].inputs.first().copied().flatten()).map(|(from, output)| &self.outputs[from][output]) {
+            Some(Value::Image(it)) => it.texture,
+            _ => 0,
+        }
+    }
+
+    /// Films a node's points or mesh for the picture on it.
+    pub fn small_view(&mut self, id: u32, around: f32, above: f32, distance: f32) -> u32 {
+        let Some(at) = self.place(id) else { return 0 };
+        let output = self.outputs[at][0].clone();
+        let kept = &mut self.nodes[at].kept;
+        let target = texture_at(&mut kept.small, 0, SMALL);
+        let view = View {
+            around, above, distance, lens: 40.0, look_at: [0.0; 3], light: 40.0, shade: 0.3, shine: 0.3, color: [0.87, 0.9, 1.0], back: [0.0; 4], point_size: 1.6, glows: false,
+        };
+        let aspect = SMALL.0 as f32 / SMALL.1 as f32;
+        match &output {
+            Value::Points(it) => scene::film(target, aspect, &view, &[], Some(it), &mut kept.small_buffers),
+            Value::Mesh(it) => scene::film(target, aspect, &view, &[it], None, &mut kept.small_buffers),
+            _ => return 0,
+        }
+        target
+    }
+
+    /// What a node has, for the editor: its kind of value, and then numbers for a drawing of it.
+    pub fn summary(&self, id: u32, output: usize, into: &mut Vec<f32>) {
+        into.clear();
+        let Some(at) = self.place(id) else { return };
+        let kept = &self.nodes[at].kept;
+        match &self.outputs[at][output.min(1)] {
+            Value::Nothing => into.push(0.0),
+            Value::Signal(it) => {
+                into.extend_from_slice(&[1.0, it.channels.len() as f32]);
+                let shown = it.channels.len().min(64);
+                into.push(shown as f32);
+                into.extend((0..shown).map(|c| it.last(c)));
+                // Sound shows its wave, and the rest shows what came before.
+                if it.samples() > 1 {
+                    let n = it.samples();
+                    for c in 0..shown.min(8) {
+                        into.push(HISTORY as f32);
+                        into.extend((0..HISTORY).map(|i| it.at(c, i * n / HISTORY)));
+                    }
+                } else {
+                    for list in &kept.history {
+                        into.push(list.len() as f32);
+                        into.extend(list.iter().copied());
+                    }
+                }
+            }
+            Value::Event(it) => into.extend_from_slice(&[2.0, kept.events as f32, it.last().copied().unwrap_or(0.0)]),
+            Value::Image(it) => into.extend_from_slice(&[3.0, it.width as f32, it.height as f32]),
+            Value::Points(it) => into.extend_from_slice(&[4.0, it.len() as f32]),
+            Value::Mesh(it) => into.extend_from_slice(&[
+                5.0, it.parts.iter().map(|it| it.geometry.indices.len() / 3).sum::<usize>() as f32, it.parts.first().map(|it| it.copies.len()).unwrap_or(0) as f32,
+            ]),
+            Value::Table(it) => into.extend_from_slice(&[6.0, it.rows.len() as f32, it.columns.len() as f32]),
+        }
+    }
+
+    pub fn names(&self, id: u32, output: usize) -> String {
+        match self.place(id).map(|at| &self.outputs[at][output.min(1)]) {
+            Some(Value::Signal(it)) => (0..it.channels.len().min(64)).map(|c| it.name(c)).collect::<Vec<String>>().join("\n"),
+            Some(Value::Table(it)) => it.shown(50),
+            _ => String::new(),
+        }
+    }
+
+    pub fn setting(&self, id: u32, slot: usize) -> f32 {
+        self.place(id).and_then(|at| self.nodes[at].now.get(slot).copied()).unwrap_or(0.0)
+    }
+
+    pub fn take_table(&mut self, id: u32, text: &str) {
+        if let Some(at) = self.place(id) {
+            self.nodes[at].kept.table = Rc::new(Table::read(text));
+            self.nodes[at].kept.is_new = true;
+        }
+    }
+
+    pub fn take_model(&mut self, id: u32, corners: Vec<f32>, indices: Vec<u32>) {
+        if let Some(at) = self.place(id) {
+            let kept = &mut self.nodes[at].kept;
+            (kept.corners, kept.indices, kept.is_new) = (corners, indices, true);
+        }
+    }
+
+    pub fn take_pixels(&mut self, id: u32, pixels: Vec<u8>, columns: usize, rows: usize) {
+        if let Some(at) = self.place(id) {
+            let kept = &mut self.nodes[at].kept;
+            (kept.pixels, kept.places) = (pixels, (columns, rows));
+        }
+    }
+}
+
+impl Kept {
+    fn remember(&mut self, result: &[Value; 2]) {
+        for it in result {
+            match it {
+                Value::Event(it) => self.events += it.len() as u32,
+                Value::Signal(it) if it.samples() == 1 => {
+                    self.history.resize(it.channels.len().min(8), VecDeque::new());
+                    for (c, list) in self.history.iter_mut().enumerate() {
+                        list.push_back(it.last(c));
+                        while list.len() > HISTORY {
+                            list.pop_front();
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// One of a node's textures, made again if its size changed.
+fn texture_at(textures: &mut Vec<Image>, which: usize, size: (u32, u32)) -> u32 {
+    while textures.len() <= which {
+        textures.push(Image { texture: 0, width: 0, height: 0 });
+    }
+    let it = &mut textures[which];
+    if (it.width, it.height) != size || it.texture == 0 {
+        gpu::free(it.texture);
+        *it = Image { texture: gpu::texture(size.0, size.1), width: size.0, height: size.1 };
+    }
+    it.texture
+}
+
+/// One node's turn in a frame.
+struct Work<'a> {
+    id: u32,
+    kind: usize,
+    now: &'a [f32],
+    words: &'a [String],
+    inputs: Vec<Value>,
+    time: f32,
+    dt: f32,
+    size: (u32, u32),
+    frame: u32,
+    room: &'a mut Vec<f32>,
+    kept: &'a mut Kept,
+}
+
+type Two = [Value; 2];
+
+fn one(it: Value) -> Two {
+    [it, Value::Nothing]
+}
+
+impl<'a> Work<'a> {
+    fn signal(&self, input: usize) -> Option<Rc<Signal>> {
+        match self.inputs.get(input) { Some(Value::Signal(it)) => Some(it.clone()), _ => None }
+    }
+    fn events(&self, input: usize) -> Rc<Vec<f32>> {
+        match self.inputs.get(input) { Some(Value::Event(it)) => it.clone(), _ => Rc::new(Vec::new()) }
+    }
+    fn picture(&self, input: usize) -> u32 {
+        match self.inputs.get(input) { Some(Value::Image(it)) => it.texture, _ => 0 }
+    }
+    fn points(&self, input: usize) -> Option<Rc<Vec<Point>>> {
+        match self.inputs.get(input) { Some(Value::Points(it)) => Some(it.clone()), _ => None }
+    }
+    fn mesh(&self, input: usize) -> Option<Rc<Mesh>> {
+        match self.inputs.get(input) { Some(Value::Mesh(it)) => Some(it.clone()), _ => None }
+    }
+    fn table(&self, input: usize) -> Option<Rc<Table>> {
+        match self.inputs.get(input) { Some(Value::Table(it)) => Some(it.clone()), _ => None }
+    }
+
+    fn texture(&mut self, which: usize) -> u32 {
+        texture_at(&mut self.kept.textures, which, self.size)
+    }
+    fn pipeline(&mut self, which: usize, code: &str) -> u32 {
+        while self.kept.pipelines.len() <= which {
+            self.kept.pipelines.push(0);
+        }
+        if self.kept.pipelines[which] == 0 {
+            self.kept.pipelines[which] = gpu::pipeline(self.id, code);
+        }
+        self.kept.pipelines[which]
+    }
+    fn image(&self, texture: u32) -> Two {
+        one(Value::Image(Image { texture, width: self.size.0, height: self.size.1 }))
+    }
+    /// A node that is a single step.
+    fn filtered(&mut self, code: &str) -> Two {
+        let (target, pipeline) = (self.texture(0), self.pipeline(0, code));
+        gpu::filter(target, pipeline, self.picture(0), self.picture(1), self.now);
+        self.image(target)
+    }
+    /// A picture that the page makes: a file, a camera, words or an animation.
+    fn from_page(&mut self) -> Two {
+        let mut given = self.now.to_vec();
+        // Numbers that a Text or an Animation gets come after its settings.
+        if let Some(it) = self.signal(0) {
+            given.extend((0..it.channels.len().min(16)).map(|c| it.last(c)));
+        }
+        let picture = if self.kind == ANIMATION { self.picture(1) } else { 0 };
+        let texture = gpu::host_texture(self.id, &given, self.time, picture);
+        if texture == 0 { one(Value::Nothing) } else { self.image(texture) }
+    }
+    /// A signal and events that the page has.
+    fn heard(&mut self) -> (Signal, Vec<f32>) {
+        let count = gpu::host_signal(self.id, self.now, self.time, self.dt, self.room).min(self.room.len());
+        if count < 3 {
+            return (Signal::default(), Vec::new());
+        }
+        let (channels, samples, rate) = (self.room[0] as usize, self.room[1] as usize, self.room[2]);
+        let end = 3 + channels * samples;
+        if end > count {
+            return (Signal::default(), Vec::new());
+        }
+        let list = (0..channels).map(|c| self.room[3 + c * samples..3 + (c + 1) * samples].to_vec()).collect();
+        (Signal { names: Vec::new(), rate, channels: list }, self.room[end..count].to_vec())
+    }
+    fn with_points(&mut self, make: impl FnOnce(&mut Kept, &mut Vec<Point>)) -> Two {
+        let mut list = std::mem::take(&mut self.kept.points);
+        make(self.kept, Rc::make_mut(&mut list));
+        self.kept.points = list.clone();
+        one(Value::Points(list))
+    }
+
+    fn run(&mut self) -> Two {
+        let (now, words, time, dt) = (self.now, self.words, self.time, self.dt);
+        match self.kind {
+            TIME => {
+                let beats = time * now[time::TEMPO] / 60.0;
+                let whole = beats.floor();
+                let before = self.kept.memory.numbers.first().copied().unwrap_or(-1.0);
+                self.kept.memory.numbers = vec![whole];
+                let it = Signal::named(&["seconds", "beat", "in the beat", "in the bar"], &[time, beats, beats - whole, beats * 0.25 - (beats * 0.25).floor()]);
+                [Value::signal(it), Value::event(if before != whole && dt > 0.0 { Some(1.0) } else { None })]
+            }
+            MOUSE | KEYBOARD | MIDI | MICROPHONE | AUDIO => {
+                let (mut it, events) = self.heard();
+                it.names = match self.kind {
+                    MOUSE => ["across", "up", "down"].map(|it| it.to_string()).to_vec(),
+                    MIDI => ["note", "strength", "held", "knob"].map(|it| it.to_string()).to_vec(),
+                    KEYBOARD => words[keyboard::KEYS].split(' ').filter(|it| !it.is_empty()).map(|it| it.to_string()).collect(),
+                    _ => Vec::new(),
+                };
+                if it.channels.is_empty() { [Value::Nothing, Value::Nothing] } else { [Value::signal(it), Value::Event(Rc::new(events))] }
+            }
+            TABLE => {
+                let typed = now[table::FROM] < 0.5;
+                one(Value::Table(if typed { Rc::new(Table::read(&words[table::ROWS])) } else { self.kept.table.clone() }))
+            }
+            WAVE => one(Value::signal(signals::wave(now, time))),
+            NOISE => {
+                let [image, _] = self.filtered(images::NOISE_CODE);
+                [image, Value::signal(signals::noise(now, time))]
+            }
+            CAMERA | PICTURE | VIDEO | ANIMATION | TEXT => self.from_page(),
+            GRADIENT => self.filtered(images::code(self.kind)),
+
+            FORMULA => {
+                if self.kept.is_new {
+                    match Formula::read(&words[formula::CODE]) {
+                        Ok(it) => {
+                            self.kept.formula = it;
+                            gpu::problem(self.id, "");
+                        }
+                        // The last formula that worked goes on.
+                        Err(problem) => gpu::problem(self.id, &problem),
+                    }
+                }
+                let (a, b) = (self.signal(0), self.signal(1));
+                let values = self.kept.formula.run(time, |which, channel| {
+                    let it = if which == 0 { &a } else { &b };
+                    match it { Some(it) if channel < it.channels.len() => it.last(channel), _ => 0.0 }
+                });
+                one(Value::signal(Signal { names: self.kept.formula.names(), ..Signal::of(&values) }))
+            }
+            ENVELOPE => {
+                let events = self.events(0);
+                one(Value::signal(signals::envelope(now, &events, dt, &mut self.kept.memory)))
+            }
+            COUNT => {
+                let (events, restart) = (self.events(0), self.events(1));
+                one(Value::signal(signals::count(now, &events, &restart, &mut self.kept.memory)))
+            }
+            SWITCH => {
+                let last = self.inputs.iter().rposition(|it| !matches!(it, Value::Nothing)).map(|it| it + 1).unwrap_or(1) as f32;
+                let which = now[switch::WHICH].floor() - 1.0;
+                one(self.inputs[(which - last * (which / last).floor()) as usize].clone())
+            }
+            SAMPLE => self.sample(),
+            MATH | REMAP | SMOOTH | DELAY | MIX | HOLD | SPECTRUM | BEAT | ACCUMULATE | LOGIC => {
+                let Some(a) = self.signal(0) else { return one(Value::Nothing) };
+                let b = self.signal(1);
+                let memory = &mut self.kept.memory;
+                one(Value::signal(match self.kind {
+                    MATH => signals::math(now, &a, b.as_deref()),
+                    REMAP => signals::remap(now, &a),
+                    SMOOTH => signals::smooth(now, &a, dt, memory),
+                    DELAY => signals::delay(now, &a, dt, memory),
+                    MIX => match &b { Some(b) => signals::mixed(now, &a, b), None => (*a).clone() },
+                    HOLD => match &self.inputs[1] { Value::Event(it) => signals::hold(&a, it, memory), _ => signals::hold(&a, &[], memory) },
+                    SPECTRUM => signals::spectrum(now, &a, dt, memory),
+                    ACCUMULATE => match &self.inputs[1] { Value::Event(it) => signals::accumulate(now, &a, it, dt, memory), _ => signals::accumulate(now, &a, &[], dt, memory) },
+                    LOGIC => {
+                        let (it, turned) = signals::logic(now, &a, b.as_deref(), memory);
+                        return [Value::signal(it), Value::event(if turned { Some(1.0) } else { None })];
+                    }
+                    _ => return one(Value::event(signals::beat(now, &a, dt, memory))),
+                }))
+            }
+
+            BLUR => self.blur(),
+            COLOR | WARP | TRANSFORM | THRESHOLD | EDGES => {
+                if self.picture(0) == 0 { one(Value::Nothing) } else { self.filtered(images::code(self.kind)) }
+            }
+            BLEND => {
+                if self.picture(0) == 0 && self.picture(1) == 0 { one(Value::Nothing) } else { self.filtered(images::code(self.kind)) }
+            }
+            FEEDBACK => {
+                let kept = self.texture(1);
+                if !self.events(1).is_empty() {
+                    gpu::clear(kept);
+                }
+                let (target, pipeline) = (self.texture(0), self.pipeline(0, images::FEEDBACK_CODE));
+                gpu::filter(target, pipeline, kept, 0, now);
+                self.image(target)
+            }
+            SHADER => {
+                if self.kept.is_new {
+                    // The page keeps showing the last one that worked, if the new code has a mistake.
+                    if let Some(old) = self.kept.pipelines.pop() {
+                        gpu::free(old);
+                    }
+                }
+                self.filtered(&words[shader::CODE])
+            }
+
+            GRID => {
+                let heights = self.signal(0);
+                self.with_points(|kept, list| points::grid(now, heights.as_deref(), &mut kept.heights, dt, list))
+            }
+            SCATTER => one(Value::Points(Rc::new(points::scatter(now, self.mesh(0).as_deref())))),
+            PUSH => {
+                let Some(from) = self.points(0) else { return one(Value::Nothing) };
+                let burst = self.events(1);
+                self.with_points(|kept, list| {
+                    points::push(now, &from, &burst, time, dt, &mut kept.moved);
+                    list.clear();
+                    list.extend_from_slice(&kept.moved);
+                })
+            }
+            TRAILS => {
+                let Some(from) = self.points(0) else { return one(Value::Nothing) };
+                let frame = self.frame;
+                self.with_points(|kept, list| points::trails(now, &from, &mut kept.old_points, frame, dt, list))
+            }
+            POINTS_FROM_TABLE => match self.table(0) {
+                Some(it) => one(Value::Points(Rc::new(points::from_table(now, words, &it)))),
+                None => one(Value::Nothing),
+            },
+            POINTS_FROM_IMAGE => {
+                let picture = self.picture(0);
+                if picture == 0 {
+                    return one(Value::Nothing);
+                }
+                let columns = now[points_from_image::COLUMNS].max(4.0).min(128.0) as u32;
+                gpu::read(picture, self.id, columns, (columns * self.size.1 / self.size.0).max(1), 0.0, 0.0);
+                let (columns, rows) = self.kept.places;
+                one(Value::Points(Rc::new(points::from_image(now, &self.kept.pixels, columns, rows))))
+            }
+            SHAPES => one(Value::Mesh(Rc::new(meshes::shape(now)))),
+            MODEL => {
+                if self.kept.indices.is_empty() { one(Value::Nothing) } else { one(Value::Mesh(Rc::new(meshes::model(&self.kept.corners, &self.kept.indices, now[model::SIZE])))) }
+            }
+            DEFORM => match self.mesh(0) {
+                Some(it) => one(Value::Mesh(Rc::new(meshes::deform(now, &it, time)))),
+                None => one(Value::Nothing),
+            },
+            COPIES => match (self.mesh(0), self.points(1)) {
+                (Some(mesh), Some(points)) => one(Value::Mesh(Rc::new(meshes::copies(now, &mesh, &points, time)))),
+                _ => one(Value::Nothing),
+            },
+            RENDER => {
+                let (a, b, dots) = (self.mesh(0), self.mesh(1), self.points(2));
+                let target = self.texture(0);
+                let all: Vec<&Mesh> = [&a, &b].into_iter().filter_map(|it| it.as_deref()).collect();
+                scene::film(target, self.size.0 as f32 / self.size.1 as f32, &View::of(now), &all, dots.as_ref().map(|it| it.as_slice()), &mut self.kept.buffers);
+                self.image(target)
+            }
+
+            FILTER | SORT => match self.table(0) {
+                Some(it) => one(Value::Table(Rc::new(if self.kind == FILTER { it.filtered(now, words) } else { it.sorted(now, words) }))),
+                None => one(Value::Nothing),
+            },
+            JOIN => match (self.table(0), self.table(1)) {
+                (Some(a), Some(b)) => one(Value::Table(Rc::new(a.joined(&b, words)))),
+                (Some(a), None) => one(Value::Table(a)),
+                _ => one(Value::Nothing),
+            },
+
+            SPEAKER => {
+                if let (Some(it), true) = (self.signal(0), dt > 0.0) {
+                    if it.rate > 0.0 {
+                        gpu::speak(self.id, &it.channels[0], &it.channels[1 % it.channels.len()], now[speaker::VOLUME]);
+                    }
+                }
+                one(self.inputs[0].clone())
+            }
+            RECORD => {
+                if let (Some(it), true) = (self.signal(1), dt > 0.0) {
+                    if it.rate > 0.0 {
+                        gpu::speak(self.id, &it.channels[0], &it.channels[1 % it.channels.len()], 1.0);
+                    }
+                }
+                one(self.inputs[0].clone())
+            }
+            _ => one(self.inputs.first().cloned().unwrap_or(Value::Nothing)),
+        }
+    }
+
+    fn sample(&mut self) -> Two {
+        let now = self.now;
+        match &self.inputs[0] {
+            Value::Image(it) => {
+                gpu::read(it.texture, self.id, 1, 1, now[sample::X] * 0.5 + 0.5, 0.5 - now[sample::Y] * 0.5);
+                let mut c = [0.0f32; 4];
+                for (to, from) in c.iter_mut().zip(&self.kept.pixels) {
+                    *to = *from as f32 / 255.0;
+                }
+                one(Value::signal(Signal::named(&["red", "green", "blue", "brightness"], &[c[0], c[1], c[2], 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]])))
+            }
+            Value::Table(it) => {
+                let Some(column) = it.column(&self.words[sample::COLUMN]).or_else(|| it.first_numbers()) else { return one(Value::Nothing) };
+                let cell = |row: usize| crate::tables::number(&it.rows[row][column]).unwrap_or(0.0);
+                if it.rows.is_empty() {
+                    return one(Value::Nothing);
+                }
+                if now[sample::ROW] < 1.0 {
+                    let values: Vec<f32> = (0..it.rows.len().min(1024)).map(cell).collect();
+                    return one(Value::signal(Signal::of(&values)));
+                }
+                // Between two rows, it goes from one to the other.
+                let place = (now[sample::ROW] - 1.0).min((it.rows.len() - 1) as f32);
+                let row = place as usize;
+                let value = maths::mix(cell(row), cell((row + 1).min(it.rows.len() - 1)), place - row as f32);
+                one(Value::signal(Signal::named(&[it.columns[column].as_str()], &[value])))
+            }
+            other => one(other.clone()),
+        }
+    }
+
+    /// Across and then down, in a smaller texture for a wide blur.
+    fn blur(&mut self) -> Two {
+        let from = self.picture(0);
+        if from == 0 {
+            return one(Value::Nothing);
+        }
+        let radius = self.now[blur::SIZE].max(0.0) * self.size.1 as f32;
+        let mut smaller = 1u32;
+        while radius / smaller as f32 > 20.0 && smaller < 16 {
+            smaller *= 2;
+        }
+        let size = ((self.size.0 / smaller).max(1), (self.size.1 / smaller).max(1));
+        let half = radius / smaller as f32;
+        let (across, down) = (texture_at(&mut self.kept.textures, 1, size), texture_at(&mut self.kept.textures, 2, size));
+        let (step, end) = (self.pipeline(0, images::BLUR), self.pipeline(1, images::BLUR_END));
+        gpu::filter(across, step, from, 0, &[1.0, 0.0, half, 1.0]);
+        gpu::filter(down, step, across, 0, &[0.0, 1.0, half, 1.0]);
+        let target = self.texture(0);
+        gpu::filter(target, end, down, from, self.now);
+        self.image(target)
+    }
+}

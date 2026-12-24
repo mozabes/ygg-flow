@@ -1,0 +1,151 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Engine, Summary } from '../engine/engine.ts';
+import { GROUP, outputType } from '../flow/types.ts';
+import { byId } from '../flow/edits.ts';
+import type { Store } from '../flow/store.ts';
+
+/** What draws one node's result. `draw` is called while it can be seen, `every` so many frames. */
+export interface Preview {
+  node: number;
+  output: number;
+  canvas?: HTMLCanvasElement;
+  context?: GPUCanvasContext;
+  isVisible: boolean;
+  /** For points and meshes. */
+  camera?: { around: number; above: number; distance: number };
+  onSummary?: (it: Summary) => void;
+}
+
+/** Runs the project: the clock, the frames, and what is drawn where. */
+export class Session {
+  time = 0;
+  isPlaying = true;
+  /** The canvases that show what Screen gets. */
+  readonly screens = new Set<{ canvas: HTMLCanvasElement; context: GPUCanvasContext }>();
+  readonly previews = new Set<Preview>();
+  /** While a recording runs, the page's own frames stop. */
+  isPaused = false;
+  stats = { frames: 0, engine: 0 };
+  private request = 0;
+  private last = performance.now();
+  private count = 0;
+  private spent = 0;
+  private since = performance.now();
+  private frames = 0;
+  private frameListeners = new Set<() => void>();
+  private slowListeners = new Set<() => void>();
+  private playListeners = new Set<() => void>();
+  private unsubscribe: () => void;
+
+  constructor(readonly store: Store, readonly engine: Engine) {
+    let flow = store.flow;
+    this.unsubscribe = store.subscribe(() => {
+      if (store.flow === flow) return;
+      flow = store.flow;
+      engine.setFlow(flow);
+      if (this.time > flow.length) this.seek(0);
+    });
+    this.request = requestAnimationFrame(this.turn);
+  }
+
+  private turn = (now: number) => {
+    this.request = requestAnimationFrame(this.turn);
+    const passed = Math.min(0.1, (now - this.last) / 1000);
+    this.last = now;
+    if (this.isPaused || passed <= 0) return;
+    const from = performance.now();
+    this.frame(this.isPlaying ? passed : 0);
+    this.spent += performance.now() - from;
+    this.frames++;
+    if (now - this.since > 500) {
+      this.stats = { frames: Math.round((this.frames * 1000) / (now - this.since)), engine: this.spent / this.frames };
+      [this.frames, this.spent, this.since] = [0, 0, now];
+    }
+  };
+
+  /** Runs and draws one frame. With no `dt`, what is shown follows the settings but nothing moves on. */
+  frame(dt: number) {
+    const { engine, store } = this, { flow } = store;
+    const seen = [...this.previews].filter((it) => it.isVisible);
+    const screen = flow.nodes.find((it) => it.kind === 'screen');
+    const wanted = new Set(seen.map((it) => it.node));
+    for (const it of flow.nodes) if (it.kind === 'screen' || it.kind === 'speaker') wanted.add(it.id);
+    engine.sources.isPlaying = this.isPlaying;
+    engine.run([...wanted], this.time, dt);
+    const shown = screen ? engine.imageInto(screen.id) : 0;
+    for (const it of this.screens) engine.gpu.show(shown, it.context);
+
+    // Half of the previews in each frame, and the ones made of text and charts less often.
+    this.count++;
+    let turn = 0;
+    for (const it of seen) {
+      const mine = this.count + turn++;
+      if (it.context && mine % 2 === 0) {
+        if (it.camera) engine.gpu.show(engine.smallView(it.node, it.camera.around, it.camera.above, it.camera.distance), it.context);
+        else engine.gpu.show(engine.image(it.node, it.output), it.context);
+      }
+      if (it.onSummary && mine % 5 === 0) it.onSummary(engine.summary(it.node, it.output));
+    }
+    engine.gpu.submit();
+    if (dt > 0) {
+      this.time += dt;
+      // The timeline goes around, and what nodes remember goes on.
+      if (this.time >= flow.length) this.time %= flow.length;
+    }
+    this.frameListeners.forEach((it) => it());
+    if (this.count % 10 === 0) this.slowListeners.forEach((it) => it());
+  }
+
+  play(isPlaying = !this.isPlaying) {
+    this.isPlaying = isPlaying;
+    this.engine.sound.allow();
+    if (!isPlaying) this.engine.sound.hush();
+    this.playListeners.forEach((it) => it());
+  }
+  seek(time: number) {
+    this.time = Math.max(0, Math.min(this.store.flow.length, time));
+    this.engine.sound.hush();
+    this.frameListeners.forEach((it) => it());
+  }
+  onFrame = (it: () => void) => { this.frameListeners.add(it); return () => void this.frameListeners.delete(it); };
+  onSlow = (it: () => void) => { this.slowListeners.add(it); return () => void this.slowListeners.delete(it); };
+  onPlay = (it: () => void) => { this.playListeners.add(it); return () => void this.playListeners.delete(it); };
+
+  close() {
+    cancelAnimationFrame(this.request);
+    this.unsubscribe();
+  }
+
+  /** What a node's picture is of. An output node shows what goes into it. */
+  typeOf(id: number, output = 0) {
+    const nodes = byId(this.store.flow), node = nodes.get(id);
+    if (!node || node.kind === GROUP) return 'any';
+    if (node.kind === 'screen' || node.kind === 'record') return 'image';
+    if (node.kind === 'speaker') return 'signal';
+    return outputType(nodes, { node: id, output });
+  }
+}
+
+const Context = createContext<Session | null>(null);
+export const SessionProvider = Context.Provider;
+export function useSession(): Session {
+  const it = useContext(Context);
+  if (!it) throw new Error('There is no session here.');
+  return it;
+}
+/** Reads something a few times a second, and draws again only when it is different. */
+export function useSlow<T>(read: (session: Session) => T): T {
+  const session = useSession();
+  const [value, setValue] = useState(() => read(session));
+  useEffect(() => {
+    setValue(read(session));
+    return session.onSlow(() => setValue(read(session)));
+  }, [session, read]);
+  return value;
+}
+export function useIsPlaying() {
+  const session = useSession();
+  const [is, setIs] = useState(session.isPlaying);
+  useEffect(() => session.onPlay(() => setIs(session.isPlaying)), [session]);
+  return is;
+}

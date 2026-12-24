@@ -1,0 +1,97 @@
+//! Films meshes and points, for Render and for the small pictures on nodes.
+
+use crate::gpu;
+use crate::kinds::render;
+use crate::maths::{self, TURN, Vec3, cross, dot, minus, unit};
+use crate::value::{Mesh, Point};
+
+/// Where the camera is, and what it looks like there.
+pub struct View {
+    pub around: f32,
+    pub above: f32,
+    pub distance: f32,
+    pub lens: f32,
+    pub look_at: Vec3,
+    pub light: f32,
+    pub shade: f32,
+    pub shine: f32,
+    pub color: Vec3,
+    pub back: [f32; 4],
+    pub point_size: f32,
+    pub glows: bool,
+}
+
+const DEGREE: f32 = TURN / 360.0;
+
+impl View {
+    pub fn of(now: &[f32]) -> View {
+        let three = |at: usize| [now[at], now[at + 1], now[at + 2]];
+        let back = three(render::BACK);
+        let o = now[render::OPACITY];
+        View {
+            around: now[render::AROUND], above: now[render::ABOVE], distance: now[render::DISTANCE], lens: now[render::LENS],
+            look_at: [0.0, now[render::LOOK_UP], 0.0], light: now[render::LIGHT], shade: now[render::SHADE], shine: now[render::SHINE],
+            color: three(render::COLOR), back: [back[0] * o, back[1] * o, back[2] * o, o], point_size: now[render::POINTS], glows: now[render::GLOW] > 0.5,
+        }
+    }
+
+    /// The numbers of the shader's `View`: a matrix, and then vectors of four.
+    fn numbers(&self, aspect: f32) -> Vec<f32> {
+        let (a, e) = (self.around * DEGREE, self.above.max(-89.0).min(89.0) * DEGREE);
+        let away = [maths::sin(a) * maths::cos(e), maths::sin(e), maths::cos(a) * maths::cos(e)];
+        let eye = [0, 1, 2].map(|k| self.look_at[k] + away[k] * self.distance);
+        let z = unit(minus(eye, self.look_at));
+        let x = unit(cross([0.0, 1.0, 0.0], z));
+        let y = cross(z, x);
+        let (near, far) = (0.02, 200.0);
+        let half = self.lens.max(1.0).min(170.0) * DEGREE * 0.5;
+        let f = maths::cos(half) / maths::sin(half);
+        let (fx, zz, zw) = (f / aspect, far / (near - far), near * far / (near - far));
+        let t = [-dot(x, eye), -dot(y, eye), -dot(z, eye)];
+        let mut it = Vec::with_capacity(48);
+        for k in 0..3 {
+            it.extend_from_slice(&[x[k] * fx, y[k] * f, z[k] * zz, -z[k]]);
+        }
+        it.extend_from_slice(&[t[0] * fx, t[1] * f, t[2] * zz + zw, -t[2]]);
+        // The light stays with the camera's side, so that what is seen is lit.
+        let l = (self.around + self.light) * DEGREE;
+        let light = unit([maths::sin(l) * 0.8, 0.7, maths::cos(l) * 0.8]);
+        it.extend_from_slice(&[eye[0], eye[1], eye[2], self.shade]);
+        it.extend_from_slice(&[light[0], light[1], light[2], self.shine]);
+        it.extend_from_slice(&[self.color[0], self.color[1], self.color[2], self.point_size * 0.01]);
+        it.extend_from_slice(&[x[0], x[1], x[2], 0.0, y[0], y[1], y[2], 0.0]);
+        it.extend_from_slice(&self.back);
+        it
+    }
+}
+
+/// `buffers` are the copies and the points of this picture, which are written again each time.
+pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: Option<&[Point]>, buffers: &mut Vec<u32>) {
+    let mut jobs = Vec::new();
+    for part in meshes.iter().flat_map(|it| it.parts.iter()) {
+        if part.copies.is_empty() || part.geometry.indices.is_empty() {
+            continue;
+        }
+        jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies)));
+    }
+    let dots = match points {
+        Some(it) if !it.is_empty() => Some((written(buffers, 0, it), it.len())),
+        _ => None,
+    };
+    gpu::scene(target, &view.numbers(aspect));
+    for (geometry, count, how_many, copies) in jobs {
+        gpu::scene_mesh(geometry, count, copies, how_many);
+    }
+    if let Some((buffer, count)) = dots {
+        gpu::scene_points(buffer, count, view.glows);
+    }
+    gpu::scene_end();
+}
+
+fn written<T: Copy>(buffers: &mut Vec<u32>, at: usize, items: &[T]) -> u32 {
+    if buffers.len() <= at {
+        buffers.resize(at + 1, 0);
+    }
+    buffers[at] = if buffers[at] == 0 { gpu::buffer(gpu::VERTICES, items) } else { gpu::write(buffers[at], items) };
+    buffers[at]
+}

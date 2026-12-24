@@ -1,0 +1,34 @@
+{
+  "name": "ygg-flow",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node --experimental-strip-types --no-warnings scripts/generate.ts",
+    "engine": "npm run -s generate && npm --prefix ../ygg-rattle-wasm run -s build -- $PWD/engine/src/main.rt $PWD/public/engine.wasm --with order=$PWD/order/src/lib.rt",
+    "prove": "npm --prefix ../ygg-rattle-wasm run -s prove -- $PWD/order",
+    "dev": "npm run engine && vite",
+    "build": "npm run engine && tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit && ygg-ui check",
+    "test": "npm run engine && node --experimental-strip-types --no-warnings --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@mozabes/ygg-charts": "file:../ygg-charts/mozabes-ygg-charts-0.2.0.tgz",
+    "@mozabes/ygg-ui": "file:../ygg-ui/mozabes-ygg-ui-1.11.0.tgz",
+    "mediabunny": "^1.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "ygg-animation-rattle": "file:../ygg-animation-rattle"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "@webgpu/types": "^0.1.60",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  }
+}

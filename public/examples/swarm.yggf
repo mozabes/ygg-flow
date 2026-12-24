@@ -1,0 +1,358 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Swarm",
+ "width": 1280,
+ "height": 720,
+ "length": 32,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 312,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 431,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 3,
+   "kind": "beat",
+   "x": 560,
+   "y": 431,
+   "settings": {
+    "jump": 1.25,
+    "gap": 0.3,
+    "floor": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "envelope",
+   "x": 840,
+   "y": 504,
+   "settings": {
+    "rise": 0.02,
+    "stay": 0,
+    "fall": 0.35,
+    "curve": 2
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pulse"
+  },
+  {
+   "id": 5,
+   "kind": "mouse",
+   "x": 840,
+   "y": 0,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "smooth",
+   "x": 1120,
+   "y": 0,
+   "settings": {
+    "rise": 0.25,
+    "fall": 0.25
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Follow"
+  },
+  {
+   "id": 7,
+   "kind": "scatter",
+   "x": 840,
+   "y": 266,
+   "settings": {
+    "count": 60000,
+    "shape": 3,
+    "width": 2.2,
+    "size": 0.55,
+    "vary": 0.8,
+    "seed": 1,
+    "from": [
+     0.2196078431372549,
+     0.8392156862745098,
+     1
+    ],
+    "to": [
+     1,
+     0.37254901960784315,
+     0.6352941176470588
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 8,
+   "kind": "push",
+   "x": 1120,
+   "y": 400,
+   "settings": {
+    "gravity": 0,
+    "swirl": 0.5,
+    "wander": 1.4,
+    "scale": 1.4,
+    "home": 5,
+    "drag": 2.4,
+    "burst": 1.7
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "wander",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 5
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "render",
+   "x": 1400,
+   "y": 111,
+   "settings": {
+    "around": 0,
+    "above": 12,
+    "distance": 4.4,
+    "lens": 45,
+    "lookUp": 0,
+    "light": 40,
+    "shade": 0.25,
+    "shine": 0.4,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.01568627450980392,
+     0.0196078431372549,
+     0.047058823529411764
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "2": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "above",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 35
+    },
+    {
+     "key": "lookUp",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.4
+    }
+   ],
+   "keys": {
+    "around": [
+     {
+      "time": 0,
+      "value": 0,
+      "ease": "straight"
+     },
+     {
+      "time": 32,
+      "value": 360,
+      "ease": "straight"
+     }
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "kind": "feedback",
+   "x": 1400,
+   "y": 405,
+   "settings": {
+    "keep": 0.86,
+    "zoom": 1.012,
+    "turn": 0.15,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 11,
+   "kind": "blend",
+   "x": 1680,
+   "y": 258,
+   "settings": {
+    "mode": 5,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    },
+    "1": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 12,
+   "kind": "blur",
+   "x": 1960,
+   "y": 381,
+   "settings": {
+    "size": 0.02,
+    "glow": 0.55
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "glow",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.5
+    }
+   ],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 13,
+   "kind": "screen",
+   "x": 2240,
+   "y": 381,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 14,
+   "kind": "speaker",
+   "x": 280,
+   "y": 193,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

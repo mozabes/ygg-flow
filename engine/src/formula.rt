@@ -1,0 +1,273 @@
+//! The Formula node's language: a line for each channel, as in `x = sin(t) * a`.
+
+use crate::maths;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Op {
+    Number(f32),
+    Time,
+    /// An input (0 or 1) and its channel.
+    Input(usize, usize),
+    Line(usize),
+    Add, Subtract, Multiply, Divide, Remainder, Power, Negate,
+    Less, More,
+    Call(usize),
+}
+
+const CALLS: [(&str, usize); 21] = [
+    ("sin", 1), ("cos", 1), ("tan", 1), ("abs", 1), ("floor", 1), ("ceil", 1), ("round", 1), ("fract", 1), ("sqrt", 1), ("exp", 1), ("log", 1),
+    ("sign", 1), ("min", 2), ("max", 2), ("pow", 2), ("step", 2), ("random", 1), ("noise", 1), ("mix", 3), ("clamp", 3), ("smoothstep", 3),
+];
+
+struct Line {
+    name: String,
+    ops: Vec<Op>,
+}
+
+#[derive(Default)]
+pub struct Formula {
+    lines: Vec<Line>,
+}
+
+struct Reader<'a> {
+    text: &'a [u8],
+    at: usize,
+    lines: &'a [Line],
+    ops: Vec<Op>,
+    depth: usize,
+}
+
+type Answer = Result<(), String>;
+
+impl<'a> Reader<'a> {
+    fn next(&mut self) -> u8 {
+        while self.at < self.text.len() && self.text[self.at] <= b' ' {
+            self.at += 1;
+        }
+        if self.at < self.text.len() { self.text[self.at] } else { 0 }
+    }
+    fn take(&mut self, it: u8) -> bool {
+        let is = self.next() == it;
+        if is {
+            self.at += 1;
+        }
+        is
+    }
+    fn word(&mut self, belongs: fn(u8) -> bool) -> String {
+        let start = self.at;
+        while self.at < self.text.len() && belongs(self.text[self.at]) {
+            self.at += 1;
+        }
+        String::from_utf8_lossy(&self.text[start..self.at]).to_string()
+    }
+
+    fn compare(&mut self) -> Answer {
+        if self.depth > 60 {
+            return Err("Too many brackets".to_string());
+        }
+        self.depth += 1;
+        self.sum()?;
+        loop {
+            let op = if self.take(b'<') { Op::Less } else if self.take(b'>') { Op::More } else { break };
+            self.sum()?;
+            self.ops.push(op);
+        }
+        self.depth -= 1;
+        Ok(())
+    }
+    fn sum(&mut self) -> Answer {
+        self.product()?;
+        loop {
+            let op = if self.take(b'+') { Op::Add } else if self.take(b'-') { Op::Subtract } else { return Ok(()) };
+            self.product()?;
+            self.ops.push(op);
+        }
+    }
+    fn product(&mut self) -> Answer {
+        self.signed()?;
+        loop {
+            let op = if self.take(b'*') { Op::Multiply } else if self.take(b'/') { Op::Divide } else if self.take(b'%') { Op::Remainder } else { return Ok(()) };
+            self.signed()?;
+            self.ops.push(op);
+        }
+    }
+    fn signed(&mut self) -> Answer {
+        let mut minus = false;
+        while self.take(b'-') {
+            minus = !minus;
+        }
+        self.atom()?;
+        if self.take(b'^') {
+            self.depth += 1;
+            if self.depth > 60 {
+                return Err("Too many powers".to_string());
+            }
+            self.signed()?;
+            self.depth -= 1;
+            self.ops.push(Op::Power);
+        }
+        if minus {
+            self.ops.push(Op::Negate);
+        }
+        Ok(())
+    }
+    fn atom(&mut self) -> Answer {
+        let c = self.next();
+        if c == b'(' {
+            self.at += 1;
+            self.compare()?;
+            return if self.take(b')') { Ok(()) } else { Err("A ) is missing".to_string()) };
+        }
+        if c.is_ascii_digit() || c == b'.' {
+            let word = self.word(|it| it.is_ascii_digit() || it == b'.');
+            let number: f32 = word.parse().map_err(|_| format!("{word} isn't a number"))?;
+            self.ops.push(Op::Number(number));
+            return Ok(());
+        }
+        if !c.is_ascii_alphabetic() {
+            return Err(if c == 0 { "Something is missing at the end".to_string() } else { format!("Didn't expect {}", c as char) });
+        }
+        let word = self.word(|it| it.is_ascii_alphanumeric() || it == b'_');
+        if self.next() == b'(' {
+            let Some(call) = CALLS.iter().position(|it| it.0 == word) else { return Err(format!("There is no function {word}")) };
+            self.at += 1;
+            let mut count = 0;
+            loop {
+                self.compare()?;
+                count += 1;
+                if !self.take(b',') {
+                    break;
+                }
+            }
+            if !self.take(b')') {
+                return Err("A ) is missing".to_string());
+            }
+            if count != CALLS[call].1 {
+                return Err(format!("{word} takes {} numbers, not {count}", CALLS[call].1));
+            }
+            self.ops.push(Op::Call(call));
+            return Ok(());
+        }
+        let op = if let Some(line) = self.lines.iter().rposition(|it| it.name == word) {
+            Op::Line(line)
+        } else if word == "t" || word == "time" {
+            Op::Time
+        } else if word == "pi" {
+            Op::Number(maths::TURN * 0.5)
+        } else {
+            let (input, rest) = (word.as_bytes()[0], &word[1..]);
+            let channel: Option<usize> = if rest.is_empty() { Some(1) } else { rest.parse().ok() };
+            match (input, channel) {
+                (b'a', Some(n)) if n > 0 => Op::Input(0, n - 1),
+                (b'b', Some(n)) if n > 0 => Op::Input(1, n - 1),
+                _ => return Err(format!("There is nothing called {word}")),
+            }
+        };
+        self.ops.push(op);
+        Ok(())
+    }
+}
+
+impl Formula {
+    pub fn read(text: &str) -> Result<Formula, String> {
+        let mut lines: Vec<Line> = Vec::new();
+        for (number, line) in text.split('\n').enumerate() {
+            let line = match line.find('#') { Some(at) => &line[..at], None => line };
+            if line.trim().is_empty() {
+                continue;
+            }
+            let (name, rest) = match line.find('=') {
+                Some(at) => (line[..at].trim().to_string(), &line[at + 1..]),
+                None => (format!("{}", lines.len() + 1), line),
+            };
+            let mut reader = Reader { text: rest.as_bytes(), at: 0, lines: &lines, ops: Vec::new(), depth: 0 };
+            let mut answer = reader.compare();
+            if answer.is_ok() && reader.next() != 0 {
+                answer = Err(format!("Didn't expect {}", reader.next() as char));
+            }
+            let ops = std::mem::take(&mut reader.ops);
+            if let Err(problem) = answer {
+                return Err(format!("Line {}: {problem}", number + 1));
+            }
+            lines.push(Line { name, ops });
+        }
+        Ok(Formula { lines })
+    }
+
+    pub fn names(&self) -> Vec<String> {
+        self.lines.iter().map(|it| it.name.clone()).collect()
+    }
+
+    pub fn run(&self, time: f32, input: impl Fn(usize, usize) -> f32) -> Vec<f32> {
+        let mut results: Vec<f32> = Vec::new();
+        let mut stack: Vec<f32> = Vec::new();
+        for line in &self.lines {
+            stack.clear();
+            for op in &line.ops {
+                let value = match *op {
+                    Op::Number(it) => it,
+                    Op::Time => time,
+                    Op::Input(which, channel) => input(which, channel),
+                    Op::Line(it) => results[it],
+                    Op::Negate => -stack.pop().unwrap_or(0.0),
+                    Op::Call(call) => {
+                        let count = CALLS[call].1;
+                        let mut it = [0.0f32; 3];
+                        for i in (0..count).rev() {
+                            it[i] = stack.pop().unwrap_or(0.0);
+                        }
+                        called(CALLS[call].0, it)
+                    }
+                    _ => {
+                        let b = stack.pop().unwrap_or(0.0);
+                        let a = stack.pop().unwrap_or(0.0);
+                        match *op {
+                            Op::Add => a + b,
+                            Op::Subtract => a - b,
+                            Op::Multiply => a * b,
+                            Op::Divide => if b == 0.0 { 0.0 } else { a / b },
+                            Op::Remainder => if b == 0.0 { 0.0 } else { a - b * (a / b).floor() },
+                            Op::Power => maths::power(a, b),
+                            Op::Less => (a < b) as u32 as f32,
+                            _ => (a > b) as u32 as f32,
+                        }
+                    }
+                };
+                stack.push(value);
+            }
+            let it = stack.pop().unwrap_or(0.0);
+            results.push(if it.is_finite() { it } else { 0.0 });
+        }
+        results
+    }
+}
+
+fn called(name: &str, it: [f32; 3]) -> f32 {
+    let [a, b, c] = it;
+    match name {
+        "sin" => maths::sin(a),
+        "cos" => maths::cos(a),
+        "tan" => maths::sin(a) / maths::cos(a),
+        "abs" => a.abs(),
+        "floor" => a.floor(),
+        "ceil" => a.ceil(),
+        "round" => a.round(),
+        "fract" => a - a.floor(),
+        "sqrt" => a.max(0.0).sqrt(),
+        "exp" => a.exp(),
+        "log" => a.ln(),
+        "sign" => if a > 0.0 { 1.0 } else if a < 0.0 { -1.0 } else { 0.0 },
+        "min" => a.min(b),
+        "max" => a.max(b),
+        "pow" => maths::power(a, b),
+        "step" => (b >= a) as u32 as f32,
+        "random" => maths::random(a.to_bits(), 7),
+        "noise" => maths::noise(a, 0.37, 0.71),
+        "mix" => maths::mix(a, b, c),
+        "clamp" => a.max(b).min(c),
+        _ => {
+            let t = ((c - a) / (b - a)).max(0.0).min(1.0);
+            t * t * (3.0 - 2.0 * t)
+        }
+    }
+}

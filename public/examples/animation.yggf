@@ -1,0 +1,163 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Animation in a loop",
+ "width": 1280,
+ "height": 720,
+ "length": 24,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "animation",
+   "x": 560,
+   "y": 133,
+   "settings": {
+    "file": "./examples/orbits.yggab",
+    "speed": 1,
+    "loop": 1,
+    "fit": 0,
+    "layer": "",
+    "property": "transform.scale"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Orbits"
+  },
+  {
+   "id": 2,
+   "kind": "wave",
+   "x": 0,
+   "y": 333,
+   "settings": {
+    "shape": 0,
+    "speed": 0.125,
+    "low": -1,
+    "high": 1,
+    "phase": 0,
+    "channels": 1,
+    "spread": 0.1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "feedback",
+   "x": 280,
+   "y": 333,
+   "settings": {
+    "keep": 0.94,
+    "zoom": 1.03,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 2,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 2.5
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "color",
+   "x": 560,
+   "y": 399,
+   "settings": {
+    "brightness": 1,
+    "contrast": 1,
+    "saturation": 1.03,
+    "hue": 4,
+    "gamma": 1,
+    "tint": [
+     1,
+     1,
+     1
+    ],
+    "invert": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shift the hue"
+  },
+  {
+   "id": 5,
+   "kind": "blend",
+   "x": 840,
+   "y": 266,
+   "settings": {
+    "mode": 5,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "blur",
+   "x": 1120,
+   "y": 266,
+   "settings": {
+    "size": 0.03,
+    "glow": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 7,
+   "kind": "screen",
+   "x": 1400,
+   "y": 266,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

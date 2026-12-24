@@ -1,0 +1,314 @@
+import {
+  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, Dialog, Dropdown, EditableText, FileButton, Heading, Menu, MenuDivider, MenuItem, PlusIcon,
+  Progress, RedoIcon, Splitter, Stack, Text, ThemeToggle, Tooltip, UndoIcon, useHotkeys, useToast, type Command,
+} from '@mozabes/ygg-ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CATALOG } from '../../nodes/catalog.ts';
+import { record } from '../engine/record.ts';
+import * as edits from '../flow/edits.ts';
+import { useStore } from '../flow/store.ts';
+import { canConnect, emptyFlow, nameOf, newNode, readFlow, type Flow, type FlowNode, type From } from '../flow/types.ts';
+import * as files from './files.ts';
+import { Graph, NodeMenu, type GraphActions } from './Graph.tsx';
+import { Inspector, drivable } from './Inspector.tsx';
+import { Library, colorOf } from './Library.tsx';
+import { Output } from './Output.tsx';
+import { useSession } from './session.ts';
+import { Timeline } from './Timeline.tsx';
+import { heightOf } from './wires.ts';
+import styles from './App.module.css';
+
+type Asking = { place: [number, number]; from?: From } | null;
+type Driving = { node: number; from: From } | null;
+
+export function App({ examples }: { examples: files.Example[] }) {
+  const session = useSession(), { store, engine } = session;
+  const { toast } = useToast();
+  const name = useStore(store, (it) => it.flow.name), within = useStore(store, (it) => it.within), isSaved = useStore(store, (it) => it.isSaved);
+  const canUndo = useStore(store, (it) => it.canUndo), canRedo = useStore(store, (it) => it.canRedo);
+  const [adding, setAdding] = useState<Asking>(null);
+  const [driving, setDriving] = useState<Driving>(null);
+  const [isShow, setIsShow] = useState(false);
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const [saved, setSaved] = useState<files.Saved[]>([]);
+  const [recording, setRecording] = useState<{ share: number; stop: AbortController } | null>(null);
+  const [isHelp, setIsHelp] = useState(false);
+  const picker = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), graph = useRef<HTMLDivElement>(null);
+  const actions = useMemo<GraphActions>(() => ({
+    onAdd: (place, from) => setAdding({ place, from }),
+    onDrive: (node, from) => setDriving({ node, from }),
+  }), []);
+  const complain = useCallback((title: string, error: unknown) => toast({ title, message: (error as Error).message, variant: 'danger' }), [toast]);
+
+  useEffect(() => { void files.savedGroups().then(setSaved); }, []);
+  // What is open is kept, a moment after each change.
+  useEffect(() => {
+    let timer = 0, last = store.flow;
+    const stop = store.subscribe(() => {
+      if (store.flow === last) return;
+      last = store.flow;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => void files.keepOpen(store.flow), 600);
+    });
+    return () => { stop(); clearTimeout(timer); };
+  }, [store]);
+  // Browsers only let sound start from a click or a key.
+  useEffect(() => {
+    const allow = () => engine.sound.allow();
+    addEventListener('pointerdown', allow);
+    addEventListener('keydown', allow);
+    return () => { removeEventListener('pointerdown', allow); removeEventListener('keydown', allow); };
+  }, [engine]);
+  // The keys that the Keyboard node reads.
+  useEffect(() => {
+    const { inputs } = engine.sources;
+    const down = (e: KeyboardEvent) => {
+      if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (!e.repeat) inputs.pressed.push(key);
+      inputs.keys.add(key);
+    };
+    const up = (e: KeyboardEvent) => inputs.keys.delete(e.key.toLowerCase());
+    const clear = () => inputs.keys.clear();
+    addEventListener('keydown', down);
+    addEventListener('keyup', up);
+    addEventListener('blur', clear);
+    return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', clear); };
+  }, [engine]);
+
+  const open = (flow: Flow) => {
+    files.forgetHandle();
+    engine.restart();
+    store.open(flow);
+    session.seek(0);
+    void files.keepOpen(flow);
+  };
+  /** Asks first if there is something that was never saved. */
+  const leave = (then: () => void) => (store.isSaved ? then() : setPending(() => then));
+  const openFile = async (file: File) => {
+    try { open(readFlow(await file.text())); } catch (error) { complain('That file couldn’t be opened', error); }
+  };
+  const save = async (isNew = false) => {
+    try { if (await files.save(store, isNew)) toast({ title: 'Saved', variant: 'success' }); } catch (error) { complain('It couldn’t be saved', error); }
+  };
+
+  const addAt = (kind: string, [x, y]: [number, number], from?: From) => {
+    store.edit((flow) => {
+      const [next, id] = edits.add(flow, kind, Math.round(x), Math.round(y), store.within);
+      queueMicrotask(() => store.select([id]));
+      if (!from) return next;
+      const input = CATALOG.find((it) => it.kind === kind)!.inputs.findIndex((_, i) => canConnect(edits.byId(next), from, id, i));
+      return input < 0 ? next : edits.connect(next, from, id, input);
+    });
+  };
+  /** Beside what is there, so that a new node covers nothing. */
+  const freePlace = (): [number, number] => {
+    let [x, y] = actions.middle!();
+    const level = store.flow.nodes.filter((it) => it.within === store.within);
+    while (level.some((it) => Math.abs(it.x - x) < 40 && Math.abs(it.y - y) < 40)) { x += 44; y += 44; }
+    return [x, y];
+  };
+  const addSaved = (it: files.Saved, at = freePlace()) => store.edit((flow) => {
+    const top = it.nodes.find((n) => n.within === undefined || !it.nodes.some((o) => o.id === n.within))!;
+    const [next, ids] = edits.paste({ ...flow, files: { ...it.files, ...flow.files } }, it.nodes, at[0] - top.x, at[1] - top.y, store.within, false);
+    queueMicrotask(() => store.select(ids));
+    return next;
+  });
+
+  // ── What can be done with the selection ──
+  const chosen = () => {
+    const inside = edits.withInside(store.flow, store.selected);
+    return store.flow.nodes.filter((it) => inside.has(it.id));
+  };
+  const copied = useRef<{ nodes: FlowNode[]; files: Flow['files']; times: number } | null>(null);
+  const pasteNodes = (nodes: FlowNode[], by: number, keepsOutside: boolean, more: Flow['files'] = {}) => {
+    if (!nodes.length) return;
+    let made = new Set<number>();
+    store.edit((flow) => {
+      const [next, ids] = edits.paste({ ...flow, files: { ...more, ...flow.files } }, nodes, by, by, store.within, keepsOutside);
+      made = ids;
+      return next;
+    });
+    store.select(made);
+  };
+  const run = {
+    copy: () => { if (store.selected.size) copied.current = { nodes: chosen(), files: store.flow.files, times: 0 }; },
+    duplicate: () => pasteNodes(chosen(), 44, true),
+    group: () => {
+      if (!store.selected.size) return;
+      let id = 0;
+      store.edit((flow) => { const [next, made] = edits.group(flow, new Set(store.selected), 'Group'); id = made; return next; });
+      store.select([id]);
+    },
+    ungroup: () => { for (const id of store.selected) store.edit((flow) => edits.ungroup(flow, id)); },
+    remove: () => store.edit((flow) => edits.removeAndJoin(flow, new Set(store.selected))),
+    keep: () => {
+      const [id] = store.selected;
+      void files.saveGroup(store.flow, id).then((all) => { setSaved(all); toast({ title: 'Kept in the library', variant: 'success' }); }, (error) => complain('It couldn’t be kept', error));
+    },
+  };
+  const paste = () => { if (copied.current) pasteNodes(copied.current.nodes, 44 * ++copied.current.times, false, copied.current.files); };
+  const tidy = () => {
+    const known = edits.byId(store.flow);
+    store.edit((flow) => edits.tidy(flow, store.within, (it) => heightOf(known, it)));
+    actions.fit!();
+  };
+  const openShow = () => {
+    setIsShow(true);
+    void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  const closeShow = () => {
+    setIsShow(false);
+    if (document.fullscreenElement) void document.exitFullscreen();
+  };
+  useEffect(() => {
+    const change = () => { if (!document.fullscreenElement) setIsShow(false); };
+    document.addEventListener('fullscreenchange', change);
+    return () => document.removeEventListener('fullscreenchange', change);
+  }, []);
+  useEffect(() => { if (isShow) show.current?.focus(); }, [isShow]);
+
+  useHotkeys({
+    'mod+z': store.undo, 'mod+shift+z': store.redo, 'mod+y': store.redo, 'mod+s': () => void save(), 'mod+shift+s': () => void save(true),
+    'mod+c': run.copy, 'mod+x': () => { run.copy(); run.remove(); }, 'mod+v': paste, 'mod+d': run.duplicate, 'mod+g': run.group, 'mod+shift+g': run.ungroup,
+    'mod+a': () => store.select(store.flow.nodes.filter((it) => it.within === store.within).map((it) => it.id)),
+    delete: run.remove, backspace: run.remove, space: () => session.play(), home: () => session.seek(0),
+    tab: () => setAdding({ place: actions.middle!() }), 'mod+k': () => setAdding({ place: actions.middle!() }), f: openShow, h: () => actions.fit!(), '?': () => setIsHelp(true),
+    escape: () => { if (isShow) closeShow(); else if (store.selected.size) store.select([]); else if (store.within !== undefined) store.enter(store.node(store.within)?.within); },
+  }, { enabled: !recording && !adding && !driving && !pending && !isHelp });
+
+  const startRecording = async (node: number) => {
+    const it = store.node(node)!, stop = new AbortController();
+    setRecording({ share: 0, stop });
+    session.isPaused = true;
+    try {
+      const blob = await record(engine, store.flow, it, (share) => setRecording((old) => old && { ...old, share }), stop.signal);
+      files.downloadVideo(store.flow, blob);
+      toast({ title: 'The video is ready', message: 'It is in your downloads.', variant: 'success' });
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') complain('It couldn’t be recorded', error);
+    } finally {
+      session.isPaused = false;
+      setRecording(null);
+    }
+  };
+
+  const drop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    const place = actions.place!(e.clientX, e.clientY);
+    const kind = e.dataTransfer.getData('text/x-flow-node'), own = saved.find((it) => it.name === e.dataTransfer.getData('text/x-flow-saved'));
+    if (kind) return addAt(kind, [place[0] - 60, place[1] - 18]);
+    if (own) return addSaved(own, place);
+    const list = [...e.dataTransfer.files], project = list.find((it) => it.name.endsWith('.yggf'));
+    if (project) return leave(() => void openFile(project));
+    const refused = await files.dropFiles(store, list, place);
+    if (refused.length) toast({ title: 'Not a file that it can read', message: refused.join(', '), variant: 'warning' });
+  };
+
+  const commands = useMemo<Command[]>(() => {
+    if (!adding) return [];
+    const flow = store.flow, { from, place } = adding;
+    const fits = CATALOG.filter((kind) => !from || kind.inputs.some((_, i) => {
+      const trial = newNode(kind.kind, -1, 0, 0);
+      return canConnect(new Map([...edits.byId(flow), [-1, trial]]), from, -1, i);
+    }));
+    return fits.map((it) => ({
+      id: it.kind, label: it.label, description: it.about, group: it.group, icon: <span className={styles.swatch} style={{ background: colorOf(it) }} />,
+      onSelect: () => addAt(it.kind, from ? [place[0], place[1] - edits.HEADER - edits.PREVIEW - edits.PORT / 2] : place, from),
+    }));
+  }, [adding]);
+  const drives = useMemo<Command[]>(() => {
+    const node = driving && store.node(driving.node);
+    if (!driving || !node) return [];
+    const nodes = edits.byId(store.flow);
+    const inputs = CATALOG.find((it) => it.kind === node.kind)!.inputs.flatMap((port, i) => (canConnect(nodes, driving.from, node.id, i) ? [{
+      id: `in${i}`, label: port.name, group: 'Inputs', onSelect: () => store.edit((it) => edits.connect(it, driving.from, node.id, i)),
+    }] : []));
+    return [...inputs, ...drivable(node).map((s) => ({
+      id: s.key, label: s.label, group: 'Settings', onSelect: () => store.edit((it) => edits.drive(it, node.id, edits.driveFor(node, s.key, driving.from))),
+    }))];
+  }, [driving]);
+
+  const path: FlowNode[] = [];
+  for (let at = within; at !== undefined;) { const it = store.node(at); if (!it) break; path.unshift(it); at = it.within; }
+
+  return (
+    <div className={styles.app}>
+      <header className={styles.top}>
+        <Text weight="bold">ygg-flow</Text>
+        <Dropdown trigger={<Button size="small" variant="text" caret>File</Button>}>
+          <Menu>
+            <MenuItem onSelect={() => leave(() => open(emptyFlow()))}>New</MenuItem>
+            <MenuItem onSelect={() => leave(() => picker.current?.querySelector<HTMLInputElement>('input')?.click())}>Open a file</MenuItem>
+            <MenuDivider />
+            <MenuItem shortcut="Ctrl+S" onSelect={() => void save()}>Save</MenuItem>
+            <MenuItem shortcut="Ctrl+Shift+S" onSelect={() => void save(true)}>Save as</MenuItem>
+          </Menu>
+        </Dropdown>
+        <Dropdown trigger={<Button size="small" variant="text" caret>Examples</Button>}>
+          <Menu>{examples.map((it) => <MenuItem key={it.file} onSelect={() => leave(() => void files.openExample(it.file).then(open, (e) => complain('The example couldn’t be opened', e)))}><Stack gap="none"><span>{it.name}</span><Text size="xSmall" tone="muted">{it.about}</Text></Stack></MenuItem>)}</Menu>
+        </Dropdown>
+        <div className={styles.projectName}>
+          <Heading level={1} size="small"><EditableText label="Project name" value={name} required onChange={(to) => store.edit((it) => ({ ...it, name: to }))} /></Heading>
+          {!isSaved && <Text as="span" size="xSmall" tone="muted">Not saved to a file</Text>}
+        </div>
+        <Stack direction="row" gap="small" align="center">
+          <Tooltip content="Undo (Ctrl+Z)"><Button size="small" variant="text" circle aria-label="Undo" disabled={!canUndo} onClick={store.undo}><UndoIcon /></Button></Tooltip>
+          <Tooltip content="Redo (Ctrl+Shift+Z)"><Button size="small" variant="text" circle aria-label="Redo" disabled={!canRedo} onClick={store.redo}><RedoIcon /></Button></Tooltip>
+          <Button size="small" variant="text" onClick={() => setIsHelp(true)}>Keys</Button>
+          <ThemeToggle auto target="html" storageKey="ygg-flow.theme" />
+          <Button size="small" variant="primary" onClick={openShow}>Show</Button>
+        </Stack>
+      </header>
+      <div ref={picker} hidden><FileButton accept=".yggf" onFiles={([file]) => void openFile(file)}>Open</FileButton></div>
+
+      <Splitter orientation="vertical" defaultValue={75} min={35} max={92} className={styles.main} handleLabel="Resize the timeline">
+        <div className={styles.columns}>
+          <Library saved={saved} onAdd={(kind) => addAt(kind, freePlace())} onAddSaved={addSaved} onRemoveSaved={(it) => void files.removeGroup(it).then(setSaved)} />
+          <ContextMenu menu={<NodeMenu run={run} />} className={styles.graphMenu}>
+            <div ref={graph} className={styles.graph} onDragOver={(e) => e.preventDefault()} onDrop={(e) => void drop(e)}>
+              <Graph actions={actions} />
+              <div className={styles.graphBar}>
+                {path.length > 0 && (
+                  <Breadcrumb>
+                    <BreadcrumbItem><Button size="small" variant="text" onClick={() => store.enter(undefined)}>{name}</Button></BreadcrumbItem>
+                    {path.map((it, i) => <BreadcrumbItem key={it.id}>{i === path.length - 1 ? nameOf(it) : <Button size="small" variant="text" onClick={() => store.enter(it.id)}>{nameOf(it)}</Button>}</BreadcrumbItem>)}
+                  </Breadcrumb>
+                )}
+              </div>
+              <Stack direction="row" gap="small" className={styles.graphTools}>
+                <Button size="small" prefix={<PlusIcon />} onClick={() => setAdding({ place: freePlace() })}>Add</Button>
+                <Button size="small" onClick={tidy}>Tidy</Button>
+                <Button size="small" onClick={() => actions.fit!()}>Fit</Button>
+              </Stack>
+            </div>
+          </ContextMenu>
+          <aside className={styles.side} aria-label="Output and settings">
+            <div className={styles.outputBox}>{!isShow && <Output onShow={openShow} />}</div>
+            <div className={styles.inspector}><Inspector onRecord={(id) => void startRecording(id)} /></div>
+          </aside>
+        </div>
+        <Timeline />
+      </Splitter>
+
+      {isShow && <div ref={show} tabIndex={-1} className={styles.show}><Output isShow /></div>}
+      <CommandPalette key={adding ? 'add' : 'none'} open={!!adding} onClose={() => setAdding(null)} commands={commands} placeholder={adding?.from ? 'What should it go into?' : 'Add a node'} emptyText="Nothing is called that." />
+      <CommandPalette key={driving ? 'drive' : 'still'} open={!!driving} onClose={() => setDriving(null)} commands={drives} placeholder="What should it drive?" emptyText="Nothing here can be driven." />
+      <AlertDialog
+        open={!!pending} label="Leave this project?" description="It isn’t saved to a file, and another one takes its place." confirmLabel="Leave it" variant="danger"
+        onConfirm={() => { pending?.(); setPending(null); }} onCancel={() => setPending(null)}
+      />
+      <Dialog open={!!recording} label="Recording" onClose={() => recording?.stop.abort()} closeOnBackdrop={false} footer={<Button onClick={() => recording?.stop.abort()}>Stop</Button>}>
+        <Stack gap="large"><Progress label="Recorded" value={(recording?.share ?? 0) * 100} /><Text tone="muted" size="small">Every frame is drawn in turn, so nothing is skipped. Keep this tab open.</Text></Stack>
+      </Dialog>
+      <Dialog open={isHelp} onClose={() => setIsHelp(false)} label="Keys">
+        <dl className={styles.keys}>{KEYS.map(([key, what]) => <div key={key}><dt>{key}</dt><dd>{what}</dd></div>)}</dl>
+      </Dialog>
+    </div>
+  );
+}
+const KEYS = [
+  ['Double-click, Tab', 'Add a node'], ['Drag a port', 'Make a wire. On empty space, it asks what to add'], ['Signal onto a node', 'Drive one of its settings'], ['Double-click a wire', 'Delete it'],
+  ['Shift + drag', 'Select several'], ['Alt + drag a preview', 'Turn points and meshes'], ['Space', 'Play or pause'], ['Home', 'Back to the start'], ['F', 'Show on the whole screen'], ['H', 'Fit the graph'],
+  ['Ctrl+G', 'Group'], ['Ctrl+D', 'Duplicate'], ['Delete', 'Delete, and join what was on both sides'], ['Esc', 'Select nothing, or leave the group'],
+];

@@ -1,0 +1,171 @@
+//! What wires carry.
+
+use crate::gpu;
+use std::cell::Cell;
+use std::rc::Rc;
+
+/// Numbers over time. Each channel has this frame's samples: one for most, and hundreds for sound.
+#[derive(Clone, Default)]
+pub struct Signal {
+    pub names: Vec<String>,
+    /// Samples a second, or 0 with one sample a frame.
+    pub rate: f32,
+    pub channels: Vec<Vec<f32>>,
+}
+
+impl Signal {
+    pub fn of(values: &[f32]) -> Signal {
+        Signal { names: Vec::new(), rate: 0.0, channels: values.iter().map(|it| vec![*it]).collect() }
+    }
+    pub fn named(names: &[&str], values: &[f32]) -> Signal {
+        Signal { names: names.iter().map(|it| it.to_string()).collect(), ..Signal::of(values) }
+    }
+    pub fn samples(&self) -> usize {
+        self.channels.iter().map(|it| it.len()).max().unwrap_or(0)
+    }
+    /// A sample. Past the last channel it starts again with the first, and the last sample goes on.
+    pub fn at(&self, channel: usize, sample: usize) -> f32 {
+        if self.channels.is_empty() {
+            return 0.0;
+        }
+        let it = &self.channels[channel % self.channels.len()];
+        if it.is_empty() { 0.0 } else { it[sample.min(it.len() - 1)] }
+    }
+    pub fn last(&self, channel: usize) -> f32 {
+        self.at(channel, usize::MAX)
+    }
+    pub fn name(&self, channel: usize) -> String {
+        match self.names.get(channel) {
+            Some(it) => it.clone(),
+            None => (channel + 1).to_string(),
+        }
+    }
+    /// The same channels, with another number for each sample.
+    pub fn map(&self, mut change: impl FnMut(usize, f32) -> f32) -> Signal {
+        let channels = self.channels.iter().enumerate().map(|(c, it)| it.iter().map(|x| change(c, *x)).collect()).collect();
+        Signal { names: self.names.clone(), rate: self.rate, channels }
+    }
+}
+
+/// A picture on the GPU, that a node keeps. Its alpha is multiplied in.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Image {
+    pub texture: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Point {
+    pub at: [f32; 3],
+    pub size: f32,
+    pub color: [f32; 4],
+    pub speed: [f32; 3],
+    /// Tells points apart, from 0 to 1.
+    pub random: f32,
+}
+
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Vertex {
+    pub at: [f32; 3],
+    pub normal: [f32; 3],
+    pub uv: [f32; 2],
+}
+
+/// One copy of a mesh. `turn` goes around the upright axis.
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Copy1 {
+    pub at: [f32; 3],
+    pub turn: f32,
+    pub scale: [f32; 3],
+    /// 1 if it has its own color.
+    pub own: f32,
+    pub color: [f32; 4],
+}
+
+pub const ONE: Copy1 = Copy1 { at: [0.0; 3], turn: 0.0, scale: [1.0; 3], own: 0.0, color: [1.0; 4] };
+
+#[derive(Default)]
+pub struct Geometry {
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+    /// Its buffers on the GPU, once something has drawn it.
+    buffers: Cell<(u32, u32)>,
+}
+
+impl Geometry {
+    pub fn new(vertices: Vec<Vertex>, indices: Vec<u32>) -> Geometry {
+        Geometry { vertices, indices, buffers: Cell::new((0, 0)) }
+    }
+    pub fn buffers(&self) -> (u32, u32) {
+        if self.buffers.get().0 == 0 {
+            let it = (gpu::buffer(gpu::VERTICES, &self.vertices), gpu::buffer(gpu::INDICES, &self.indices));
+            self.buffers.set(it);
+        }
+        self.buffers.get()
+    }
+}
+
+impl Drop for Geometry {
+    fn drop(&mut self) {
+        let (vertices, indices) = self.buffers.get();
+        if vertices != 0 {
+            gpu::free(vertices);
+            gpu::free(indices);
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct Part {
+    pub geometry: Rc<Geometry>,
+    pub copies: Rc<Vec<Copy1>>,
+}
+
+#[derive(Clone, Default)]
+pub struct Mesh {
+    pub parts: Vec<Part>,
+}
+
+#[derive(Clone, Default)]
+pub struct Table {
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+}
+
+#[derive(Clone)]
+pub enum Value {
+    Nothing,
+    Signal(Rc<Signal>),
+    /// How strong each event of this frame is. Mostly there are none.
+    Event(Rc<Vec<f32>>),
+    Image(Image),
+    Points(Rc<Vec<Point>>),
+    Mesh(Rc<Mesh>),
+    Table(Rc<Table>),
+}
+
+impl Value {
+    pub fn signal(it: Signal) -> Value {
+        Value::Signal(Rc::new(it))
+    }
+    pub fn event(it: Option<f32>) -> Value {
+        Value::Event(Rc::new(it.into_iter().collect()))
+    }
+    /// Whether it is surely the same, without looking inside.
+    pub fn is_same(&self, other: &Value) -> bool {
+        match (self, other) {
+            (Value::Nothing, Value::Nothing) => true,
+            (Value::Signal(a), Value::Signal(b)) => Rc::ptr_eq(a, b),
+            (Value::Event(a), Value::Event(b)) => Rc::ptr_eq(a, b),
+            (Value::Image(a), Value::Image(b)) => a == b,
+            (Value::Points(a), Value::Points(b)) => Rc::ptr_eq(a, b),
+            (Value::Mesh(a), Value::Mesh(b)) => Rc::ptr_eq(a, b),
+            (Value::Table(a), Value::Table(b)) => Rc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
+}

@@ -1,0 +1,44 @@
+//! Which node runs when. A node gets a rank once everything wired into it has one, so whoever runs
+//! them by rank runs each once, after its inputs.
+
+#![targets("x86_64-linux")]
+
+/// Whether nothing that still waits is wired into this node.
+#[total]
+fn is_ready(node: u32, from: &[u32], to: &[u32], ranks: &[u32]) -> bool {
+    let mut i = 0;
+    while i < from.len() && i < to.len() {
+        if to[i] == node {
+            let source = from[i] as usize;
+            if source >= ranks.len() || ranks[source] == 0 {
+                return false;
+            }
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Gives each node a rank, from 1 on, and 0 to those that wait for each other in a circle. Wire `i`
+/// goes from `from[i]` to `to[i]`.
+#[total]
+pub fn rank(from: &[u32], to: &[u32], ranks: &mut [u32]) {
+    let mut n = 0;
+    while n < ranks.len() {
+        ranks[n] = 0;
+        n += 1;
+    }
+    let mut next: u32 = 1;
+    let mut round = 0;
+    while round < ranks.len() {
+        let mut node = 0;
+        while node < ranks.len() {
+            if ranks[node] == 0 && next < 1_000_000 && node < 1_000_000 && is_ready(node as u32, from, to, ranks) {
+                ranks[node] = next;
+                next += 1;
+            }
+            node += 1;
+        }
+        round += 1;
+    }
+}

@@ -1,0 +1,177 @@
+//! The nodes that make and change meshes.
+
+use crate::kinds::*;
+use crate::maths::{self, TURN, Vec3, cross, minus, unit};
+use crate::value::{Copy1, Geometry, Mesh, ONE, Part, Point, Vertex};
+use std::rc::Rc;
+
+pub fn mesh_of(geometry: Geometry) -> Mesh {
+    Mesh { parts: vec![Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]) }] }
+}
+
+/// A sheet of `across` by `up` squares, whose corners this puts somewhere.
+fn sheet(across: usize, up: usize, place: impl Fn(f32, f32) -> Vec3) -> Geometry {
+    let mut vertices = Vec::new();
+    let mut indices = Vec::new();
+    for j in 0..=up {
+        for i in 0..=across {
+            let (u, v) = (i as f32 / across as f32, j as f32 / up as f32);
+            vertices.push(Vertex { at: place(u, v), normal: [0.0; 3], uv: [u, v] });
+        }
+    }
+    let row = across as u32 + 1;
+    for j in 0..up as u32 {
+        for i in 0..across as u32 {
+            let a = j * row + i;
+            indices.extend_from_slice(&[a, a + row, a + 1, a + 1, a + row, a + row + 1]);
+        }
+    }
+    Geometry::new(vertices, indices)
+}
+
+/// Gives each corner the mean direction of the sides that meet there.
+fn straighten(it: &mut Geometry) {
+    for v in &mut it.vertices {
+        v.normal = [0.0; 3];
+    }
+    for i in 0..it.indices.len() / 3 {
+        let [a, b, c] = [0, 1, 2].map(|k| it.indices[3 * i + k] as usize);
+        let side = cross(minus(it.vertices[b].at, it.vertices[a].at), minus(it.vertices[c].at, it.vertices[a].at));
+        for corner in [a, b, c] {
+            for k in 0..3 {
+                it.vertices[corner].normal[k] += side[k];
+            }
+        }
+    }
+    for v in &mut it.vertices {
+        v.normal = unit(v.normal);
+    }
+}
+
+fn joined(parts: Vec<Geometry>) -> Geometry {
+    let (mut vertices, mut indices) = (Vec::new(), Vec::new());
+    for it in &parts {
+        let first = vertices.len() as u32;
+        vertices.extend_from_slice(&it.vertices);
+        indices.extend(it.indices.iter().map(|i| i + first));
+    }
+    Geometry::new(vertices, indices)
+}
+
+pub fn shape(now: &[f32]) -> Mesh {
+    let (w, h, d) = (now[shapes::WIDTH] * 0.5, now[shapes::HEIGHT] * 0.5, now[shapes::DEPTH] * 0.5);
+    let detail = now[shapes::DETAIL].max(3.0) as usize;
+    let around = |u: f32| (maths::cos(u * TURN), maths::sin(u * TURN));
+    let lid = |y: f32, up: bool| sheet(detail, 1, |u, v| {
+        let (c, s) = around(if up { 1.0 - u } else { u });
+        [c * v * w, y, s * v * d]
+    });
+    let mut it = match now[shapes::SHAPE] as u32 {
+        0 => {
+            // The sides are split, so that a Deform has something to bend.
+            let n = (detail / 4).max(1);
+            let side = |f: fn(f32, f32) -> Vec3| sheet(n, n, |u, v| {
+                let at = f(2.0 * u - 1.0, 2.0 * v - 1.0);
+                [at[0] * w, at[1] * h, at[2] * d]
+            });
+            joined(vec![
+                side(|x, y| [x, -y, 1.0]), side(|x, y| [-x, -y, -1.0]), side(|x, y| [1.0, -y, -x]),
+                side(|x, y| [-1.0, -y, x]), side(|x, y| [x, 1.0, y]), side(|x, y| [x, -1.0, -y]),
+            ])
+        }
+        1 => sheet(2 * detail, detail, |u, v| {
+            let (c, s) = around(-u);
+            let ring = maths::sin(v * TURN * 0.5);
+            [c * ring * w, maths::cos(v * TURN * 0.5) * h, s * ring * d]
+        }),
+        2 => {
+            let thick = now[shapes::THICK];
+            sheet(2 * detail, detail, |u, v| {
+                let ((c, s), (out, up)) = (around(-u), around(-v));
+                let far = 1.0 - thick * 0.5 + thick * 0.5 * out;
+                [c * far * w, up * thick * h * 0.5, s * far * d]
+            })
+        }
+        3 => joined(vec![sheet(detail, 1, |u, v| { let (c, s) = around(-u); [c * w, h * (1.0 - 2.0 * v), s * d] }), lid(h, false), lid(-h, true)]),
+        4 => joined(vec![sheet(detail, detail / 2, |u, v| { let (c, s) = around(-u); [c * w * v, h * (1.0 - 2.0 * v), s * d * v] }), lid(-h, true)]),
+        _ => sheet(detail, detail, |u, v| [(2.0 * u - 1.0) * w, 0.0, (2.0 * v - 1.0) * d]),
+    };
+    straighten(&mut it);
+    if now[shapes::SHAPE] as u32 == 1 {
+        // Seams and poles would show, and a ball's directions are known.
+        for v in &mut it.vertices {
+            v.normal = unit([v.at[0] / (w * w).max(1e-6), v.at[1] / (h * h).max(1e-6), v.at[2] / (d * d).max(1e-6)]);
+        }
+    }
+    mesh_of(it)
+}
+
+/// A mesh from the page: 8 numbers for each corner, moved to the middle and scaled to a size.
+pub fn model(numbers: &[f32], indices: &[u32], size: f32) -> Mesh {
+    let mut vertices: Vec<Vertex> = numbers.chunks(8)
+        .map(|n| Vertex { at: [n[0], n[1], n[2]], normal: [n[3], n[4], n[5]], uv: [n[6], n[7]] }).collect();
+    let (mut low, mut high) = ([f32::MAX; 3], [f32::MIN; 3]);
+    for v in &vertices {
+        for k in 0..3 {
+            low[k] = low[k].min(v.at[k]);
+            high[k] = high[k].max(v.at[k]);
+        }
+    }
+    let widest = (0..3).map(|k| high[k] - low[k]).fold(1e-6, f32::max);
+    for v in &mut vertices {
+        for k in 0..3 {
+            v.at[k] = (v.at[k] - (low[k] + high[k]) * 0.5) * size / widest;
+        }
+    }
+    let has_normals = vertices.iter().any(|v| v.normal != [0.0; 3]);
+    let count = vertices.len() as u32;
+    let mut it = Geometry::new(vertices, indices.iter().map(|i| (*i).min(count.saturating_sub(1))).collect());
+    if !has_normals {
+        straighten(&mut it);
+    }
+    mesh_of(it)
+}
+
+pub fn deform(now: &[f32], mesh: &Mesh, time: f32) -> Mesh {
+    let (amount, scale, t) = (now[deform::AMOUNT], now[deform::SCALE], time * now[deform::SPEED]);
+    let how = now[deform::HOW] as u32;
+    let bent = |at: Vec3| -> Vec3 {
+        match how {
+            0 => {
+                let push = 1.0 + amount * maths::noise(at[0] * scale + 5.3, at[1] * scale + t, at[2] * scale + 1.7);
+                at.map(|x| x * push)
+            }
+            1 => {
+                let angle = at[1] * amount * scale + t * amount;
+                let (c, s) = (maths::cos(angle), maths::sin(angle));
+                [at[0] * c - at[2] * s, at[1], at[0] * s + at[2] * c]
+            }
+            2 => [at[0], at[1] + amount * 0.5 * maths::sin(at[0] * scale * 2.0 + t * 3.0) * maths::cos(at[2] * scale * 2.0 + t * 2.0), at[2]],
+            _ => {
+                let round = unit(at);
+                [0, 1, 2].map(|k| maths::mix(at[k], round[k] * 0.6, amount))
+            }
+        }
+    };
+    let parts = mesh.parts.iter().map(|part| {
+        let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: bent(v.at), ..*v }).collect();
+        let mut it = Geometry::new(vertices, part.geometry.indices.clone());
+        straighten(&mut it);
+        Part { geometry: Rc::new(it), copies: part.copies.clone() }
+    }).collect();
+    Mesh { parts }
+}
+
+pub fn copies(now: &[f32], mesh: &Mesh, points: &[Point], time: f32) -> Mesh {
+    let size = now[copies::SIZE];
+    let stands = now[copies::STAND] > 0.5;
+    let all: Vec<Copy1> = points.iter().filter(|it| it.size > 0.0).map(|it| {
+        let s = size * it.size;
+        let turn = TURN * (time * now[copies::SPIN] + it.random * now[copies::VARY]);
+        // A bar is centered between the floor and its point.
+        let (y, tall) = if stands { (it.at[1] * 0.5, it.at[1].abs().max(0.002)) } else { (it.at[1], s) };
+        Copy1 { at: [it.at[0], y, it.at[2]], turn, scale: [s, tall, s], own: 1.0, color: it.color }
+    }).collect();
+    let all = Rc::new(all);
+    Mesh { parts: mesh.parts.iter().map(|it| Part { geometry: it.geometry.clone(), copies: all.clone() }).collect() }
+}

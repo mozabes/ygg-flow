@@ -1,0 +1,275 @@
+import {
+  Button, CloseIcon, ColorPicker, Combobox, DiamondIcon, EditableText, FileButton, Heading, Input, LinkIcon, NumberInput, Range, Select, Stack, Switch, Text, Textarea, Tooltip,
+} from '@mozabes/ygg-ui';
+import { useCallback } from 'react';
+import { hex, isWords, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
+import * as edits from '../flow/edits.ts';
+import { useStore } from '../flow/store.ts';
+import { GROUP, dependsOn, kindOf, nameOf, outputType, type Drive, type FlowNode, type SettingValue } from '../flow/types.ts';
+import { addFile } from './files.ts';
+import { useProblem } from './Graph.tsx';
+import { Preview } from './Preview.tsx';
+import { useSession, useSlow } from './session.ts';
+import styles from './Inspector.module.css';
+
+/** The settings of the node that is selected. */
+export function Inspector({ onRecord }: { onRecord(node: number): void }) {
+  const { store } = useSession();
+  const flow = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected), within = useStore(store, (it) => it.within);
+  if (selected.size > 1) return <Note title={`${selected.size} nodes`}>Ctrl+G folds them into a group. Ctrl+D makes copies.</Note>;
+  const node = flow.nodes.find((it) => selected.has(it.id));
+  if (!node) return within === undefined ? <ProjectSettings /> : <Note title="Nothing selected">Select a node to see its settings.</Note>;
+  return node.kind === GROUP ? <GroupSettings key={node.id} node={node} /> : <NodeSettings key={node.id} node={node} onRecord={onRecord} />;
+}
+
+const Note = ({ title, children }: { title: string; children: string }) => (
+  <Stack gap="small" className={styles.panel}><Heading level={2} size="medium">{title}</Heading><Text tone="muted" size="small">{children}</Text></Stack>
+);
+
+const SIZES: [string, number, number][] = [['HD, 1280 × 720', 1280, 720], ['Full HD, 1920 × 1080', 1920, 1080], ['4K, 3840 × 2160', 3840, 2160], ['Square, 1080 × 1080', 1080, 1080], ['Phone, 1080 × 1920', 1080, 1920]];
+
+function ProjectSettings() {
+  const { store } = useSession();
+  const flow = useStore(store, (it) => it.flow);
+  const size = SIZES.findIndex(([, w, h]) => w === flow.width && h === flow.height);
+  return (
+    <Stack gap="xLarge" className={styles.panel}>
+      <Heading level={2} size="medium">Project</Heading>
+      <Select label="Size" value={String(size)} onChange={(e) => {
+        const [, width, height] = SIZES[Number(e.target.value)] ?? [];
+        if (width && height) store.edit((it) => ({ ...it, width, height }));
+      }}>
+        {size < 0 && <option value="-1">{flow.width} × {flow.height}</option>}
+        {SIZES.map(([name], i) => <option key={name} value={i}>{name}</option>)}
+      </Select>
+      <NumberInput label="Length, in seconds" value={flow.length} min={1} max={3600} onChange={(length) => store.edit((it) => ({ ...it, length }))} />
+      <Text tone="muted" size="small">Select a node to see its settings.</Text>
+    </Stack>
+  );
+}
+
+function Title({ node }: { node: FlowNode }) {
+  const { store } = useSession(), kind = kindOf(node);
+  return (
+    <Stack gap="xSmall">
+      <Heading level={2} size="medium">
+        <EditableText label="Name" value={nameOf(node)} onChange={(name) => store.edit((it) => edits.change(it, node.id, { name: name === kind.label ? undefined : name || undefined }))} />
+      </Heading>
+      <Text tone="muted" size="small">{node.name && node.kind !== GROUP ? `${kind.label}. ` : ''}{kind.about}</Text>
+    </Stack>
+  );
+}
+
+function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: number): void }) {
+  const session = useSession(), { store } = session, kind = kindOf(node), type = session.typeOf(node.id), problem = useProblem(node.id);
+  const parent = useStore(store, (it) => (node.within === undefined ? undefined : it.node(node.within)));
+  const seen = kind.settings.filter((it) => isUsed(node, it));
+  return (
+    <Stack gap="xLarge" className={styles.panel}>
+      <Title node={node} />
+      {type !== 'any' && <div className={styles.preview} data-type={type}><Preview node={node.id} type={type} label={`${nameOf(node)}, now`} isLarge /></div>}
+      {problem && <Text size="small" tone="danger" role="alert">{problem}</Text>}
+      {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
+      {seen.map((it) => <Row key={it.key} node={node} setting={it} />)}
+      {parent && <ShownOnGroup node={node} group={parent} />}
+      <ClipSettings node={node} />
+    </Stack>
+  );
+}
+
+/** Settings that do nothing for now aren't shown. */
+function isUsed(node: FlowNode, it: Setting): boolean {
+  const s = node.settings;
+  switch (`${node.kind}.${it.key}`) {
+    case 'table.rows': return s.from === 0;
+    case 'table.file': return s.from === 1;
+    case 'table.url': case 'table.refresh': return s.from === 2;
+    case 'shapes.thick': return s.shape === 2;
+    case 'mix.amount': return s.how !== 2;
+    case 'math.b': case 'logic.b': return !node.inputs[1];
+    case 'warp.scale': case 'warp.speed': return s.how !== 0;
+    case 'pointsFromTable.xFrom': case 'pointsFromTable.xTo': case 'pointsFromTable.yFrom': case 'pointsFromTable.yTo': case 'pointsFromTable.zFrom': case 'pointsFromTable.zTo': return s.range === 1;
+    case 'grid.height': return s.stand === 1 || Number(s.layers) > 1;
+    case 'grid.raise': case 'grid.past': return !!node.inputs[0];
+    default: return true;
+  }
+}
+
+function Row({ node, setting }: { node: FlowNode; setting: Setting }) {
+  const session = useSession(), { store } = session;
+  const value = node.settings[setting.key] ?? setting.value;
+  const change = (to: SettingValue) => store.edit((it) => edits.set(it, node.id, setting.key, to), `${node.id}.${setting.key}`);
+  if (setting.kind === 'number') return <NumberRow node={node} setting={setting} value={Number(value)} />;
+  if (setting.kind === 'toggle') return <Switch label={setting.label} helpText={setting.help} checked={Boolean(value)} onChange={(e) => change(e.currentTarget.checked ? 1 : 0)} />;
+  if (setting.kind === 'choice') {
+    return (
+      <Select label={setting.label} helpText={setting.help} value={String(value)} onChange={(e) => change(Number(e.target.value))}>
+        {setting.options.map((it, i) => <option key={it} value={i}>{it}</option>)}
+      </Select>
+    );
+  }
+  if (setting.kind === 'color') return <ColorPicker label={setting.label} swatches={SWATCHES} value={hex(value as number[])} onChange={(to) => change(rgb(to))} />;
+  if (setting.kind === 'code') {
+    return (
+      <Textarea
+        label={setting.label} helpText={setting.help} rows={setting.key === 'code' ? 12 : 4} spellCheck={false} className={setting.key === 'text' ? undefined : styles.code}
+        value={String(value)} onChange={(e) => change(e.target.value)}
+      />
+    );
+  }
+  if (setting.kind === 'column') return <ColumnRow node={node} setting={setting} value={String(value)} />;
+  if (setting.kind === 'file') {
+    return (
+      <Stack gap="xSmall">
+        <Text size="small" as="span">{setting.label}</Text>
+        <FileButton accept={setting.accept} onFiles={([file]) => void addFile(store, node.id, file)}>{value ? 'Choose another file' : 'Choose a file'}</FileButton>
+        {value && <Text size="small" tone="muted" lines={1}>{String(value).replace(/^.*\//, '')}</Text>}
+      </Stack>
+    );
+  }
+  return <Input label={setting.label} helpText={setting.help} value={String(value)} onChange={(e) => change(e.target.value)} />;
+}
+const SWATCHES = ['#ffffff', '#05070d', '#ff5d73', '#ffc53d', '#7be0a0', '#4cc9f0', '#b18cff'];
+
+/** The names of the columns that come in, to pick one. */
+function ColumnRow({ node, setting, value }: { node: FlowNode; setting: Setting; value: string }) {
+  const { store } = useSession();
+  const from = node.inputs[0];
+  const names = useSlow(useCallback((it) => (from ? (it.engine.names(from.node, from.output).split('\x1e')[0] ?? '') : ''), [from]));
+  const options = [...new Set([value, ...names.split('\x1f')])].filter(Boolean).map((it) => ({ value: it, label: it }));
+  return (
+    <Combobox
+      label={setting.label} helpText={setting.help} options={options} value={value} placeholder="Pick a column"
+      onChange={(to) => store.edit((it) => edits.set(it, node.id, setting.key, String(to ?? '')))}
+    />
+  );
+}
+
+function NumberRow({ node, setting, value }: { node: FlowNode; setting: Extract<Setting, { kind: 'number' }>; value: number }) {
+  const session = useSession(), { store } = session, { key } = setting;
+  const drive = node.drives.find((it) => it.key === key), keys = node.keys[key];
+  const change = (to: number) => store.edit((it) => {
+    const next = edits.set(it, node.id, key, to);
+    // With keys, a new value is a key where the timeline is.
+    return keys ? edits.setKey(next, node.id, key, { time: Number(session.time.toFixed(2)), value: to, ease: keys.at(-1)?.ease ?? 'smooth' }) : next;
+  }, `${node.id}.${key}`);
+  const slot = slotOf(kindOf(node), key);
+  const now = useSlow(useCallback((it) => Number(it.engine.setting(node.id, slot).toPrecision(3)), [node.id, slot]));
+  const isMoving = Boolean(drive || keys);
+  return (
+    <div className={styles.number}>
+      <Range
+        label={setting.label} helpText={setting.help} editable value={keys ? Math.min(setting.max, Math.max(setting.min, drive ? value : now)) : value} min={setting.min} max={setting.max} step={setting.step}
+        format={(n) => String(Number(n.toFixed(3)))} onValueChange={change}
+      />
+      <div className={styles.actions}>
+        {isMoving && <Text size="xSmall" tone="muted" numeric as="span">now {now}</Text>}
+        <Tooltip content={keys ? 'Add a key here' : 'Move it on the timeline'}>
+          <Button size="small" variant="text" circle aria-label={`${setting.label}: add a key`} className={keys ? styles.on : undefined}
+            onClick={() => store.edit((it) => edits.setKey(it, node.id, key, { time: Number(session.time.toFixed(2)), value: keys ? now : value, ease: 'smooth' }))}>
+            <DiamondIcon />
+          </Button>
+        </Tooltip>
+        {!drive && <DriveButton node={node} setting={setting} />}
+      </div>
+      {drive && <DriveRow node={node} drive={drive} setting={setting} />}
+    </div>
+  );
+}
+
+/** Signals that can drive a node's settings without going in a circle. */
+export function signalsFor(flow: ReturnType<typeof edits.byId>, id: number) {
+  return [...flow.values()].flatMap((it) => kindOf(it).outputs.flatMap((port, output) =>
+    outputType(flow, { node: it.id, output }) === 'signal' && !dependsOn(flow, it.id, id) ? [{ node: it.id, output, label: kindOf(it).outputs.length > 1 ? `${nameOf(it)}: ${port.name}` : nameOf(it) }] : []));
+}
+
+function DriveButton({ node, setting }: { node: FlowNode; setting: Setting }) {
+  const { store } = useSession();
+  const flow = useStore(store, (it) => it.flow);
+  const first = () => signalsFor(edits.byId(flow), node.id)[0];
+  return (
+    <Tooltip content="Drive it with a signal">
+      <Button size="small" variant="text" circle aria-label={`${setting.label}: drive it`} onClick={() => {
+        const from = first();
+        if (from) return store.edit((it) => edits.drive(it, node.id, edits.driveFor(node, setting.key, { node: from.node, output: from.output })));
+        // With no signal to pick, it starts with a wave.
+        store.edit((it) => {
+          const [next, id] = edits.add(it, 'wave', node.x - edits.WIDTH - 84, node.y, node.within);
+          return edits.drive(next, node.id, edits.driveFor(node, setting.key, { node: id, output: 0 }));
+        });
+      }}><LinkIcon /></Button>
+    </Tooltip>
+  );
+}
+
+function DriveRow({ node, drive, setting }: { node: FlowNode; drive: Drive; setting: Extract<Setting, { kind: 'number' }> }) {
+  const { store } = useSession();
+  const flow = useStore(store, (it) => it.flow), nodes = edits.byId(flow), signals = signalsFor(nodes, node.id);
+  const names = useSlow(useCallback((it) => it.engine.names(drive.from.node, drive.from.output), [drive.from.node, drive.from.output])).split('\n');
+  const change = (to: Partial<Drive>) => store.edit((it) => edits.drive(it, node.id, { ...drive, ...to }), `${node.id}.${drive.key}.drive`);
+  const reach = Math.max(setting.max - setting.min, setting.step);
+  return (
+    <Stack gap="medium" className={styles.drive}>
+      <Stack direction="row" gap="small" align="end">
+        <Select size="small" label="Driven by" value={`${drive.from.node}.${drive.from.output}`} onChange={(e) => {
+          const [id, output] = e.target.value.split('.').map(Number);
+          change({ from: { node: id, output }, channel: 0 });
+        }}>
+          {signals.map((it) => <option key={`${it.node}.${it.output}`} value={`${it.node}.${it.output}`}>{it.label}</option>)}
+        </Select>
+        <Button size="small" variant="text" circle aria-label="Stop driving it" onClick={() => store.edit((it) => edits.undrive(it, node.id, drive.key, drive.part))}><CloseIcon /></Button>
+      </Stack>
+      {names.length > 1 && (
+        <Select size="small" label="Channel" value={drive.channel} onChange={(e) => change({ channel: Number(e.target.value) })}>
+          {names.map((it, i) => <option key={i} value={i}>{it}</option>)}
+        </Select>
+      )}
+      <Range label="Times" editable value={drive.amount} min={-reach} max={reach} step={setting.step} format={(n) => String(Number(n.toFixed(3)))} onValueChange={(amount) => change({ amount })} />
+    </Stack>
+  );
+}
+
+function ClipSettings({ node }: { node: FlowNode }) {
+  const { store } = useSession(), length = useStore(store, (it) => it.flow.length);
+  if (!node.clip) return <div><Button size="small" dashed onClick={() => store.edit((it) => edits.change(it, node.id, { clip: [0, Number((length / 2).toFixed(2))] }))}>Only run for a part of the timeline</Button></div>;
+  const [start, end] = node.clip, set = (clip: [number, number]) => store.edit((it) => edits.change(it, node.id, { clip }));
+  return (
+    <Stack gap="medium">
+      <Heading level={3} size="small">Clip</Heading>
+      <NumberInput size="small" label="Starts at" value={start} min={0} max={end} step={0.1} onChange={(to) => set([to, end])} />
+      <NumberInput size="small" label="Ends at" value={end} min={start} max={length} step={0.1} onChange={(to) => set([start, to])} />
+      <div><Button size="small" onClick={() => store.edit((it) => edits.change(it, node.id, { clip: undefined }))}>Always run</Button></div>
+    </Stack>
+  );
+}
+
+function ShownOnGroup({ node, group }: { node: FlowNode; group: FlowNode }) {
+  const { store } = useSession(), kind = kindOf(node), shows = group.shows;
+  const toggle = (side: 'inputs' | 'outputs' | 'settings', which: number | string) => store.edit((it) => edits.toggleShown(it, group.id, side, node.id, which));
+  return (
+    <Stack gap="medium">
+      <Heading level={3} size="small">Show on {nameOf(group)}</Heading>
+      {kind.inputs.map((it, i) => <Switch key={`i${i}`} label={`Input: ${it.name}`} checked={!!shows?.inputs.some((s) => s.node === node.id && s.input === i)} onChange={() => toggle('inputs', i)} />)}
+      {kind.outputs.map((it, i) => <Switch key={`o${i}`} label={`Output: ${it.name}`} checked={!!shows?.outputs.some((s) => s.node === node.id && s.output === i)} onChange={() => toggle('outputs', i)} />)}
+      {kind.settings.map((it) => <Switch key={it.key} label={it.label} checked={!!shows?.settings.some((s) => s.node === node.id && s.key === it.key)} onChange={() => toggle('settings', it.key)} />)}
+    </Stack>
+  );
+}
+
+function GroupSettings({ node }: { node: FlowNode }) {
+  const { store } = useSession(), nodes = edits.byId(useStore(store, (it) => it.flow));
+  return (
+    <Stack gap="xLarge" className={styles.panel}>
+      <Title node={node} />
+      <div><Button onClick={() => store.enter(node.id)}>Open the group</Button></div>
+      {node.shows?.settings.map(({ node: id, key }) => {
+        const inner = nodes.get(id), setting = inner && kindOf(inner).settings.find((it) => it.key === key);
+        return inner && setting ? <Row key={`${id}.${key}`} node={inner} setting={{ ...setting, label: `${nameOf(inner)}: ${setting.label}` }} /> : null;
+      })}
+      {!node.shows?.settings.length && <Text tone="muted" size="small">Open the group and select a node to pick settings to show here.</Text>}
+    </Stack>
+  );
+}
+
+/** Only numbers can be driven. */
+export const drivable = (node: FlowNode) => kindOf(node).settings.filter((it) => !isWords(it) && it.kind === 'number');

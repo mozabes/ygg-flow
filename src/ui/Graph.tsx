@@ -1,0 +1,326 @@
+import { Button, Menu, MenuDivider, MenuItem, MenuLabel, Text } from '@mozabes/ygg-ui';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import * as edits from '../flow/edits.ts';
+import { useStore } from '../flow/store.ts';
+import { GROUP, canConnect, kindOf, nameOf, outputType, portsOf, type FlowNode, type From } from '../flow/types.ts';
+import { Preview } from './Preview.tsx';
+import { useSession } from './session.ts';
+import { COLORS, curve, drawnWires, heightOf, portPlace, type Nodes } from './wires.ts';
+import styles from './Graph.module.css';
+
+const { WIDTH } = edits;
+interface View { x: number; y: number; zoom: number }
+interface Pull { from: From; at: [number, number]; start: [number, number] }
+
+export interface GraphActions {
+  /** Opens the list of nodes to add. With `from`, only those that can take that wire. */
+  onAdd(place: [number, number], from?: From): void;
+  /** Asks which setting a signal should drive. */
+  onDrive(node: number, from: From, screen: [number, number]): void;
+  fit?: () => void;
+  /** The middle of what can be seen, where a new node goes. */
+  middle?: () => [number, number];
+  /** From the window to the graph. */
+  place?: (x: number, y: number) => [number, number];
+}
+
+export function Graph({ actions }: { actions: GraphActions }) {
+  const session = useSession(), { store } = session;
+  const flow = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected), within = useStore(store, (it) => it.within);
+  const nodes: Nodes = useMemo(() => edits.byId(flow), [flow]);
+  const shown = useMemo(() => flow.nodes.filter((it) => it.within === within), [flow, within]);
+  const wires = useMemo(() => drawnWires(flow, nodes, within), [flow, nodes, within]);
+  const box = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null);
+  const view = useRef<View>({ x: 40, y: 40, zoom: 1 });
+  const [pull, setPull] = useState<Pull | null>(null);
+  const [frame, setFrame] = useState<[number, number, number, number] | null>(null);
+  const [chosenWire, setChosenWire] = useState<string | null>(null);
+
+  const apply = () => {
+    const { x, y, zoom } = view.current;
+    layer.current!.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+    box.current!.style.setProperty('--x', `${x}px`);
+    box.current!.style.setProperty('--y', `${y}px`);
+    box.current!.style.setProperty('--grid', `${28 * zoom * (zoom < 0.45 ? 4 : 1)}px`);
+  };
+  /** From the window to the graph. */
+  const place = useCallback((x: number, y: number): [number, number] => {
+    const at = box.current!.getBoundingClientRect(), v = view.current;
+    return [(x - at.left - v.x) / v.zoom, (y - at.top - v.y) / v.zoom];
+  }, []);
+  const fit = useCallback(() => {
+    const it = box.current!, all = store.flow.nodes.filter((n) => n.within === store.within), known = edits.byId(store.flow);
+    if (!all.length) view.current = { x: 40, y: 40, zoom: 1 };
+    else {
+      const left = Math.min(...all.map((n) => n.x)), top = Math.min(...all.map((n) => n.y));
+      const right = Math.max(...all.map((n) => n.x + WIDTH)), bottom = Math.max(...all.map((n) => n.y + heightOf(known, n)));
+      const zoom = Math.min(1, (it.clientWidth - 96) / (right - left), (it.clientHeight - 96) / (bottom - top));
+      view.current = { zoom, x: (it.clientWidth - (left + right) * zoom) / 2, y: (it.clientHeight - (top + bottom) * zoom) / 2 };
+    }
+    apply();
+  }, [store]);
+  actions.fit = fit;
+  actions.place = place;
+  actions.middle = () => {
+    const at = box.current!.getBoundingClientRect(), [x, y] = place(at.left + at.width / 2, at.top + at.height / 2);
+    return [x - WIDTH / 2, y - 100];
+  };
+  // A new project, or another group, is shown whole.
+  const opened = useStore(store, (it) => it.opened);
+  useLayoutEffect(fit, [fit, within, opened, session]);
+
+  useEffect(() => {
+    const it = box.current!;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const v = view.current, at = it.getBoundingClientRect();
+      // Two fingers move the graph, and a wheel or a pinch zooms.
+      if (!e.ctrlKey && (e.deltaX !== 0 || (e.deltaMode === 0 && Math.abs(e.deltaY) < 40))) {
+        view.current = { ...v, x: v.x - e.deltaX, y: v.y - e.deltaY };
+      } else {
+        const zoom = Math.min(2.5, Math.max(0.12, v.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))), k = zoom / v.zoom;
+        const [x, y] = [e.clientX - at.left, e.clientY - at.top];
+        view.current = { zoom, x: x - (x - v.x) * k, y: y - (y - v.y) * k };
+      }
+      apply();
+    };
+    it.addEventListener('wheel', wheel, { passive: false });
+    return () => it.removeEventListener('wheel', wheel);
+  }, []);
+
+  /** Follows the pointer until it is let go. */
+  const follow = (e: React.PointerEvent, go: (m: PointerEvent) => void, end?: (m: PointerEvent, moved: boolean) => void) => {
+    const start = [e.clientX, e.clientY];
+    let moved = false;
+    const move = (m: PointerEvent) => {
+      if (!moved && Math.hypot(m.clientX - start[0], m.clientY - start[1]) < 4) return;
+      moved = true;
+      go(m);
+    };
+    const up = (m: PointerEvent) => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
+      end?.(m, moved);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+  };
+
+  const pressBack = (e: React.PointerEvent) => {
+    if (e.button === 2) return;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    setChosenWire(null);
+    if (e.button === 0 && e.shiftKey) {
+      const [x, y] = place(e.clientX, e.clientY), before = new Set(store.selected);
+      follow(e, (m) => {
+        const [x2, y2] = place(m.clientX, m.clientY), area = [Math.min(x, x2), Math.min(y, y2), Math.max(x, x2), Math.max(y, y2)] as [number, number, number, number];
+        setFrame(area);
+        const known = edits.byId(store.flow);
+        const inside = store.flow.nodes.filter((n) => n.within === store.within && n.x < area[2] && n.x + WIDTH > area[0] && n.y < area[3] && n.y + heightOf(known, n) > area[1]);
+        store.select([...before, ...inside.map((n) => n.id)]);
+      }, () => setFrame(null));
+      return;
+    }
+    const from = { ...view.current };
+    follow(e, (m) => {
+      view.current = { ...from, x: from.x + m.clientX - e.clientX, y: from.y + m.clientY - e.clientY };
+      apply();
+    }, (_, moved) => { if (!moved) store.select([]); });
+  };
+
+  const pressNode = useCallback((e: React.PointerEvent, id: number) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    setChosenWire(null);
+    const isMore = e.shiftKey || e.ctrlKey || e.metaKey;
+    if (isMore) {
+      const next = new Set(store.selected);
+      if (!next.delete(id)) next.add(id);
+      store.select(next);
+    } else if (!store.selected.has(id)) store.select([id]);
+    let last: [number, number] = [e.clientX, e.clientY];
+    const merge = `move ${performance.now()}`;
+    follow(e, (m) => {
+      const { zoom } = view.current, dx = Math.round((m.clientX - last[0]) / zoom), dy = Math.round((m.clientY - last[1]) / zoom);
+      if (!dx && !dy) return;
+      last = [last[0] + dx * zoom, last[1] + dy * zoom];
+      store.edit((it) => edits.move(it, new Set(store.selected), dx, dy), merge);
+    }, (_, moved) => { if (!moved && !isMore) store.select([id]); });
+  }, [store]);
+
+  const startPull = useCallback((e: React.PointerEvent, from: From, start: [number, number]) => {
+    e.stopPropagation();
+    e.preventDefault();
+    setPull({ from, start, at: place(e.clientX, e.clientY) });
+    follow(e, (m) => setPull({ from, start, at: place(m.clientX, m.clientY) }), (m, moved) => {
+      setPull(null);
+      if (!moved) return;
+      const target = document.elementFromPoint(m.clientX, m.clientY);
+      const port = target?.closest<HTMLElement>('[data-input]'), body = target?.closest<HTMLElement>('[data-node]');
+      if (port) return store.edit((it) => edits.connect(it, from, Number(port.dataset.owner), Number(port.dataset.input)));
+      if (body) {
+        const id = Number(body.dataset.node), known = edits.byId(store.flow), node = known.get(id)!;
+        // Dropped on a node, a wire goes to the first free input that takes it, and a signal can drive a setting.
+        const ports = portsOf(known, node).inputs.filter((it) => canConnect(known, from, it.node, it.index));
+        const free = ports.find((it) => !known.get(it.node)!.inputs[it.index]);
+        if (outputType(known, from) === 'signal' && node.kind !== GROUP && !(free && !free.port.optional)) return actions.onDrive(id, from, [m.clientX, m.clientY]);
+        const chosen = free ?? ports[0];
+        if (chosen) store.edit((it) => edits.connect(it, from, chosen.node, chosen.index));
+        return;
+      }
+      if (box.current!.contains(target)) actions.onAdd(place(m.clientX, m.clientY), from);
+    });
+  }, [store, place, actions]);
+
+  const pressPort = useCallback((e: React.PointerEvent, node: FlowNode, side: 'input' | 'output', index: number) => {
+    if (e.button !== 0) return;
+    const known = edits.byId(store.flow), port = portsOf(known, node)[side === 'input' ? 'inputs' : 'outputs'][index];
+    if (side === 'output') return startPull(e, { node: port.node, output: port.index }, portPlace(node, 'output', index));
+    e.stopPropagation();
+    // A wire that is already there comes off, and can go elsewhere.
+    const from = known.get(port.node)!.inputs[port.index];
+    if (!from) return;
+    const wire = drawnWires(store.flow, known, store.within).find((it) => it.target === port.node && it.input === port.index);
+    startPull(e, from, wire?.from ?? portPlace(node, 'input', index));
+    store.edit((it) => edits.disconnect(it, port.node, port.index));
+  }, [store, startPull]);
+
+  const removeWire = (id: string) => {
+    const wire = wires.find((it) => it.id === id);
+    if (wire) store.edit((it) => (wire.isDrive ? edits.undrive(it, wire.target, wire.key!, wire.part) : edits.disconnect(it, wire.target, wire.input)));
+    setChosenWire(null);
+  };
+  useEffect(() => {
+    if (!chosenWire) return;
+    const press = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      e.stopImmediatePropagation();
+      removeWire(chosenWire);
+    };
+    addEventListener('keydown', press, { capture: true });
+    return () => removeEventListener('keydown', press, { capture: true });
+  });
+
+  const fits = useMemo(() => {
+    if (!pull) return null;
+    return (node: number, input: number) => canConnect(nodes, pull.from, node, input);
+  }, [pull?.from, nodes]);
+
+  return (
+    <div
+      ref={box} className={styles.graph} data-pulling={pull ? '' : undefined} role="application" aria-label="Graph"
+      onPointerDown={pressBack}
+      onDoubleClick={(e) => { if (!(e.target as Element).closest('[data-node]')) actions.onAdd(place(e.clientX, e.clientY)); }}
+    >
+      <div ref={layer} className={styles.layer}>
+        <svg className={styles.wires} aria-hidden="true">
+          {wires.map((it) => (
+            <g key={it.id} data-chosen={chosenWire === it.id || undefined} data-lit={selected.has(it.target) || selected.has(it.source) || undefined}>
+              <path className={styles.wire} data-drive={it.isDrive || undefined} d={curve(it.from, it.to)} style={{ stroke: COLORS[it.type] }} />
+              <path
+                className={styles.reach} d={curve(it.from, it.to)}
+                onPointerDown={(e) => { if (e.button === 0) { e.stopPropagation(); store.select([]); setChosenWire(it.id); } }}
+                onDoubleClick={(e) => { e.stopPropagation(); removeWire(it.id); }}
+              />
+            </g>
+          ))}
+          {pull && <path className={styles.wire} data-pull="" d={curve(pull.start, pull.at)} style={{ stroke: COLORS[outputType(nodes, pull.from)] }} />}
+        </svg>
+        {shown.map((it) => <Node key={it.id} node={it} nodes={nodes} isSelected={selected.has(it.id)} onPress={pressNode} onPort={pressPort} fits={fits} />)}
+        {frame && <div className={styles.frame} style={{ left: frame[0], top: frame[1], width: frame[2] - frame[0], height: frame[3] - frame[1] }} />}
+      </div>
+      {!shown.length && (
+        <div className={styles.hint}>
+          <Text size="large">Double-click anywhere to add a node</Text>
+          <Text tone="muted">Or pick one from the list on the left, or open an example.</Text>
+          <Button onPointerDown={(e) => e.stopPropagation()} onClick={() => actions.onAdd(actions.middle!())}>Add a node</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface NodeProps {
+  node: FlowNode;
+  nodes: Nodes;
+  isSelected: boolean;
+  onPress(e: React.PointerEvent, id: number): void;
+  onPort(e: React.PointerEvent, node: FlowNode, side: 'input' | 'output', index: number): void;
+  fits: ((node: number, input: number) => boolean) | null;
+}
+
+/** Moving a node makes a new list of nodes, so this looks at what a node really shows. */
+const isSameNode = (a: NodeProps, b: NodeProps) => {
+  if (a.node !== b.node || a.isSelected !== b.isSelected || a.fits !== b.fits) return false;
+  if (a.nodes === b.nodes) return true;
+  const { outputs } = portsOf(a.nodes, a.node);
+  return a.node.kind !== GROUP && outputs.every((it) => outputType(a.nodes, { node: it.node, output: it.index }) === outputType(b.nodes, { node: it.node, output: it.index }));
+};
+
+const Node = memo(function Node({ node, nodes, isSelected, onPress, onPort, fits }: NodeProps) {
+  const session = useSession(), { store } = session;
+  const { inputs, outputs } = portsOf(nodes, node), type = session.typeOf(node.id), kind = kindOf(node);
+  const problem = useProblem(node.id);
+  const color = COLORS[node.kind === GROUP ? 'any' : type];
+  return (
+    <section
+      className={styles.node} data-node={node.id} data-selected={isSelected || undefined} data-group={node.kind === GROUP || undefined} data-problem={problem ? '' : undefined}
+      style={{ transform: `translate(${node.x}px, ${node.y}px)`, width: WIDTH, height: heightOf(nodes, node), '--node': color } as React.CSSProperties}
+      aria-label={nameOf(node)} onPointerDown={(e) => onPress(e, node.id)}
+      onDoubleClick={() => { if (node.kind === GROUP) store.enter(node.id); }}
+    >
+      <header className={styles.title} data-driven={node.drives.length || undefined}>
+        <span className={styles.name}>{nameOf(node)}</span>
+        {node.name && node.kind !== GROUP && <span className={styles.kind}>{kind.label}</span>}
+        {node.kind === GROUP && <span className={styles.kind}>{[...nodes.values()].filter((it) => it.within === node.id).length} nodes</span>}
+      </header>
+      {node.kind !== GROUP && (
+        <div className={styles.preview}>
+          {problem ? <div className={styles.problem}><Text size="small">{problem}</Text></div> : <Preview node={node.id} type={type} label={`${nameOf(node)}, now`} />}
+        </div>
+      )}
+      {(['input', 'output'] as const).map((side) => (side === 'input' ? inputs : outputs).map(({ port, node: owner, index }, i) => {
+        const wireType = side === 'output' ? outputType(nodes, { node: owner, output: index }) : port.type;
+        return (
+          <div
+            key={`${side}${i}`} className={styles.port} data-side={side} title={port.optional ? `${port.name} (can stay empty)` : port.name}
+            data-owner={owner} {...(side === 'input' && { 'data-input': index })} data-fits={side === 'input' && fits ? fits(owner, index) : undefined}
+            data-wired={side === 'output' || nodes.get(owner)?.inputs[index] ? '' : undefined}
+            style={{ top: edits.HEADER + (node.kind === GROUP ? 0 : edits.PREVIEW) + i * edits.PORT, height: edits.PORT, '--port': COLORS[wireType] } as React.CSSProperties}
+            onPointerDown={(e) => onPort(e, node, side, i)}
+          >
+            <span className={styles.portName}>{port.name}</span>
+          </div>
+        );
+      }))}
+    </section>
+  );
+}, isSameNode);
+
+export function useProblem(id: number): string | undefined {
+  const session = useSession();
+  const [it, setIt] = useState(session.engine.problems.get(id));
+  useEffect(() => session.onSlow(() => setIt(session.engine.problems.get(id))), [session, id]);
+  return it;
+}
+
+/** What can be done with the nodes that are selected. */
+export function NodeMenu({ run }: { run: Record<'copy' | 'duplicate' | 'group' | 'ungroup' | 'remove' | 'keep', () => void> }) {
+  const { store } = useSession();
+  const selected = useStore(store, (it) => it.selected);
+  const isGroup = selected.size === 1 && store.node([...selected][0])?.kind === GROUP;
+  if (!selected.size) return <Menu><MenuLabel>Select a node first</MenuLabel></Menu>;
+  return (
+    <Menu>
+      <MenuItem shortcut="Ctrl+C" onSelect={run.copy}>Copy</MenuItem>
+      <MenuItem shortcut="Ctrl+D" onSelect={run.duplicate}>Duplicate</MenuItem>
+      <MenuDivider />
+      {isGroup ? <MenuItem shortcut="Ctrl+Shift+G" onSelect={run.ungroup}>Ungroup</MenuItem> : <MenuItem shortcut="Ctrl+G" onSelect={run.group}>Group</MenuItem>}
+      {isGroup && <MenuItem onSelect={run.keep}>Keep in the library</MenuItem>}
+      <MenuDivider />
+      <MenuItem danger shortcut="Del" onSelect={run.remove}>Delete</MenuItem>
+    </Menu>
+  );
+}

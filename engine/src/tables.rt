@@ -1,0 +1,141 @@
+//! Tables: reading them, and the nodes that change them.
+
+use crate::kinds::{filter, join, sort};
+use crate::value::Table;
+use std::collections::HashMap;
+
+/// A cell as a number. Thousands separators, currency and percent signs are left out.
+pub fn number(cell: &str) -> Option<f32> {
+    let plain: String = cell.chars().filter(|c| !matches!(c, ',' | '$' | '€' | '£' | '%' | ' ')).collect();
+    match plain.parse::<f32>() {
+        Ok(it) if it.is_finite() => Some(it),
+        _ => None,
+    }
+}
+
+impl Table {
+    /// Reads CSV, or TSV if the first line has a tab.
+    pub fn read(text: &str) -> Table {
+        let comma = if text.split('\n').next().unwrap_or("").contains('\t') { '\t' } else { ',' };
+        let mut rows: Vec<Vec<String>> = Vec::new();
+        let mut row: Vec<String> = Vec::new();
+        let mut cell = String::new();
+        let mut is_quoted = false;
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            if is_quoted {
+                if c != '"' {
+                    cell.push(c);
+                } else if chars.peek() == Some(&'"') {
+                    cell.push('"');
+                    chars.next();
+                } else {
+                    is_quoted = false;
+                }
+            } else if c == '"' && cell.is_empty() {
+                is_quoted = true;
+            } else if c == comma {
+                row.push(std::mem::take(&mut cell));
+            } else if c == '\n' {
+                row.push(std::mem::take(&mut cell));
+                rows.push(std::mem::take(&mut row));
+            } else if c != '\r' {
+                cell.push(c);
+            }
+        }
+        if !cell.is_empty() || !row.is_empty() {
+            row.push(cell);
+            rows.push(row);
+        }
+        rows.retain(|it| it.len() > 1 || !it[0].is_empty());
+        if rows.is_empty() {
+            return Table::default();
+        }
+        let columns: Vec<String> = rows.remove(0).iter().map(|it| it.trim().to_string()).collect();
+        for it in &mut rows {
+            it.resize(columns.len(), String::new());
+        }
+        Table { columns, rows }
+    }
+
+    /// A column by its name, or else by its number, from 1 on.
+    pub fn column(&self, name: &str) -> Option<usize> {
+        let name = name.trim();
+        if name.is_empty() {
+            return None;
+        }
+        self.columns.iter().position(|it| it == name).or_else(|| match name.parse::<usize>() {
+            Ok(n) if n > 0 && n <= self.columns.len() => Some(n - 1),
+            _ => None,
+        })
+    }
+    /// The first column with a number in each row.
+    pub fn first_numbers(&self) -> Option<usize> {
+        (0..self.columns.len()).find(|c| !self.rows.is_empty() && self.rows.iter().all(|row| number(&row[*c]).is_some()))
+    }
+
+    pub fn filtered(&self, now: &[f32], words: &[String]) -> Table {
+        let Some(c) = self.column(&words[filter::COLUMN]) else { return self.clone() };
+        let wanted = words[filter::VALUE].trim();
+        let limit = number(wanted);
+        let test = now[filter::TEST] as u32;
+        let passes = |cell: &str| match test {
+            0 => cell.trim() == wanted,
+            1 => cell.trim() != wanted,
+            2 => cell.to_lowercase().contains(&wanted.to_lowercase()),
+            _ => match (number(cell), limit) {
+                (Some(a), Some(b)) => if test == 3 { a > b } else { a < b },
+                _ => false,
+            },
+        };
+        Table { columns: self.columns.clone(), rows: self.rows.iter().filter(|it| passes(&it[c])).cloned().collect() }
+    }
+
+    pub fn sorted(&self, now: &[f32], words: &[String]) -> Table {
+        let mut it = self.clone();
+        if let Some(c) = self.column(&words[sort::COLUMN]) {
+            // Numbers go by size, and words by the alphabet, after them.
+            it.rows.sort_by(|a, b| match (number(&a[c]), number(&b[c])) {
+                (Some(x), Some(y)) => x.total_cmp(&y),
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                _ => a[c].cmp(&b[c]),
+            });
+            if now[sort::DOWN] > 0.5 {
+                it.rows.reverse();
+            }
+        }
+        if now[sort::LIMIT] >= 1.0 {
+            it.rows.truncate(now[sort::LIMIT] as usize);
+        }
+        it
+    }
+
+    pub fn joined(&self, other: &Table, words: &[String]) -> Table {
+        let name = &words[join::COLUMN];
+        let (Some(mine), Some(theirs)) = (self.column(name), other.column(name)) else { return self.clone() };
+        let mut places: HashMap<&str, usize> = HashMap::new();
+        for (i, row) in other.rows.iter().enumerate() {
+            places.entry(row[theirs].trim()).or_insert(i);
+        }
+        let others = |row: &[String]| -> Vec<String> { row.iter().enumerate().filter(|it| it.0 != theirs).map(|it| it.1.clone()).collect() };
+        let mut it = self.clone();
+        it.columns.extend(others(&other.columns));
+        let blank = vec![String::new(); other.columns.len()];
+        for row in &mut it.rows {
+            let found = places.get(row[mine].trim()).map(|i| &other.rows[*i]);
+            row.extend(others(found.unwrap_or(&blank)));
+        }
+        it
+    }
+
+    /// The first rows, for the editor: cells apart by the unit separator, and rows by the record separator.
+    pub fn shown(&self, most: usize) -> String {
+        let mut text = self.columns.join("\u{1f}");
+        for row in self.rows.iter().take(most) {
+            text.push('\u{1e}');
+            text.push_str(&row.join("\u{1f}"));
+        }
+        text
+    }
+}

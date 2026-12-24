@@ -1,0 +1,270 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Kaleidoscope",
+ "width": 1280,
+ "height": 720,
+ "length": 30,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "time",
+   "x": 0,
+   "y": 25,
+   "settings": {
+    "tempo": 60
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "gradient",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "shape": 2,
+    "from": [
+     1,
+     0.30980392156862746,
+     0.4823529411764706
+    ],
+    "middle": [
+     1,
+     0.7215686274509804,
+     0.30196078431372547
+    ],
+    "to": [
+     0.22745098039215686,
+     0.4196078431372549,
+     1
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 2
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "offset",
+     "part": 0,
+     "from": {
+      "node": 1,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.08
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "noise",
+   "x": 0,
+   "y": 291,
+   "settings": {
+    "scale": 5,
+    "speed": 0.35,
+    "detail": 2,
+    "contrast": 2.2,
+    "low": 0,
+    "high": 1,
+    "channels": 1,
+    "seed": 1,
+    "color": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "threshold",
+   "x": 280,
+   "y": 266,
+   "settings": {
+    "level": 0.62,
+    "soft": 0.02,
+    "dark": [
+     0,
+     0,
+     0
+    ],
+    "bright": [
+     1,
+     1,
+     1
+    ]
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "blend",
+   "x": 560,
+   "y": 133,
+   "settings": {
+    "mode": 3,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Ink"
+  },
+  {
+   "id": 6,
+   "kind": "feedback",
+   "x": 560,
+   "y": 504,
+   "settings": {
+    "keep": 0.965,
+    "zoom": 1.022,
+    "turn": 0.6,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1.4
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 7,
+   "kind": "wave",
+   "x": 280,
+   "y": 504,
+   "settings": {
+    "shape": 0,
+    "speed": 0.07,
+    "low": -1,
+    "high": 1,
+    "phase": 0,
+    "channels": 1,
+    "spread": 0.1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 8,
+   "kind": "blend",
+   "x": 840,
+   "y": 319,
+   "settings": {
+    "mode": 5,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "warp",
+   "x": 1120,
+   "y": 319,
+   "settings": {
+    "how": 4,
+    "amount": 0.1,
+    "scale": 8,
+    "speed": 0.1
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Mirrors"
+  },
+  {
+   "id": 10,
+   "kind": "color",
+   "x": 1400,
+   "y": 319,
+   "settings": {
+    "brightness": 1,
+    "contrast": 1.15,
+    "saturation": 1.15,
+    "hue": 0,
+    "gamma": 1,
+    "tint": [
+     1,
+     1,
+     1
+    ],
+    "invert": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 11,
+   "kind": "screen",
+   "x": 1680,
+   "y": 319,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

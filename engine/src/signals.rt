@@ -1,0 +1,322 @@
+//! The nodes whose result is a signal or an event.
+
+use crate::kinds::*;
+use crate::maths::{self, TURN, mix};
+use crate::value::Signal;
+
+/// What a node keeps from one frame to the next: a number or a list for each channel.
+#[derive(Default)]
+pub struct Memory {
+    pub numbers: Vec<f32>,
+    pub lists: Vec<Vec<f32>>,
+}
+
+pub fn wave(now: &[f32], time: f32) -> Signal {
+    let count = now[wave::CHANNELS].max(1.0) as usize;
+    let values: Vec<f32> = (0..count).map(|c| {
+        let t = time * now[wave::SPEED] + now[wave::PHASE] + c as f32 * now[wave::SPREAD];
+        let t = t - t.floor();
+        let y = match now[wave::SHAPE] as u32 {
+            0 => 0.5 - 0.5 * maths::cos(t * TURN),
+            1 => 1.0 - (2.0 * t - 1.0).abs(),
+            2 => t,
+            _ => (t < 0.5) as u32 as f32,
+        };
+        mix(now[wave::LOW], now[wave::HIGH], y)
+    }).collect();
+    Signal::of(&values)
+}
+
+pub fn noise(now: &[f32], time: f32) -> Signal {
+    let count = now[noise::CHANNELS].max(1.0) as usize;
+    let values: Vec<f32> = (0..count).map(|c| {
+        let (mut sum, mut size, mut pace) = (0.0, 0.5, 1.0);
+        for i in 0..now[noise::DETAIL].max(1.0) as usize {
+            sum += size * maths::noise(time * now[noise::SPEED] * 3.0 * pace, c as f32 * 1.7 + 0.31 + i as f32 * 9.1, now[noise::SEED] * 3.3 + 0.53);
+            size *= 0.5;
+            pace *= 2.0;
+        }
+        mix(now[noise::LOW], now[noise::HIGH], (0.5 + sum * now[noise::CONTRAST]).max(0.0).min(1.0))
+    }).collect();
+    Signal::of(&values)
+}
+
+/// Two signals into one, sample by sample. The result has the channels and samples of the larger.
+fn both(a: &Signal, b: &Signal, does: impl Fn(f32, f32) -> f32) -> Signal {
+    let count = a.channels.len().max(b.channels.len());
+    let samples = a.samples().max(b.samples());
+    let channels = (0..count).map(|c| (0..samples).map(|i| does(a.at(c, i), b.at(c, i))).collect()).collect();
+    let names = if a.channels.len() >= b.channels.len() { a.names.clone() } else { b.names.clone() };
+    Signal { names, rate: a.rate.max(b.rate), channels }
+}
+
+pub fn math(now: &[f32], a: &Signal, b: Option<&Signal>) -> Signal {
+    let plain = Signal::of(&[now[math::B]]);
+    let does = now[math::DOES] as u32;
+    let add = now[math::ADD];
+    both(a, b.unwrap_or(&plain), |a, b| add + match does {
+        0 => a + b,
+        1 => a - b,
+        2 => a * b,
+        3 => if b == 0.0 { 0.0 } else { a / b },
+        4 => a.min(b),
+        5 => a.max(b),
+        6 => maths::power(a.max(0.0), b),
+        _ => (a - b).abs(),
+    })
+}
+
+pub fn mixed(now: &[f32], a: &Signal, b: &Signal) -> Signal {
+    let amount = now[mix::AMOUNT];
+    match now[mix::HOW] as u32 {
+        0 => both(a, b, |a, b| mix(a, b, amount)),
+        1 => both(a, b, |a, b| a + b * amount),
+        _ => {
+            let mut it = a.clone();
+            if !it.names.is_empty() || !b.names.is_empty() {
+                it.names = (0..a.channels.len()).map(|c| a.name(c)).chain((0..b.channels.len()).map(|c| b.name(c))).collect();
+            }
+            it.channels.extend(b.channels.iter().cloned());
+            it.rate = a.rate.max(b.rate);
+            it
+        }
+    }
+}
+
+pub fn remap(now: &[f32], it: &Signal) -> Signal {
+    let (low, high) = (now[remap::FROM_LOW], now[remap::FROM_HIGH]);
+    let width = if high == low { 1.0 } else { high - low };
+    it.map(|_, x| {
+        let mut t = (x - low) / width;
+        if now[remap::CLAMP] > 0.5 {
+            t = t.max(0.0).min(1.0);
+        }
+        let curved = if t < 0.0 { -maths::power(-t, now[remap::CURVE]) } else { maths::power(t, now[remap::CURVE]) };
+        mix(now[remap::TO_LOW], now[remap::TO_HIGH], curved)
+    })
+}
+
+pub fn smooth(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
+    let samples = it.samples().max(1);
+    let rise = maths::share(dt / samples as f32, now[smooth::RISE]);
+    let fall = maths::share(dt / samples as f32, now[smooth::FALL]);
+    for c in memory.numbers.len()..it.channels.len() {
+        memory.numbers.push(it.at(c, 0));
+    }
+    let kept = &mut memory.numbers;
+    it.map(|c, x| {
+        let before = kept[c];
+        kept[c] = before + (x - before) * if x > before { rise } else { fall };
+        kept[c]
+    })
+}
+
+pub fn delay(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
+    let samples = it.samples().max(1);
+    let back = if it.rate > 0.0 { now[delay::SECONDS] * it.rate } else { now[delay::SECONDS] / if dt > 0.0 { dt } else { 1.0 / 60.0 } } as usize;
+    memory.lists.resize(it.channels.len(), Vec::new());
+    let mut result = it.clone();
+    for (c, list) in memory.lists.iter_mut().enumerate() {
+        if dt > 0.0 {
+            list.extend_from_slice(&it.channels[c]);
+        }
+        // Room for five seconds more than what is needed, so that the setting can move.
+        let most = back + samples;
+        if list.len() > 2 * most + 480_000 {
+            list.drain(..list.len() - most);
+        }
+        let end = list.len();
+        for i in 0..samples.min(result.channels[c].len()) {
+            let place = (end + i) as i64 - (samples + back) as i64;
+            result.channels[c][i] = if place >= 0 && (place as usize) < end { list[place as usize] } else { 0.0 };
+        }
+    }
+    result
+}
+
+pub fn hold(it: &Signal, when: &[f32], memory: &mut Memory) -> Signal {
+    if !when.is_empty() || memory.numbers.len() != it.channels.len() {
+        memory.numbers = (0..it.channels.len()).map(|c| it.last(c)).collect();
+    }
+    Signal { names: it.names.clone(), ..Signal::of(&memory.numbers) }
+}
+
+/// An event when the level jumps over its usual level. `numbers` has the usual level, the last
+/// level, and the seconds since the last event.
+pub fn beat(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Option<f32> {
+    if dt <= 0.0 {
+        return None;
+    }
+    let mut sum = 0.0;
+    let mut count = 0;
+    for channel in &it.channels {
+        for x in channel {
+            sum += if it.rate > 0.0 { x * x } else { x.abs() };
+            count += 1;
+        }
+    }
+    let mean = sum / count.max(1) as f32;
+    let level = if it.rate > 0.0 { mean.sqrt() } else { mean };
+    if memory.numbers.is_empty() {
+        memory.numbers = vec![level, level, 10.0];
+        return None;
+    }
+    let (usual, before, since) = (memory.numbers[0], memory.numbers[1], memory.numbers[2] + dt);
+    let is_beat = level > usual * now[beat::JUMP] && level > before && level > now[beat::FLOOR] && since >= now[beat::GAP];
+    memory.numbers = vec![usual + (level - usual) * maths::share(dt, 2.0), level, if is_beat { 0.0 } else { since }];
+    if is_beat { Some(level) } else { None }
+}
+
+/// `numbers` has the seconds since the event, how strong it was, and the level it began from.
+pub fn envelope(now: &[f32], events: &[f32], dt: f32, memory: &mut Memory) -> Signal {
+    let level = |m: &[f32]| -> f32 {
+        let (age, strength, start) = (m[0], m[1], m[2]);
+        let (rise, stay, fall) = (now[envelope::RISE], now[envelope::STAY], now[envelope::FALL]);
+        if age < rise {
+            mix(start, strength, age / rise)
+        } else if age < rise + stay {
+            strength
+        } else if age < rise + stay + fall {
+            strength * maths::power(1.0 - (age - rise - stay) / fall, now[envelope::CURVE])
+        } else {
+            0.0
+        }
+    };
+    if memory.numbers.is_empty() {
+        memory.numbers = vec![1e9, 0.0, 0.0];
+    }
+    memory.numbers[0] += dt;
+    if !events.is_empty() {
+        let before = level(&memory.numbers);
+        memory.numbers = vec![0.0, 1.0, before];
+    }
+    Signal::of(&[level(&memory.numbers)])
+}
+
+pub fn count(now: &[f32], events: &[f32], restart: &[f32], memory: &mut Memory) -> Signal {
+    memory.numbers.resize(1, 0.0);
+    if !restart.is_empty() {
+        memory.numbers[0] = 0.0;
+    }
+    let mut n = memory.numbers[0] + events.len() as f32 * now[count::STEP];
+    let until = now[count::UNTIL];
+    if until > 0.0 && n.abs() >= until {
+        n = n % until;
+    }
+    memory.numbers[0] = n;
+    Signal::of(&[n])
+}
+
+pub fn accumulate(now: &[f32], it: &Signal, restart: &[f32], dt: f32, memory: &mut Memory) -> Signal {
+    memory.numbers.resize(it.channels.len(), 0.0);
+    for (c, place) in memory.numbers.iter_mut().enumerate() {
+        if !restart.is_empty() {
+            *place = 0.0;
+        }
+        *place += it.last(c) * now[accumulate::TIMES] * dt;
+        let wrap = now[accumulate::WRAP];
+        if wrap > 0.0 {
+            *place -= wrap * (*place / wrap).floor();
+        }
+    }
+    Signal { names: it.names.clone(), ..Signal::of(&memory.numbers) }
+}
+
+/// The answer, and whether it just turned to yes.
+pub fn logic(now: &[f32], a: &Signal, b: Option<&Signal>, memory: &mut Memory) -> (Signal, bool) {
+    let plain = Signal::of(&[now[logic::B]]);
+    let b = b.unwrap_or(&plain);
+    let test = now[logic::TEST] as u32;
+    let values: Vec<f32> = (0..a.channels.len()).map(|c| {
+        let (x, y) = (a.last(c), b.last(c));
+        (match test {
+            0 => x > y,
+            1 => x < y,
+            2 => x > 0.5 && y > 0.5,
+            3 => x > 0.5 || y > 0.5,
+            _ => x <= 0.5,
+        }) as u32 as f32
+    }).collect();
+    let turned = values.iter().enumerate().any(|(c, x)| *x > 0.5 && memory.numbers.get(c).copied().unwrap_or(1.0) < 0.5);
+    memory.numbers = values.clone();
+    (Signal::of(&values), turned)
+}
+
+const WINDOW: usize = 2048;
+
+/// Bands from low to high. `lists[0]` has the last sound, and `numbers` each band's level.
+pub fn spectrum(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
+    let bands = now[spectrum::BANDS].max(1.0) as usize;
+    memory.numbers.resize(bands, 0.0);
+    if memory.lists.is_empty() {
+        memory.lists = vec![vec![0.0; WINDOW]];
+    }
+    if dt > 0.0 {
+        let list = &mut memory.lists[0];
+        for i in 0..it.samples() {
+            let sum: f32 = (0..it.channels.len()).map(|c| it.at(c, i)).sum();
+            list.push(sum / it.channels.len().max(1) as f32);
+        }
+        let extra = list.len() - WINDOW;
+        list.drain(..extra);
+
+        let mut real: Vec<f32> = list.iter().enumerate().map(|(i, x)| x * (0.5 - 0.5 * maths::cos(TURN * i as f32 / WINDOW as f32))).collect();
+        let mut imaginary = vec![0.0; WINDOW];
+        transform(&mut real, &mut imaginary);
+        let step = if it.rate > 0.0 { it.rate } else { 60.0 } / WINDOW as f32;
+        let (low, high) = (now[spectrum::LOW].max(1.0), now[spectrum::HIGH].max(now[spectrum::LOW] + 1.0));
+        let grows = (high / low).ln();
+        let edge = |band: usize| low * (grows * band as f32 / bands as f32).exp() / step;
+        let fall = maths::share(dt, now[spectrum::FALL]);
+        for band in 0..bands {
+            let first = (edge(band) as usize).max(1).min(WINDOW / 2 - 1);
+            let end = (edge(band + 1) as usize).max(first + 1).min(WINDOW / 2);
+            let mut most = 0.0f32;
+            for i in first..end {
+                most = most.max(real[i] * real[i] + imaginary[i] * imaginary[i]);
+            }
+            // The square root brings quiet bands closer to loud ones.
+            let level = (most.sqrt() * 4.0 / WINDOW as f32).sqrt() * now[spectrum::GAIN];
+            let before = memory.numbers[band];
+            memory.numbers[band] = if level > before { level } else { before + (level - before) * fall };
+        }
+    }
+    Signal::of(&memory.numbers)
+}
+
+/// The Fourier transform, in place.
+fn transform(real: &mut [f32], imaginary: &mut [f32]) {
+    let n = real.len();
+    let mut j = 0;
+    for i in 1..n {
+        let mut bit = n >> 1;
+        while j & bit != 0 {
+            j ^= bit;
+            bit >>= 1;
+        }
+        j |= bit;
+        if i < j {
+            real.swap(i, j);
+            imaginary.swap(i, j);
+        }
+    }
+    let mut size = 2;
+    while size <= n {
+        let half = size / 2;
+        for k in 0..half {
+            let angle = -TURN * k as f32 / size as f32;
+            let (c, s) = (maths::cos(angle), maths::sin(angle));
+            let mut at = k;
+            while at < n {
+                let (x, y) = (real[at + half], imaginary[at + half]);
+                let (tx, ty) = (x * c - y * s, x * s + y * c);
+                real[at + half] = real[at] - tx;
+                imaginary[at + half] = imaginary[at] - ty;
+                real[at] += tx;
+                imaginary[at] += ty;
+                at += size;
+            }
+        }
+        size *= 2;
+    }
+}

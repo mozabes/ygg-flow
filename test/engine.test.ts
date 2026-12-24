@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { CATALOG } from '../nodes/catalog.ts';
+import { flowOf, openFake, type Given } from './fake.ts';
+
+const near = (a: number, b: number, off = 0.01) => assert.ok(Math.abs(a - b) <= off, `${a} should be ${b}`);
+const RATE = 48000;
+const tone = (hertz: number, loud = 0.5) => (_: number, time: number, dt: number): Given => ({
+  rate: RATE, channels: [Array.from({ length: Math.round(dt * RATE) }, (_, i) => loud * Math.sin(2 * Math.PI * hertz * (time + i / RATE)))],
+});
+
+/** A source for each type of wire. */
+const SOURCES: Record<string, [string, number]> = { signal: ['wave', 0], event: ['time', 1], image: ['gradient', 0], points: ['grid', 0], mesh: ['shapes', 0], table: ['table', 0], any: ['wave', 0] };
+
+test('every kind of node runs, with and without its inputs, and frees what it made', async () => {
+  const it = await openFake((_, time, dt) => tone(220)(_, time, dt));
+  for (const kind of CATALOG) {
+    for (const isWired of [false, true]) {
+      const kinds = [...new Set(kind.inputs.map((p) => SOURCES[p.type][0]))];
+      const flow = flowOf(...kinds.map((k) => [k] as [string]), [kind.kind, {}, isWired ? kind.inputs.map((p) => [kinds.indexOf(SOURCES[p.type][0]) + 1, SOURCES[p.type][1]]) : []]);
+      const id = kinds.length + 1;
+      it.setFlow(flow);
+      for (let i = 0; i < 40; i++) it.run([id], i / 60);
+      it.run([id], 2, 0);
+      it.program.small_view(it.app, id, 20, 20, 4);
+      it.list(id);
+      it.names(id);
+      it.program.restart(it.app);
+      it.run([id], 0);
+      if (isWired && kind.outputs.length && !['camera', 'picture', 'video', 'animation', 'text', 'model'].includes(kind.kind)) assert.notEqual(it.list(id)[0], 0, `${kind.kind} has nothing`);
+    }
+  }
+  it.setFlow(flowOf());
+  assert.equal(it.live.size, 0, 'something on the GPU was left');
+});
+
+test('signals', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(
+    ['formula', { code: 'x = t * 2\ny = x + 1 # and more\nz = clamp(-2^2, -10, 10) + max(1, 3) % 2' }],
+    ['math', { does: 0, b: 10 }, [[1, 0]]], ['remap', { fromHigh: 2, toLow: 10, toHigh: 20 }, [[1, 0]]], ['smooth', { rise: 1 }, [[1, 0]]],
+    ['delay', { seconds: 0.5 }, [[1, 0]]], ['accumulate', { times: 2 }, [[1, 0]]], ['logic', { b: 1 }, [[1, 0]]], ['mix', { how: 2 }, [[1, 0], [2, 0]]],
+  ));
+  for (let i = 0; i <= 60; i++) it.run([2, 3, 4, 5, 6, 7, 8], i / 60);
+  const x = it.values(1);
+  assert.equal(it.names(1), 'x\ny\nz');
+  near(x[0], 2); near(x[1], 3); near(x[2], -3);
+  near(it.values(2)[0], 12);
+  near(it.values(3)[0], 20);
+  assert.ok(it.values(4)[0] > 1 && it.values(4)[0] < 2);
+  near(it.values(5)[0], 1, 0.04);
+  near(it.values(6)[0], 2, 0.1);
+  assert.deepEqual(it.values(7).slice(0, 2), [1, 1]);
+  assert.equal(it.values(8).length, 6);
+});
+
+test('a formula with a mistake says where, and the last good one goes on', async () => {
+  const it = await openFake();
+  const flow = flowOf(['formula', { code: '5' }]);
+  it.setFlow(flow);
+  it.run([1], 0);
+  flow.nodes[0].settings.code = 'x = 1\ny = sin(2';
+  it.setFlow(flow);
+  it.run([1], 0);
+  assert.equal(it.problems.get(1), 'Line 2: A ) is missing');
+  assert.deepEqual(it.values(1), [5]);
+  for (const code of ['(('.repeat(500), '1 +', 'foo(1)', 'a0', '3..4', '=', '^', '-'.repeat(1000) + '1', 'sin()', 'é = 2', '2 ^ '.repeat(300) + '1']) {
+    flow.nodes[0].settings.code = code;
+    it.setFlow(flow);
+    it.run([1], 0);
+  }
+});
+
+test('keys, drives and clips', async () => {
+  const it = await openFake();
+  const flow = flowOf(['wave', { low: 3, high: 3 }], ['math', { does: 0, b: 0, add: 1 }, [[1, 0]]]);
+  flow.nodes[1].keys.add = [{ time: 1, value: 10, ease: 'straight' }, { time: 2, value: 20, ease: 'hold' }, { time: 3, value: 0, ease: 'smooth' }];
+  flow.nodes[1].drives = [{ key: 'b', part: 0, from: { node: 1, output: 0 }, channel: 0, amount: 100 }];
+  it.setFlow(flow);
+  for (const [time, value] of [[0, 313], [1.5, 318], [2.9, 323], [4, 303]]) {
+    it.run([2], time);
+    near(it.values(2)[0], value, 0.02);
+  }
+  flow.nodes[1].clip = [1, 2];
+  it.setFlow(flow);
+  it.run([2], 0.5);
+  assert.equal(it.list(2)[0], 0);
+  it.run([2], 1.5);
+  near(it.values(2)[0], 318);
+});
+
+test('events: beats of the timeline, envelopes and counts', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(['time', { tempo: 120 }], ['envelope', { rise: 0, fall: 0.25, curve: 1 }, [[1, 1]]], ['count', { until: 4 }, [[1, 1]]]));
+  const peaks: number[] = [];
+  for (let i = 0; i < 180; i++) {
+    it.run([2, 3], i / 60);
+    if (it.values(2)[0] === 1) peaks.push(i);
+  }
+  assert.deepEqual(peaks, [0, 30, 60, 90, 120, 150]);
+  assert.equal(it.values(3)[0], 2);
+});
+
+test('sound: a tone is in its band, and a jump is a beat', async () => {
+  const it = await openFake((node, time, dt) => tone(1000, node === 1 || time % 0.5 < 0.05 ? 0.8 : 0.01)(node, time, dt));
+  it.setFlow(flowOf(['audio'], ['spectrum', { bands: 8, low: 100, high: 10000 }, [[1, 0]]], ['microphone'], ['beat', {}, [[3, 0]]], ['count', {}, [[4, 0]]], ['speaker', {}, [[1, 0]]]));
+  for (let i = 0; i < 240; i++) it.run([2, 5, 6], i / 60);
+  const bands = it.values(2);
+  assert.equal(bands.indexOf(Math.max(...bands)), 4 - (bands[3] > bands[4] ? 1 : 0));
+  assert.ok(Math.max(...bands) > 0.5 && bands[0] < 0.2);
+  assert.ok([7, 8].includes(it.values(5)[0]), `${it.values(5)[0]} beats`);
+  assert.equal(it.spoken.length, 240 * 800);
+});
+
+test('tables', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(
+    ['table', { rows: 'city,people\n"Oslo, Norway","709,000"\nRome,2800000\nBern,134000' }], ['table', { rows: 'city,food\nRome,pasta\nBern,rösti' }],
+    ['filter', { column: 'people', test: 3, value: '500,000' }, [[1, 0]]], ['sort', { column: 'people' }, [[3, 0]]], ['join', { column: 'city' }, [[4, 0], [2, 0]]],
+    ['sample', { column: 'people', row: 1.5 }, [[4, 0]]], ['pointsFromTable', { y: 'people' }, [[1, 0]]],
+  ));
+  it.run([5, 6, 7], 0);
+  assert.deepEqual(it.table(5), [['city', 'people', 'food'], ['Rome', '2800000', 'pasta'], ['Oslo, Norway', '709,000', '']]);
+  near(it.values(6)[0], 1754500, 1);
+  assert.deepEqual(it.list(7), [4, 3]);
+});
+
+test('a loop through Feedback runs, and one without it leaves its nodes out', async () => {
+  const it = await openFake();
+  it.setFlow(flowOf(['gradient'], ['feedback', {}, [[3, 0]]], ['blend', {}, [[2, 0], [1, 0]]]));
+  for (let i = 0; i < 5; i++) it.run([3], i / 60);
+  assert.equal(it.list(3)[0], 3);
+  assert.equal(it.calls.get('gpu_copy'), 5);
+  it.setFlow(flowOf(['wave'], ['math', {}, [[3, 0]]], ['math', {}, [[2, 0]]], ['math', {}, [[1, 0]]]));
+  it.run([3, 4], 0);
+  assert.equal(it.list(3)[0], 0);
+  assert.equal(it.list(4)[0], 1);
+});
+
+test('nodes only run if something needs them, and stay as they were through a change of the graph', async () => {
+  const it = await openFake();
+  const flow = flowOf(['wave', { speed: 0, low: 1, high: 1 }], ['accumulate', {}, [[1, 0]]], ['wave']);
+  it.setFlow(flow);
+  for (let i = 0; i < 60; i++) it.run([2], i / 60);
+  assert.equal(it.list(3)[0], 0);
+  flow.nodes.unshift(...flowOf(['gradient']).nodes.map((n) => ({ ...n, id: 9 })));
+  it.setFlow(flow);
+  it.run([2], 1);
+  near(it.values(2)[0], 61 / 60);
+});

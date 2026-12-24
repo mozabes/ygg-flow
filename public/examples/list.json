@@ -1,0 +1,27 @@
+[
+ {
+  "file": "night-city.yggf",
+  "name": "Night city",
+  "about": "Music as a skyline that moves away from you."
+ },
+ {
+  "file": "swarm.yggf",
+  "name": "Swarm",
+  "about": "60,000 points that jump with the beat. Move the mouse over the output."
+ },
+ {
+  "file": "kaleidoscope.yggf",
+  "name": "Kaleidoscope",
+  "about": "Two loops of paint: feedback, then mirrors."
+ },
+ {
+  "file": "earthquakes.yggf",
+  "name": "Earthquakes today",
+  "about": "Live data from the USGS: how strong, how deep and where."
+ },
+ {
+  "file": "animation.yggf",
+  "name": "Animation in a loop",
+  "about": "A ygga file that leaves a trail."
+ }
+]

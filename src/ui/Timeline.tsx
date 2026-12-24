@@ -1,0 +1,204 @@
+import { Button, NumberInput, PauseIcon, PlayIcon, Select, SkipBackIcon, Stack, Text, TrashIcon } from '@mozabes/ygg-ui';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import * as edits from '../flow/edits.ts';
+import { useStore } from '../flow/store.ts';
+import { EASES, nameOf, settingOf, type Ease, type FlowNode, type Key } from '../flow/types.ts';
+import { useIsPlaying, useSession, useSlow } from './session.ts';
+import styles from './Timeline.module.css';
+
+export const clock = (time: number) => `${Math.floor(time / 60)}:${(time % 60).toFixed(2).padStart(5, '0')}`;
+
+type Chosen = { node: number; key: string; time: number } | null;
+type Lane = { id: string; node: FlowNode; key?: string; isSound?: boolean };
+
+/** Steps between the ruler's marks that people count in. */
+const step = (pixelsPerSecond: number) => [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find((it) => it * pixelsPerSecond >= 70) ?? 1200;
+
+export function Timeline() {
+  const session = useSession(), { store } = session;
+  const flow = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected);
+  const isPlaying = useIsPlaying();
+  const [chosen, setChosen] = useState<Chosen>(null);
+  const [zoom, setZoom] = useState(1);
+  const scroller = useRef<HTMLDivElement>(null), area = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), clockText = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState(800);
+  const lanes = useMemo<Lane[]>(() => flow.nodes.flatMap((node) => [
+    ...(node.kind === 'audio' ? [{ id: `${node.id} sound`, node, isSound: true }] : node.clip ? [{ id: `${node.id} clip`, node }] : []),
+    ...Object.keys(node.keys).map((key) => ({ id: `${node.id} ${key}`, node, key })),
+  ]), [flow]);
+
+  useEffect(() => {
+    const watch = new ResizeObserver(([it]) => setWidth(it.contentRect.width));
+    watch.observe(scroller.current!);
+    return () => watch.disconnect();
+  }, []);
+  const long = Math.max(200, width * zoom - 24), perSecond = long / flow.length;
+
+  useEffect(() => {
+    const show = () => {
+      if (head.current) head.current.style.transform = `translateX(${session.time * perSecond}px)`;
+      if (clockText.current) clockText.current.textContent = clock(session.time);
+    };
+    show();
+    return session.onFrame(show);
+  }, [session, perSecond]);
+
+  const timeAt = (e: { clientX: number }) => Math.max(0, Math.min(flow.length, (e.clientX - area.current!.getBoundingClientRect().left) / perSecond));
+  const drag = (e: React.PointerEvent, go: (time: number) => void) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const move = (m: PointerEvent) => go(timeAt(m));
+    const up = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  };
+  const near = (time: number) => Number(time.toFixed(2));
+
+  const marks = useMemo(() => {
+    const each = step(perSecond);
+    return Array.from({ length: Math.floor(flow.length / each) + 1 }, (_, i) => i * each);
+  }, [perSecond, flow.length]);
+
+  const chosenKey = chosen && flow.nodes.find((it) => it.id === chosen.node)?.keys[chosen.key]?.find((k) => Math.abs(k.time - chosen.time) < 0.005);
+  const editKey = (to: Partial<Key>) => {
+    if (!chosen || !chosenKey) return;
+    const next = { ...chosenKey, ...to };
+    store.edit((it) => edits.setKeys(it, chosen.node, chosen.key, [...(edits.byId(it).get(chosen.node)?.keys[chosen.key] ?? []).filter((k) => Math.abs(k.time - chosen.time) > 0.005 && Math.abs(k.time - next.time) > 0.005), next]), 'key');
+    setChosen({ ...chosen, time: next.time });
+  };
+  const removeKey = () => {
+    if (!chosen) return;
+    store.edit((it) => edits.setKeys(it, chosen.node, chosen.key, (edits.byId(it).get(chosen.node)?.keys[chosen.key] ?? []).filter((k) => Math.abs(k.time - chosen.time) > 0.005)));
+    setChosen(null);
+  };
+  useEffect(() => {
+    if (!chosenKey) return;
+    const press = (e: KeyboardEvent) => {
+      if ((e.key !== 'Delete' && e.key !== 'Backspace') || (e.target as Element).matches('input, textarea')) return;
+      e.stopImmediatePropagation();
+      removeKey();
+    };
+    addEventListener('keydown', press, { capture: true });
+    return () => removeEventListener('keydown', press, { capture: true });
+  });
+
+  return (
+    <section className={styles.timeline} aria-label="Timeline">
+      <Stack direction="row" gap="medium" align="center" className={styles.bar}>
+        <Button size="small" variant="text" circle aria-label="Back to the start" onClick={() => session.seek(0)}><SkipBackIcon /></Button>
+        <Button size="small" variant="primary" circle aria-label={isPlaying ? 'Pause' : 'Play'} onClick={() => session.play()}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</Button>
+        <Text as="span" numeric size="small"><span ref={clockText} /> <span className={styles.faint}>of {clock(flow.length)}</span></Text>
+        {chosen && chosenKey && (
+          <Stack direction="row" gap="small" align="center" className={styles.keyEdit}>
+            <Text as="span" size="small" tone="muted">{nameOf(store.node(chosen.node)!)}, {settingOf(store.node(chosen.node)!, chosen.key)?.label.toLowerCase()}</Text>
+            <NumberInput size="small" aria-label="Value" value={chosenKey.value} step={0.01} onChange={(value) => editKey({ value })} />
+            <Select size="small" inline aria-label="How it goes on" value={chosenKey.ease} onChange={(e) => editKey({ ease: e.target.value as Ease })}>
+              {EASES.map((it) => <option key={it} value={it}>{it[0].toUpperCase() + it.slice(1)}</option>)}
+            </Select>
+            <Button size="small" variant="text" circle aria-label="Delete the key" onClick={removeKey}><TrashIcon /></Button>
+          </Stack>
+        )}
+        <Stats />
+      </Stack>
+      <div className={styles.body}>
+        <div className={styles.names}>
+          <div className={styles.corner} />
+          {lanes.map((it) => (
+            <button key={it.id} type="button" className={styles.name} data-selected={selected.has(it.node.id) || undefined} onClick={() => { store.enter(it.node.within); store.select([it.node.id]); }}>
+              {nameOf(it.node)}{it.key ? <span className={styles.faint}> {settingOf(it.node, it.key)?.label.toLowerCase()}</span> : null}
+            </button>
+          ))}
+        </div>
+        <div ref={scroller} className={styles.scroller} onWheel={(e) => { if (e.ctrlKey || e.altKey) setZoom((it) => Math.min(40, Math.max(1, it * Math.exp(-e.deltaY * 0.002)))); }}>
+          <div ref={area} className={styles.area} style={{ width: long }}>
+            <div className={styles.ruler} onPointerDown={(e) => { session.seek(timeAt(e)); drag(e, (time) => session.seek(time)); }}>
+              {marks.map((it) => <span key={it} style={{ left: it * perSecond }}>{it >= 60 ? `${Math.floor(it / 60)}:${String(Math.round(it % 60)).padStart(2, '0')}` : `${Number(it.toFixed(2))}s`}</span>)}
+            </div>
+            {lanes.map((lane) => {
+              const { node, key } = lane;
+              if (!key) {
+                const [start, end] = node.clip ?? [0, flow.length];
+                const set = (clip: [number, number]) => store.edit((it) => edits.change(it, node.id, { clip }), `clip ${node.id}`);
+                return (
+                  <div key={lane.id} className={styles.lane}>
+                    <div
+                      className={styles.clip} data-sound={lane.isSound || undefined} style={{ left: start * perSecond, width: (end - start) * perSecond }}
+                      onPointerDown={(e) => {
+                        store.select([node.id]);
+                        if (!node.clip) return;
+                        const grabbed = timeAt(e) - start;
+                        drag(e, (time) => { const to = near(Math.max(0, Math.min(flow.length - (end - start), time - grabbed))); set([to, near(to + end - start)]); });
+                      }}
+                    >
+                      {lane.isSound && <Waveform node={node.id} file={String(node.settings.file)} width={(end - start) * perSecond} seconds={end - start} />}
+                      <i data-end="start" onPointerDown={(e) => drag(e, (time) => set([near(Math.min(time, end - 0.05)), end]))} />
+                      <i data-end="end" onPointerDown={(e) => drag(e, (time) => set([start, near(Math.max(time, start + 0.05))]))} />
+                    </div>
+                  </div>
+                );
+              }
+              const keys = node.keys[key];
+              return (
+                <div key={lane.id} className={styles.lane} onDoubleClick={(e) => {
+                  const time = near(timeAt(e)), before = [...keys].reverse().find((k) => k.time <= time) ?? keys[0];
+                  store.edit((it) => edits.setKey(it, node.id, key, { ...before, time }));
+                  setChosen({ node: node.id, key, time });
+                }}>
+                  <div className={styles.span} style={{ left: keys[0].time * perSecond, width: (keys.at(-1)!.time - keys[0].time) * perSecond }} />
+                  {keys.map((k, i) => (
+                    <button
+                      key={i} type="button" className={styles.key} style={{ left: k.time * perSecond }} aria-label={`Key at ${clock(k.time)}: ${k.value}`}
+                      data-chosen={(chosen?.node === node.id && chosen.key === key && Math.abs(chosen.time - k.time) < 0.005) || undefined}
+                      onDoubleClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => {
+                        store.select([node.id]);
+                        setChosen({ node: node.id, key, time: k.time });
+                        const others = keys.filter((o) => o !== k), merge = `key ${performance.now()}`;
+                        drag(e, (time) => {
+                          const to = near(time);
+                          if (others.some((o) => Math.abs(o.time - to) < 0.01)) return;
+                          store.edit((it) => edits.setKeys(it, node.id, key, [...others, { ...k, time: to }]), merge);
+                          setChosen({ node: node.id, key, time: to });
+                        });
+                      }}
+                    />
+                  ))}
+                </div>
+              );
+            })}
+            <div ref={head} className={styles.head} />
+          </div>
+          {!lanes.length && <Text size="small" tone="muted" className={styles.hint}>Press the diamond beside a setting to move it over time.</Text>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const read = (it: ReturnType<typeof useSession>) => `${it.stats.frames} frames a second, ${it.stats.engine.toFixed(1)} ms each`;
+function Stats() {
+  return <Text as="span" size="xSmall" tone="muted" numeric className={styles.stats}>{useSlow(read)}</Text>;
+}
+
+const Waveform = memo(function Waveform({ node, file, width, seconds }: { node: number; file: string; width: number; seconds: number }) {
+  const session = useSession(), canvas = useRef<HTMLCanvasElement>(null);
+  const isThere = useSlow(useMemo(() => (it: typeof session) => (it.engine.sources.soundOf(node)?.length ?? 0), [node, session]));
+  useEffect(() => {
+    const it = canvas.current!, sound = session.engine.sources.soundOf(node), w = (it.width = Math.min(4000, Math.max(1, Math.round(width)))), h = (it.height = 26);
+    const context = it.getContext('2d')!;
+    context.clearRect(0, 0, w, h);
+    if (!sound) return;
+    context.fillStyle = getComputedStyle(it).color;
+    const data = sound.getChannelData(0), per = (seconds * sound.sampleRate) / w, skip = Math.max(1, Math.floor(per / 60));
+    for (let x = 0; x < w; x++) {
+      let most = 0;
+      for (let i = Math.floor(x * per); i < (x + 1) * per; i += skip) most = Math.max(most, Math.abs(data[i % data.length]));
+      const tall = Math.max(1, Math.min(1, most) * h);
+      context.fillRect(x, (h - tall) / 2, 1, tall);
+    }
+  }, [session, node, file, width, seconds, isThere]);
+  return <canvas ref={canvas} aria-hidden="true" />;
+});

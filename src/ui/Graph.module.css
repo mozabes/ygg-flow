@@ -1,0 +1,149 @@
+.graph {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--flow-graph);
+  background-image: radial-gradient(circle, var(--flow-dot) 1px, transparent 1.2px);
+  background-position: var(--x, 0) var(--y, 0);
+  background-size: var(--grid, 28px) var(--grid, 28px);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.graph:active { cursor: grabbing; }
+.layer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
+.hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--ygg-spacing-medium);
+}
+
+.wires {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+}
+.wire {
+  fill: none;
+  stroke-width: 2;
+  stroke-opacity: 0.6;
+  pointer-events: none;
+}
+.wire[data-drive] { stroke-dasharray: 2 5; stroke-linecap: round; }
+.wire[data-pull] { stroke-opacity: 1; stroke-width: 2.5; }
+.wires g[data-lit] .wire { stroke-opacity: 1; }
+.wires g:hover .wire, .wires g[data-chosen] .wire { stroke-opacity: 1; stroke-width: 4; }
+.reach {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.node {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--ygg-panel-border-color);
+  border-radius: var(--ygg-border-radius-large);
+  background: var(--ygg-panel-background-color);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+  cursor: default;
+}
+.node:hover { border-color: var(--ygg-input-border-color-hover); }
+.node[data-selected] {
+  border-color: var(--node);
+  background: color-mix(in oklch, var(--node) 9%, var(--ygg-panel-background-color));
+}
+.node[data-group] { border-style: dashed; }
+.node[data-problem] { border-color: var(--ygg-spectrum-coral); }
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--ygg-spacing-x-small);
+  box-sizing: border-box;
+  height: 37px;
+  padding-inline: var(--ygg-spacing-small);
+  font-size: var(--ygg-font-size-small);
+  font-weight: var(--ygg-font-weight-medium);
+  color: var(--ygg-text-strong);
+}
+.title::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--ygg-border-radius-small);
+  background: var(--node);
+  content: '';
+}
+.title[data-driven]::after {
+  position: absolute;
+  inset-inline-start: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--ygg-border-radius-circle);
+  background: var(--ygg-spectrum-amber);
+  content: '';
+}
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kind { margin-inline-start: auto; color: var(--ygg-text-faint); font-weight: var(--ygg-font-weight-normal); font-size: var(--ygg-font-size-x-small); white-space: nowrap; }
+.preview {
+  height: 118px;
+  margin-inline: var(--ygg-spacing-2x-small);
+  border-radius: var(--ygg-border-radius-medium);
+  background: var(--flow-stage);
+  overflow: hidden;
+}
+.problem {
+  height: 100%;
+  padding: var(--ygg-spacing-small);
+  overflow: auto;
+  background: var(--ygg-tint-danger-background);
+}
+
+.port {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  width: 50%;
+  color: var(--ygg-text-muted);
+  font-size: var(--ygg-font-size-x-small);
+  cursor: crosshair;
+}
+.port[data-side='input'] { left: 0; padding-inline-start: var(--ygg-spacing-small); }
+.port[data-side='output'] { right: 0; justify-content: flex-end; padding-inline-end: var(--ygg-spacing-small); }
+.portName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.port::before {
+  position: absolute;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--port);
+  border-radius: var(--ygg-border-radius-circle);
+  background: var(--ygg-panel-background-color);
+  content: '';
+}
+.port[data-wired]::before { background: var(--port); }
+.port[data-side='input']::before { left: -6px; }
+.port[data-side='output']::before { right: -6px; }
+.port:hover::before { scale: 1.35; }
+.port:hover { color: var(--ygg-text-strong); }
+.graph[data-pulling] .port[data-side='input'] { opacity: 0.3; }
+.graph[data-pulling] .port[data-fits='true'] { opacity: 1; color: var(--ygg-text-strong); }
+.graph[data-pulling] .port[data-fits='true']::before { scale: 1.35; }
+
+.frame {
+  position: absolute;
+  border: 1px solid var(--ygg-text-accent);
+  background: color-mix(in oklch, var(--ygg-text-accent) 12%, transparent);
+  pointer-events: none;
+}
