@@ -3,6 +3,9 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { KINDS, rgb } from '../nodes/catalog.ts';
 import * as edits from '../src/flow/edits.ts';
 import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
+// Opal and Veil have scripts of their own, which write their projects when they are imported.
+import './opal.ts';
+import './veil.ts';
 
 type Ref = number | [number, number];
 const from = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
@@ -564,5 +567,7 @@ mkdirSync('public/examples', { recursive: true });
   it.add('screen', {}, [it.add('blur', { size: 0.02, glow: 0.3 }, [film], 'Glow')]);
   write('planet', 'A map made of noise, wrapped on a ball.', it);
 }
+list.push({ file: 'opal.yggf', name: 'Opal', about: 'Thick paint that folds over itself. Stir it with your mouse.', ...(existsSync('public/examples/opal.webp') && { picture: 'opal.webp' }) });
+list.push({ file: 'veil.yggf', name: 'Veil', about: 'Thin sheets of light that fold in the dark. Draw your mouse through them.', ...(existsSync('public/examples/veil.webp') && { picture: 'veil.webp' }) });
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);

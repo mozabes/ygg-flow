@@ -129,5 +129,17 @@
   "name": "Planet",
   "about": "A map made of noise, wrapped on a ball.",
   "picture": "planet.webp"
+ },
+ {
+  "file": "opal.yggf",
+  "name": "Opal",
+  "about": "Thick paint that folds over itself. Stir it with your mouse.",
+  "picture": "opal.webp"
+ },
+ {
+  "file": "veil.yggf",
+  "name": "Veil",
+  "about": "Thin sheets of light that fold in the dark. Draw your mouse through them.",
+  "picture": "veil.webp"
  }
 ]
