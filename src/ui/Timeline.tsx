@@ -178,9 +178,11 @@ export function Timeline() {
   );
 }
 
+const isMute = (it: ReturnType<typeof useSession>) => !it.engine.sound.isAllowed && it.store.flow.nodes.some((n) => n.kind === 'speaker');
 const read = (it: ReturnType<typeof useSession>) => `${it.stats.frames} frames a second, ${it.stats.engine.toFixed(1)} ms each`;
 function Stats() {
-  return <Text as="span" size="xSmall" tone="muted" numeric className={styles.stats}>{useSlow(read)}</Text>;
+  const stats = useSlow(read);
+  return <Text as="span" size="xSmall" tone="muted" numeric className={styles.stats}>{useSlow(isMute) ? 'Click anywhere to hear it' : stats}</Text>;
 }
 
 const Waveform = memo(function Waveform({ node, file, width, seconds }: { node: number; file: string; width: number; seconds: number }) {

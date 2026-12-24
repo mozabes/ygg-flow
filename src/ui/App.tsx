@@ -52,13 +52,6 @@ export function App({ examples }: { examples: files.Example[] }) {
     });
     return () => { stop(); clearTimeout(timer); };
   }, [store]);
-  // Browsers only let sound start from a click or a key.
-  useEffect(() => {
-    const allow = () => engine.sound.allow();
-    addEventListener('pointerdown', allow);
-    addEventListener('keydown', allow);
-    return () => { removeEventListener('pointerdown', allow); removeEventListener('keydown', allow); };
-  }, [engine]);
   // The keys that the Keyboard node reads.
   useEffect(() => {
     const { inputs } = engine.sources;

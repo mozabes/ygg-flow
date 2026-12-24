@@ -50,7 +50,11 @@ export class Session {
       if (this.time > flow.length) this.seek(0);
     });
     this.request = requestAnimationFrame(this.turn);
+    // Browsers only let sound start from a click or a key.
+    addEventListener('pointerdown', this.allow);
+    addEventListener('keydown', this.allow);
   }
+  private allow = () => this.engine.sound.allow();
 
   private turn = (now: number) => {
     this.request = requestAnimationFrame(this.turn);
@@ -122,6 +126,8 @@ export class Session {
 
   close() {
     cancelAnimationFrame(this.request);
+    removeEventListener('pointerdown', this.allow);
+    removeEventListener('keydown', this.allow);
     this.unsubscribe();
   }
 

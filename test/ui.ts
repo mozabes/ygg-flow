@@ -195,6 +195,82 @@ const steps: [string, () => Promise<void>][] = [
   }],
 ];
 
+steps.push(['live sound, without gaps', async () => {
+  await page.goto(new URL('/?example=night-city', page.url()).href);
+  await page.waitForFunction('window.flow');
+  await page.mouse.click(700, 100);
+  await wait(1200);
+  const it = await page.evaluate(async () => {
+    const { sound } = (window as any).flow.engine, context = sound.context as AudioContext, [speaker] = sound.speakers.values();
+    const code = `registerProcessor('tap', class extends AudioWorkletProcessor { process([i]) { if (i[0]) this.port.postMessage(i[0].slice()); return true; } })`;
+    await context.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    const tap = new AudioWorkletNode(context, 'tap'), all: number[] = [];
+    tap.port.onmessage = (e) => all.push(...e.data);
+    speaker.connect(tap);
+    await new Promise((done) => setTimeout(done, 2000));
+    let run = 0, gaps = 0, loud = 0;
+    for (const v of all) {
+      loud = Math.max(loud, Math.abs(v));
+      if (v === 0) run++;
+      else { if (run > 32) gaps++; run = 0; }
+    }
+    return { gaps, loud, seconds: all.length / 48000 };
+  });
+  assert.ok(it.gaps === 0 && it.loud > 0.05 && it.seconds > 1.5, JSON.stringify(it));
+}]);
+steps.push(['pictures, videos, models and animations from files', async () => {
+  const kinds = await page.evaluate(async () => {
+    const session = (window as any).flow, { store, engine } = session, path = '/src/ui/files.ts', edits = await import('/src/flow/edits.ts' as string);
+    const { dropFiles } = await import(path), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    store.open({ ...emptyFlow(), width: 320, height: 180 });
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [320, 180];
+    const context = canvas.getContext('2d')!;
+    const paint = () => { context.fillStyle = '#ff8000'; context.fillRect(0, 0, 320, 180); };
+    paint();
+    const png = await new Promise<Blob>((done) => canvas.toBlob((it) => done(it!)));
+    const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: 'video/webm' }), parts: Blob[] = [];
+    recorder.ondataavailable = (e) => parts.push(e.data);
+    recorder.start();
+    for (let i = 0; i < 20; i++) { paint(); await new Promise((done) => setTimeout(done, 33)); }
+    await new Promise((done) => { recorder.onstop = done; recorder.stop(); });
+    // The smallest model: one triangle.
+    const corners = new Float32Array([-1, -1, 0, 1, -1, 0, 0, 1, 0]);
+    const json = JSON.stringify({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      buffers: [{ byteLength: 36 }], bufferViews: [{ buffer: 0, byteLength: 36 }], accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [-1, -1, 0], max: [1, 1, 0] }] });
+    const text = new TextEncoder().encode(json.padEnd(Math.ceil(json.length / 4) * 4)), glb = new ArrayBuffer(12 + 8 + text.length + 8 + 36), view = new DataView(glb);
+    [0x46546c67, 2, glb.byteLength, text.length, 0x4e4f534a].forEach((v, i) => view.setUint32(i * 4, v, true));
+    new Uint8Array(glb).set(text, 20);
+    view.setUint32(20 + text.length, 36, true);
+    view.setUint32(24 + text.length, 0x004e4942, true);
+    new Uint8Array(glb).set(new Uint8Array(corners.buffer), 28 + text.length);
+    const orbits = await (await fetch('/examples/orbits.yggab')).blob();
+    await dropFiles(store, [new File([png], 'a.png'), new File(parts, 'b.webm'), new File([glb], 'c.glb'), new File([orbits], 'd.yggab'), new File(['?'], 'e.xyz')], [0, 0]);
+    const answer: Record<string, unknown> = {}, samples: [string, number][] = [];
+    for (const it of store.flow.nodes) if (it.kind !== 'model') store.edit((flow: any) => {
+      const [next, id] = edits.add(flow, 'sample', 300, it.y);
+      samples.push([it.kind, id]);
+      return edits.connect(next, { node: it.id, output: 0 }, id, 0);
+    });
+    session.isPaused = true;
+    for (let i = 0; i < 90; i++) {
+      engine.run([...samples.map((it) => it[1]), store.flow.nodes.find((n: any) => n.kind === 'model').id], i / 60, 1 / 60);
+      engine.gpu.submit();
+      await new Promise((done) => setTimeout(done, 16));
+    }
+    for (const [kind, id] of samples) answer[kind] = engine.summary(id).last?.map((v: number) => Math.round(v * 10) / 10);
+    answer.model = engine.summary(store.flow.nodes.find((n: any) => n.kind === 'model').id).triangles;
+    answer.problems = [...engine.problems.values()];
+    session.isPaused = false;
+    return answer;
+  }) as any;
+  assert.deepEqual(kinds.problems, []);
+  assert.equal(kinds.model, 1);
+  assert.deepEqual(kinds.picture.slice(0, 3), [1, 0.5, 0]);
+  assert.ok(kinds.video[0] > 0.8 && kinds.video[2] < 0.3, JSON.stringify(kinds));
+  assert.ok(kinds.animation[0] > 0.8, JSON.stringify(kinds));
+}]);
+
 let failed = 0;
 for (const [name, step] of steps) {
   const from = performance.now();
