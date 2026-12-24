@@ -263,6 +263,7 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
     let (count, sides) = ((now[tube::COUNT].max(1.0) as usize).min(500), now[tube::SIDES].max(3.0) as usize);
     let closed = now[tube::CLOSED] > 0.5;
     let mut parts = Vec::new();
+    let circle: Vec<[f32; 2]> = (0..=sides).map(|s| s as f32 / sides as f32 * TURN).map(|it| [maths::cos(it), maths::sin(it)]).collect();
     for k in 0..count {
         let mut path: Vec<&Point> = Vec::new();
         for it in points.iter().skip(k).step_by(count).take(4000) {
@@ -275,9 +276,9 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
             continue;
         }
         let n = path.len();
-        let (mut vertices, mut indices) = (Vec::new(), Vec::new());
         let mut side: Vec3 = [0.0; 3];
         let rings = if closed && n > 2 { n + 1 } else { n };
+        let (mut vertices, mut indices) = (Vec::with_capacity(rings * (sides + 1)), Vec::with_capacity(rings * sides * 6));
         for r in 0..rings {
             let i = r % n;
             let (before, after) = if closed && n > 2 { ((i + n - 1) % n, (i + 1) % n) } else { (i.saturating_sub(1), (i + 1).min(n - 1)) };
@@ -292,8 +293,7 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
             let up = cross(way, side);
             let far = now[tube::WIDTH] * path[i].size;
             for s in 0..=sides {
-                let angle = s as f32 / sides as f32 * TURN;
-                let (c, d) = (maths::cos(angle), maths::sin(angle));
+                let [c, d] = circle[s];
                 let normal = [0, 1, 2].map(|k| side[k] * c + up[k] * d);
                 vertices.push(Vertex { at: [0, 1, 2].map(|k| path[i].at[k] + normal[k] * far), normal, uv: [s as f32 / sides as f32, r as f32 / rings as f32] });
             }

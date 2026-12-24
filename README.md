@@ -41,6 +41,7 @@ A recording goes frame by frame from the start, so the same project makes the sa
 ```sh
 npm test               # the engine with a pretend graphics card, and the edits
 npm run check:all      # also types, each node on the real graphics card, and the editor. Needs `npm run dev`
+npm run examples       # writes the example projects, and `npm run pictures` their pictures
 npm run bench          # how long frames take. Needs `npm run dev`
 npm run prove
 ```

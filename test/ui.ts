@@ -492,6 +492,38 @@ steps.push(['every example opens from its picture, and runs without a problem', 
   }
 }]);
 
+steps.push(['the output in its own window, and a tapped tempo', async () => {
+  await page.goto(new URL('/?example=kaleidoscope', page.url()).href);
+  await page.waitForFunction('window.flow');
+  await wait(500);
+  const opened = new Promise<any>((done) => page.once('popup', done));
+  await press('w');
+  const other = await opened;
+  await wait(700);
+  const lit = await other.evaluate(async () => {
+    const canvas = document.querySelector('canvas')!, small = new OffscreenCanvas(64, 36), context = small.getContext('2d')!;
+    // A WebGPU canvas can only be read in the frame that drew it.
+    let most = 0;
+    for (let i = 0; i < 20; i++) {
+      await new Promise((done) => (opener as Window).requestAnimationFrame(done));
+      context.drawImage(canvas, 0, 0, 64, 36);
+      most = Math.max(most, ...context.getImageData(0, 0, 64, 36).data.filter((_, k) => k % 4 !== 3));
+    }
+    return { most, width: canvas.width };
+  });
+  assert.ok(lit.width === 1280 && lit.most > 60, JSON.stringify(lit));
+  await other.close();
+  await wait(500);
+  assert.equal(await page.evaluate(() => (window as any).flow.screens.size), 1);
+  const time = await nodeOf('time');
+  await page.mouse.click(...(await middleOf(`[data-node="${time.id}"] header`)));
+  await wait(100);
+  const [x, y] = await page.evaluate(() => { const it = [...document.querySelectorAll('aside button')].find((b) => b.textContent === 'Tap the tempo')!.getBoundingClientRect(); return [it.x + 20, it.y + 10] as [number, number]; });
+  for (let i = 0; i < 5; i++) { await page.mouse.click(x, y); await wait(400); }
+  const { tempo } = (await nodeOf('time')).settings;
+  assert.ok(tempo > 125 && tempo < 152, `${tempo}`);
+}]);
+
 let failed = 0;
 for (const [name, step] of steps) {
   const from = performance.now();

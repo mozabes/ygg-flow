@@ -29,6 +29,7 @@ const swarm = (count: number): Flow => {
 };
 const list: [string, Flow | string, number[]?][] = [
   ['Night city', 'night-city'], ['Night city at 1080p', 'night-city', [1920, 1080]], ['Swarm', 'swarm'], ['Kaleidoscope', 'kaleidoscope'], ['Kaleidoscope at 4K', 'kaleidoscope', [3840, 2160]],
+  ['Ribbons', 'ribbons'], ['Butterfly', 'butterfly'], ['Constellation', 'constellation'], ['Coral', 'coral'], ['Ink', 'ink'], ['Fireworks', 'fireworks'], ['Planet', 'planet'], ['Beat machine', 'beat-machine'], ['Stained glass', 'stained-glass'],
   ['Earthquakes', 'earthquakes'], ['Animation', 'animation'], ['50,000 pushed points', swarm(50_000)], ['200,000 pushed points', swarm(200_000)],
   ['20 blurs in a row', chain(21, 'noise', 'blur')], ['200 signal nodes', chain(200, 'wave', 'smooth')],
 ];

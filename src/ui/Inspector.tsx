@@ -1,7 +1,7 @@
 import {
   Button, CloseIcon, ColorPicker, Combobox, DiamondIcon, EditableText, FileButton, Heading, Input, LinkIcon, NumberInput, Range, Select, Stack, Switch, Text, Textarea, Tooltip,
 } from '@mozabes/ygg-ui';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { hex, isWords, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
 import * as edits from '../flow/edits.ts';
 import { useStore } from '../flow/store.ts';
@@ -72,6 +72,7 @@ function NodeSettings({ node, onRecord }: { node: FlowNode; onRecord(node: numbe
       {CONTROLS.has(node.kind) ? node.kind !== 'note' && <div className={styles.preview} data-type={node.kind}><Control node={node} isLarge /></div> : type !== 'any' && <div className={styles.preview} data-type={type}><Preview node={node.id} type={type} label={`${nameOf(node)}, now`} isLarge /></div>}
       {problem && <Text size="small" tone="danger" role="alert">{problem}</Text>}
       {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
+      {node.kind === 'time' && <TapTempo node={node} />}
       {node.kind === 'window' && <Button onClick={() => void session.engine.sources.chooseWindow(node.id)}>Choose a window</Button>}
       {seen.map((it) => <Row key={it.key} node={node} setting={it} />)}
       {parent && <ShownOnGroup node={node} group={parent} />}
@@ -235,6 +236,23 @@ function DriveRow({ node, drive, setting }: { node: FlowNode; drive: Drive; sett
       )}
       <Range label="Times" editable value={drive.amount} min={-reach} max={reach} step={setting.step} format={(n) => String(Number(n.toFixed(3)))} onValueChange={(amount) => change({ amount })} />
     </Stack>
+  );
+}
+
+/** The tempo as somebody taps it. */
+function TapTempo({ node }: { node: FlowNode }) {
+  const { store } = useSession(), taps = useRef<number[]>([]);
+  return (
+    <Button onPointerDown={(e) => {
+      if (e.button !== 0) return;
+      const now = e.timeStamp, last = taps.current.at(-1);
+      // After a while, it is another song.
+      taps.current = last !== undefined && now - last < 2000 ? [...taps.current, now].slice(-9) : [now];
+      const all = taps.current;
+      if (all.length < 3) return;
+      const tempo = 60_000 / ((now - all[0]) / (all.length - 1));
+      store.edit((it) => edits.set(it, node.id, 'tempo', Number(Math.min(240, Math.max(20, tempo)).toFixed(1))), `${node.id}.tap`);
+    }}>Tap the tempo</Button>
   );
 }
 

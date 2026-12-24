@@ -101,6 +101,8 @@ export class Gpu {
   private encoder: GPUCommandEncoder | null = null;
   private pass: GPURenderPassEncoder | null = null;
   private unused: { destroy(): void }[] = [];
+  /** Buffers to use again, by what they are for and their size. */
+  private spare = new Map<string, GPUBuffer[]>();
   private uniforms: GPUBuffer;
   private staged = new Float32Array((SLOT / 4) * SLOTS);
   private slot = 0;
@@ -217,7 +219,13 @@ export class Gpu {
     this.free.push(number);
   }
   private destroyUnused() {
-    this.unused.splice(0).forEach((it) => it.destroy());
+    for (const it of this.unused.splice(0)) {
+      if (!(it instanceof GPUBuffer)) { it.destroy(); continue; }
+      const key = `${it.usage} ${it.size}`, spare = this.spare.get(key) ?? [];
+      this.spare.set(key, spare);
+      if (spare.length < 600 && it.size * spare.length < 64e6) spare.push(it);
+      else it.destroy();
+    }
   }
 
   filter(target: GPUTextureView, size: [number, number], pipeline: GPURenderPipeline, a: number, b: number, numbers: ArrayLike<number>) {
@@ -288,9 +296,11 @@ export class Gpu {
     const sizeOf = (it: Kept): [number, number] => [it.texture!.width, it.texture!.height];
     const write = (it: Kept, from: number, size: number) => size && this.device.queue.writeBuffer(it.buffer!, 0, memory.bytes(from, size));
     const makeBuffer = (usage: number, size: number): Kept => {
-      const room = Math.max(256, Math.ceil(size / 4) * 4);
-      return { buffer: this.device.createBuffer({ size: room, usage: usage | GPUBufferUsage.COPY_DST }), room };
+      // In powers of two, so that one that was let go of fits again: a mesh that changes needs new ones each frame.
+      const room = Math.max(256, 2 ** Math.ceil(Math.log2(size))), full = usage | GPUBufferUsage.COPY_DST;
+      return { buffer: this.spare.get(`${full} ${room}`)?.pop() ?? this.device.createBuffer({ size: room, usage: full }), room };
     };
+
     return {
       gpu_texture: (width: number, height: number) => this.makeTexture(width, height),
       gpu_buffer: (kind: number, from: number, size: number) => {

@@ -12,6 +12,7 @@ import * as files from './files.ts';
 import { Graph, NodeMenu, wireAt, type GraphActions } from './Graph.tsx';
 import { Inspector, drivable } from './Inspector.tsx';
 import { Library, Swatch, colorOf } from './Library.tsx';
+import { OutputWindow } from './OutputWindow.tsx';
 import { Output } from './Output.tsx';
 import { useSession } from './session.ts';
 import { Timeline } from './Timeline.tsx';
@@ -40,6 +41,8 @@ export function App({ examples }: { examples: files.Example[] }) {
   const [adding, setAdding] = useState<Asking>(null);
   const [driving, setDriving] = useState<Driving>(null);
   const [isShow, setIsShow] = useState(false);
+  const [other, setOther] = useState<Window | null>(null);
+  const forgetOther = useCallback(() => setOther(null), []);
   const [pending, setPending] = useState<(() => void) | null>(null);
   const [saved, setSaved] = useState<files.Saved[]>([]);
   const [recording, setRecording] = useState<{ share: number; stop: AbortController } | null>(null);
@@ -180,6 +183,12 @@ export function App({ examples }: { examples: files.Example[] }) {
   const free = (key: string, run: () => void) => () => {
     if (!store.flow.nodes.some((it) => it.kind === 'keyboard' && String(it.settings.keys).toLowerCase().split(' ').includes(key))) run();
   };
+  const openWindow = () => {
+    if (other && !other.closed) return other.focus();
+    const it = window.open('', 'ygg-flow-output', 'popup,width=1280,height=720');
+    if (it) setOther(it);
+    else toast({ title: 'The browser blocked the window', message: 'Allow pop-ups for this page.', variant: 'warning' });
+  };
   const openShow = () => {
     setIsShow(true);
     void document.documentElement.requestFullscreen?.().catch(() => {});
@@ -200,7 +209,7 @@ export function App({ examples }: { examples: files.Example[] }) {
     'mod+c': run.copy, 'mod+x': () => { run.copy(); run.remove(); }, 'mod+v': paste, 'mod+d': run.duplicate, 'mod+g': run.group, 'mod+shift+g': run.ungroup,
     'mod+a': () => store.select(store.flow.nodes.filter((it) => it.within === store.within).map((it) => it.id)),
     delete: run.remove, backspace: run.remove, space: () => session.play(), home: () => session.seek(0),
-    'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), p: free('p', () => void savePicture()),
+    'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), w: free('w', openWindow), p: free('p', () => void savePicture()),
     '[': () => toggle('library'), ']': () => toggle('settings'), t: free('t', () => toggle('timeline')), b: free('b', () => toggle('backdrop')), ',': () => step(-1), '.': () => step(1), '?': () => setIsHelp(true),
     escape: () => { if (isShow) closeShow(); else if (store.selected.size) store.select([]); else if (store.within !== undefined) store.enter(store.node(store.within)?.within); },
   }, { enabled: !recording && !adding && !driving && !pending && !isHelp });
@@ -287,6 +296,7 @@ export function App({ examples }: { examples: files.Example[] }) {
             <MenuDivider />
             <MenuItem shortcut="Ctrl+S" onSelect={() => void save()}>Save</MenuItem>
             <MenuItem shortcut="Ctrl+Shift+S" onSelect={() => void save(true)}>Save as</MenuItem>
+            <MenuItem shortcut="W" onSelect={openWindow}>Show in its own window</MenuItem>
             <MenuItem shortcut="P" onSelect={() => void savePicture()}>Save a picture</MenuItem>
           </Menu>
         </Dropdown>
@@ -344,6 +354,7 @@ export function App({ examples }: { examples: files.Example[] }) {
       </Splitter>
       {!panels.timeline && <div className={styles.transport}><Timeline isBar /></div>}
 
+      {other && <OutputWindow window={other} onClose={forgetOther} />}
       {isShow && <div ref={show} tabIndex={-1} className={styles.show}><Output isShow /></div>}
       <CommandPalette key={adding ? 'add' : 'none'} open={!!adding} onClose={() => setAdding(null)} commands={commands} placeholder={adding?.from ? 'What should it go into?' : 'Add a node'} emptyText="Nothing is called that." />
       <CommandPalette key={driving ? 'drive' : 'still'} open={!!driving} onClose={() => setDriving(null)} commands={drives} placeholder="What should it drive?" emptyText="Nothing here can be driven." />
@@ -372,6 +383,6 @@ export function App({ examples }: { examples: files.Example[] }) {
 }
 const KEYS = [
   ['Double-click, Tab', 'Add a node'], ['Drag a port', 'Make a wire. On empty space, it asks what to add'], ['Signal onto a node', 'Drive one of its settings'], ['Double-click a wire', 'Delete it'],
-  ['Shift + drag', 'Select several'], ['Alt + drag a preview', 'Turn points and meshes'], ['Space', 'Play or pause'], ['Home', 'Back to the start'], ['F', 'Show on the whole screen'], ['H', 'Fit the graph'], ['[   ]   T', 'Open or close the library, the settings and the timeline'], ['B', 'Show the output behind the graph'], ['X', 'Skip what is selected'], [',   .', 'One frame back or on'], ['P', 'Save a picture'],
+  ['Shift + drag', 'Select several'], ['Alt + drag a preview', 'Turn points and meshes'], ['Space', 'Play or pause'], ['Home', 'Back to the start'], ['F', 'Show on the whole screen'], ['H', 'Fit the graph'], ['[   ]   T', 'Open or close the library, the settings and the timeline'], ['B', 'Show the output behind the graph'], ['X', 'Skip what is selected'], [',   .', 'One frame back or on'], ['P', 'Save a picture'], ['W', 'Show the output in its own window. Double click makes it whole screen'],
   ['Ctrl+G', 'Group'], ['Ctrl+D', 'Duplicate'], ['Delete', 'Delete, and join what was on both sides'], ['Esc', 'Select nothing, or leave the group'],
 ];
