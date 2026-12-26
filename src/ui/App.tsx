@@ -21,7 +21,7 @@ import { heightOf } from './wires.ts';
 import styles from './App.module.css';
 
 /** Which parts of the window are open, and whether nodes show what they make. It is kept for the next visit. */
-const PANELS = { library: true, settings: true, timeline: true, backdrop: false, previews: true };
+const PANELS = { library: true, settings: true, timeline: true, backdrop: true, previews: true };
 type Panel = keyof typeof PANELS;
 function usePanels(): [typeof PANELS, (which: Panel) => void] {
   const [panels, setPanels] = useState(() => {

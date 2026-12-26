@@ -391,7 +391,6 @@ steps.push(['the library, settings and timeline open and close, and it is rememb
   const before = await openPanels();
   assert.ok(before.library && before.settings);
   await button('Library');
-  await press('b');
   await button('Output and settings');
   await button('Timeline');
   await wait(400);
@@ -858,7 +857,8 @@ steps.push(['the output in its own window, and a tapped tempo', async () => {
   assert.ok(lit.width === 1280 && lit.most > 60, JSON.stringify(lit));
   await other.close();
   await wait(500);
-  assert.equal(await page.evaluate(() => (window as any).flow.screens.size), 1);
+  // The one beside the graph, and the backdrop.
+  assert.equal(await page.evaluate(() => (window as any).flow.screens.size), 2);
   const time = await nodeOf('time');
   await page.mouse.click(...(await middleOf(`[data-node="${time.id}"] header`)));
   await wait(100);

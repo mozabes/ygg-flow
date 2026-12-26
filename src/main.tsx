@@ -14,10 +14,10 @@ const sorry = (title: string, description: string) => root.render(<EmptyState ti
 
 async function open() {
   const examples = await files.examples();
-  // `?example=` opens that one, and otherwise it is what was open last.
+  // `?example=` opens that one, and otherwise it is what was open last. The first time, it is Opal.
   const asked = new URLSearchParams(location.search).get('example');
   const last = asked ? null : await files.lastOpen();
-  const flow = last?.flow ?? (await files.openExample(asked ? `${asked}.yggf` : examples[0].file));
+  const flow = last?.flow ?? (await files.openExample(`${asked ?? 'opal'}.yggf`));
   const store = new Store();
   store.open(flow, last?.isSaved);
   const engine = await Engine.open(flow, './engine.wasm');
