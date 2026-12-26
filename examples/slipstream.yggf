@@ -1,0 +1,6811 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Slipstream",
+ "width": 1920,
+ "height": 1080,
+ "length": 128,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 587,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "loudness",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "gain": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 5
+  },
+  {
+   "id": 3,
+   "kind": "overTime",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "how": 1,
+    "seconds": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 5
+  },
+  {
+   "id": 4,
+   "kind": "formula",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "code": "x = step(a, 0.01)"
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Silence",
+   "within": 5
+  },
+  {
+   "id": 5,
+   "kind": "group",
+   "x": 840,
+   "y": 602,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Is it silent?",
+   "shows": {
+    "inputs": [
+     {
+      "node": 2,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 4,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 25,
+   "kind": "spectrum",
+   "x": 0,
+   "y": 168,
+   "settings": {
+    "bands": 24,
+    "low": 240,
+    "high": 640,
+    "gain": 2,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches",
+   "within": 37
+  },
+  {
+   "id": 26,
+   "kind": "smooth",
+   "x": 280,
+   "y": 168,
+   "settings": {
+    "rise": 0.3,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Chord",
+   "within": 37
+  },
+  {
+   "id": 27,
+   "kind": "channels",
+   "x": 560,
+   "y": 168,
+   "settings": {
+    "how": 4,
+    "first": 1,
+    "count": 24
+   },
+   "inputs": {
+    "0": {
+     "node": 26,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 37
+  },
+  {
+   "id": 28,
+   "kind": "formula",
+   "x": 840,
+   "y": 168,
+   "settings": {
+    "code": "n1 = a1 / max(b, 0.05)\nn2 = a2 / max(b, 0.05)\nn3 = a3 / max(b, 0.05)\nn4 = a4 / max(b, 0.05)\nn5 = a5 / max(b, 0.05)\nn6 = a6 / max(b, 0.05)\nn7 = a7 / max(b, 0.05)\nn8 = a8 / max(b, 0.05)\nn9 = a9 / max(b, 0.05)\nn10 = a10 / max(b, 0.05)\nn11 = a11 / max(b, 0.05)\nn12 = a12 / max(b, 0.05)\nn13 = a13 / max(b, 0.05)\nn14 = a14 / max(b, 0.05)\nn15 = a15 / max(b, 0.05)\nn16 = a16 / max(b, 0.05)\nn17 = a17 / max(b, 0.05)\nn18 = a18 / max(b, 0.05)\nn19 = a19 / max(b, 0.05)\nn20 = a20 / max(b, 0.05)\nn21 = a21 / max(b, 0.05)\nn22 = a22 / max(b, 0.05)\nn23 = a23 / max(b, 0.05)\nn24 = a24 / max(b, 0.05)"
+   },
+   "inputs": {
+    "0": {
+     "node": 26,
+     "output": 0
+    },
+    "1": {
+     "node": 27,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Share of each",
+   "within": 37
+  },
+  {
+   "id": 29,
+   "kind": "smooth",
+   "x": 1120,
+   "y": 168,
+   "settings": {
+    "rise": 1.5,
+    "fall": 1.5
+   },
+   "inputs": {
+    "0": {
+     "node": 28,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lately",
+   "within": 37
+  },
+  {
+   "id": 30,
+   "kind": "formula",
+   "x": 1400,
+   "y": 168,
+   "settings": {
+    "code": "x = abs(a1 - b1) + abs(a2 - b2) + abs(a3 - b3) + abs(a4 - b4) + abs(a5 - b5) + abs(a6 - b6) + abs(a7 - b7) + abs(a8 - b8) + abs(a9 - b9) + abs(a10 - b10) + abs(a11 - b11) + abs(a12 - b12) + abs(a13 - b13) + abs(a14 - b14) + abs(a15 - b15) + abs(a16 - b16) + abs(a17 - b17) + abs(a18 - b18) + abs(a19 - b19) + abs(a20 - b20) + abs(a21 - b21) + abs(a22 - b22) + abs(a23 - b23) + abs(a24 - b24)"
+   },
+   "inputs": {
+    "0": {
+     "node": 28,
+     "output": 0
+    },
+    "1": {
+     "node": 29,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How different",
+   "within": 37
+  },
+  {
+   "id": 31,
+   "kind": "overTime",
+   "x": 1680,
+   "y": 168,
+   "settings": {
+    "how": 1,
+    "seconds": 4
+   },
+   "inputs": {
+    "0": {
+     "node": 30,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 37
+  },
+  {
+   "id": 32,
+   "kind": "formula",
+   "x": 1960,
+   "y": 168,
+   "settings": {
+    "code": "x = step(max(0.12, 0.7 * b), a)"
+   },
+   "inputs": {
+    "0": {
+     "node": 30,
+     "output": 0
+    },
+    "1": {
+     "node": 31,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Is it new?",
+   "within": 37
+  },
+  {
+   "id": 33,
+   "kind": "logic",
+   "x": 2240,
+   "y": 168,
+   "settings": {
+    "test": 0,
+    "b": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 32,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 37
+  },
+  {
+   "id": 34,
+   "kind": "someEvents",
+   "x": 2520,
+   "y": 168,
+   "settings": {
+    "every": 1,
+    "chance": 1,
+    "gap": 3.2,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 33,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "New chord",
+   "within": 37
+  },
+  {
+   "id": 35,
+   "kind": "count",
+   "x": 2800,
+   "y": 168,
+   "settings": {
+    "until": 4,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 34,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which of four",
+   "within": 37
+  },
+  {
+   "id": 36,
+   "kind": "formula",
+   "x": 3080,
+   "y": 168,
+   "settings": {
+    "code": "x = a * (1 - b) + b * (floor(t / 6) - 4 * floor(t / 24))"
+   },
+   "inputs": {
+    "0": {
+     "node": 35,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "One of four",
+   "within": 37
+  },
+  {
+   "id": 37,
+   "kind": "group",
+   "x": 1120,
+   "y": 724,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Harmony",
+   "shows": {
+    "inputs": [
+     {
+      "node": 25,
+      "input": 0
+     },
+     {
+      "node": 36,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 33,
+      "output": 0
+     },
+     {
+      "node": 36,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 49,
+   "kind": "mouse",
+   "x": 0,
+   "y": 825,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Mouse"
+  },
+  {
+   "id": 50,
+   "kind": "formula",
+   "x": 280,
+   "y": 343,
+   "settings": {
+    "code": "x = 10"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Speed"
+  },
+  {
+   "id": 51,
+   "kind": "accumulate",
+   "x": 560,
+   "y": 343,
+   "settings": {
+    "times": 1,
+    "wrap": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 50,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How far"
+  },
+  {
+   "id": 52,
+   "kind": "route",
+   "x": 840,
+   "y": 336,
+   "settings": {
+    "ahead": 190,
+    "behind": 6,
+    "gap": 0.4,
+    "bends": 21,
+    "hills": 0.6,
+    "length": 52,
+    "smooth": 44,
+    "size": 1,
+    "travel": 12,
+    "coarse": 30,
+    "every": 1,
+    "seed": 4
+   },
+   "inputs": {
+    "0": {
+     "node": 51,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Route"
+  },
+  {
+   "id": 53,
+   "kind": "formula",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "code": "x = a + 4 * (floor(t / 32) % 2)"
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which of eight",
+   "within": 56
+  },
+  {
+   "id": 54,
+   "kind": "formula",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "code": "rock1r = 0.353 * step(abs(a - 0), 0.5) + 0.361 * step(abs(a - 1), 0.5) + 0.29 * step(abs(a - 2), 0.5) + 0.184 * step(abs(a - 3), 0.5) + 0.227 * step(abs(a - 4), 0.5) + 0.416 * step(abs(a - 5), 0.5) + 0.235 * step(abs(a - 6), 0.5) + 0.122 * step(abs(a - 7), 0.5)\nrock1g = 0.165 * step(abs(a - 0), 0.5) + 0.204 * step(abs(a - 1), 0.5) + 0.145 * step(abs(a - 2), 0.5) + 0.227 * step(abs(a - 3), 0.5) + 0.165 * step(abs(a - 4), 0.5) + 0.353 * step(abs(a - 5), 0.5) + 0.09 * step(abs(a - 6), 0.5) + 0.165 * step(abs(a - 7), 0.5)\nrock1b = 0.133 * step(abs(a - 0), 0.5) + 0.078 * step(abs(a - 1), 0.5) + 0.188 * step(abs(a - 2), 0.5) + 0.173 * step(abs(a - 3), 0.5) + 0.141 * step(abs(a - 4), 0.5) + 0.29 * step(abs(a - 5), 0.5) + 0.071 * step(abs(a - 6), 0.5) + 0.2 * step(abs(a - 7), 0.5)\nrock2r = 0.761 * step(abs(a - 0), 0.5) + 0.788 * step(abs(a - 1), 0.5) + 0.69 * step(abs(a - 2), 0.5) + 0.435 * step(abs(a - 3), 0.5) + 0.604 * step(abs(a - 4), 0.5) + 0.71 * step(abs(a - 5), 0.5) + 0.62 * step(abs(a - 6), 0.5) + 0.294 * step(abs(a - 7), 0.5)\nrock2g = 0.353 * step(abs(a - 0), 0.5) + 0.506 * step(abs(a - 1), 0.5) + 0.353 * step(abs(a - 2), 0.5) + 0.49 * step(abs(a - 3), 0.5) + 0.31 * step(abs(a - 4), 0.5) + 0.612 * step(abs(a - 5), 0.5) + 0.208 * step(abs(a - 6), 0.5) + 0.392 * step(abs(a - 7), 0.5)\nrock2b = 0.208 * step(abs(a - 0), 0.5) + 0.18 * step(abs(a - 1), 0.5) + 0.361 * step(abs(a - 2), 0.5) + 0.31 * step(abs(a - 3), 0.5) + 0.173 * step(abs(a - 4), 0.5) + 0.486 * step(abs(a - 5), 0.5) + 0.125 * step(abs(a - 6), 0.5) + 0.439 * step(abs(a - 7), 0.5)\nrock3r = 0.922 * step(abs(a - 0), 0.5) + 0.937 * step(abs(a - 1), 0.5) + 0.902 * step(abs(a - 2), 0.5) + 0.725 * step(abs(a - 3), 0.5) + 0.31 * step(abs(a - 4), 0.5) + 0.863 * step(abs(a - 5), 0.5) + 0.878 * step(abs(a - 6), 0.5) + 0.784 * step(abs(a - 7), 0.5)\nrock3g = 0.604 * step(abs(a - 0), 0.5) + 0.753 * step(abs(a - 1), 0.5) + 0.612 * step(abs(a - 2), 0.5) + 0.702 * step(abs(a - 3), 0.5) + 0.604 * step(abs(a - 4), 0.5) + 0.796 * step(abs(a - 5), 0.5) + 0.412 * step(abs(a - 6), 0.5) + 0.592 * step(abs(a - 7), 0.5)\nrock3b = 0.384 * step(abs(a - 0), 0.5) + 0.412 * step(abs(a - 1), 0.5) + 0.549 * step(abs(a - 2), 0.5) + 0.494 * step(abs(a - 3), 0.5) + 0.525 * step(abs(a - 4), 0.5) + 0.667 * step(abs(a - 5), 0.5) + 0.184 * step(abs(a - 6), 0.5) + 0.247 * step(abs(a - 7), 0.5)\nrock4r = 0.984 * step(abs(a - 0), 0.5) + 0.992 * step(abs(a - 1), 0.5) + 0.984 * step(abs(a - 2), 0.5) + 0.945 * step(abs(a - 3), 0.5) + 0.851 * step(abs(a - 4), 0.5) + 1 * step(abs(a - 5), 0.5) + 1 * step(abs(a - 6), 0.5) + 0.965 * step(abs(a - 7), 0.5)\nrock4g = 0.878 * step(abs(a - 0), 0.5) + 0.941 * step(abs(a - 1), 0.5) + 0.863 * step(abs(a - 2), 0.5) + 0.91 * step(abs(a - 3), 0.5) + 0.91 * step(abs(a - 4), 0.5) + 0.98 * step(abs(a - 5), 0.5) + 0.769 * step(abs(a - 6), 0.5) + 0.863 * step(abs(a - 7), 0.5)\nrock4b = 0.706 * step(abs(a - 0), 0.5) + 0.8 * step(abs(a - 1), 0.5) + 0.796 * step(abs(a - 2), 0.5) + 0.769 * step(abs(a - 3), 0.5) + 0.812 * step(abs(a - 4), 0.5) + 0.918 * step(abs(a - 5), 0.5) + 0.416 * step(abs(a - 6), 0.5) + 0.588 * step(abs(a - 7), 0.5)\nhighr = 0.298 * step(abs(a - 0), 0.5) + 0.169 * step(abs(a - 1), 0.5) + 0.42 * step(abs(a - 2), 0.5) + 0.373 * step(abs(a - 3), 0.5) + 0.239 * step(abs(a - 4), 0.5) + 0.227 * step(abs(a - 5), 0.5) + 0.227 * step(abs(a - 6), 0.5) + 0.208 * step(abs(a - 7), 0.5)\nhighg = 0.604 * step(abs(a - 0), 0.5) + 0.576 * step(abs(a - 1), 0.5) + 0.561 * step(abs(a - 2), 0.5) + 0.612 * step(abs(a - 3), 0.5) + 0.541 * step(abs(a - 4), 0.5) + 0.627 * step(abs(a - 5), 0.5) + 0.361 * step(abs(a - 6), 0.5) + 0.376 * step(abs(a - 7), 0.5)\nhighb = 0.651 * step(abs(a - 0), 0.5) + 0.706 * step(abs(a - 1), 0.5) + 0.627 * step(abs(a - 2), 0.5) + 0.549 * step(abs(a - 3), 0.5) + 0.541 * step(abs(a - 4), 0.5) + 0.784 * step(abs(a - 5), 0.5) + 0.439 * step(abs(a - 6), 0.5) + 0.431 * step(abs(a - 7), 0.5)\nmiddler = 0.957 * step(abs(a - 0), 0.5) + 0.812 * step(abs(a - 1), 0.5) + 0.941 * step(abs(a - 2), 0.5) + 0.902 * step(abs(a - 3), 0.5) + 0.875 * step(abs(a - 4), 0.5) + 0.776 * step(abs(a - 5), 0.5) + 0.91 * step(abs(a - 6), 0.5) + 0.725 * step(abs(a - 7), 0.5)\nmiddleg = 0.851 * step(abs(a - 0), 0.5) + 0.902 * step(abs(a - 1), 0.5) + 0.812 * step(abs(a - 2), 0.5) + 0.925 * step(abs(a - 3), 0.5) + 0.918 * step(abs(a - 4), 0.5) + 0.91 * step(abs(a - 5), 0.5) + 0.627 * step(abs(a - 6), 0.5) + 0.788 * step(abs(a - 7), 0.5)\nmiddleb = 0.706 * step(abs(a - 0), 0.5) + 0.863 * step(abs(a - 1), 0.5) + 0.753 * step(abs(a - 2), 0.5) + 0.784 * step(abs(a - 3), 0.5) + 0.796 * step(abs(a - 4), 0.5) + 0.918 * step(abs(a - 5), 0.5) + 0.416 * step(abs(a - 6), 0.5) + 0.722 * step(abs(a - 7), 0.5)\nlowr = 0.941 * step(abs(a - 0), 0.5) + 0.953 * step(abs(a - 1), 0.5) + 0.949 * step(abs(a - 2), 0.5) + 0.965 * step(abs(a - 3), 0.5) + 0.949 * step(abs(a - 4), 0.5) + 0.992 * step(abs(a - 5), 0.5) + 1 * step(abs(a - 6), 0.5) + 0.961 * step(abs(a - 7), 0.5)\nlowg = 0.706 * step(abs(a - 0), 0.5) + 0.918 * step(abs(a - 1), 0.5) + 0.663 * step(abs(a - 2), 0.5) + 0.863 * step(abs(a - 3), 0.5) + 0.769 * step(abs(a - 4), 0.5) + 0.953 * step(abs(a - 5), 0.5) + 0.541 * step(abs(a - 6), 0.5) + 0.812 * step(abs(a - 7), 0.5)\nlowb = 0.541 * step(abs(a - 0), 0.5) + 0.816 * step(abs(a - 1), 0.5) + 0.549 * step(abs(a - 2), 0.5) + 0.612 * step(abs(a - 3), 0.5) + 0.541 * step(abs(a - 4), 0.5) + 0.855 * step(abs(a - 5), 0.5) + 0.29 * step(abs(a - 6), 0.5) + 0.525 * step(abs(a - 7), 0.5)\ndeepr = 0.039 * step(abs(a - 0), 0.5) + 0.043 * step(abs(a - 1), 0.5) + 0.114 * step(abs(a - 2), 0.5) + 0.059 * step(abs(a - 3), 0.5) + 0.043 * step(abs(a - 4), 0.5) + 0.039 * step(abs(a - 5), 0.5) + 0.071 * step(abs(a - 6), 0.5) + 0.047 * step(abs(a - 7), 0.5)\ndeepg = 0.353 * step(abs(a - 0), 0.5) + 0.416 * step(abs(a - 1), 0.5) + 0.333 * step(abs(a - 2), 0.5) + 0.353 * step(abs(a - 3), 0.5) + 0.333 * step(abs(a - 4), 0.5) + 0.486 * step(abs(a - 5), 0.5) + 0.247 * step(abs(a - 6), 0.5) + 0.239 * step(abs(a - 7), 0.5)\ndeepb = 0.4 * step(abs(a - 0), 0.5) + 0.494 * step(abs(a - 1), 0.5) + 0.376 * step(abs(a - 2), 0.5) + 0.282 * step(abs(a - 3), 0.5) + 0.345 * step(abs(a - 4), 0.5) + 0.58 * step(abs(a - 5), 0.5) + 0.298 * step(abs(a - 6), 0.5) + 0.298 * step(abs(a - 7), 0.5)\nshallowr = 0.333 * step(abs(a - 0), 0.5) + 0.373 * step(abs(a - 1), 0.5) + 0.561 * step(abs(a - 2), 0.5) + 0.498 * step(abs(a - 3), 0.5) + 0.435 * step(abs(a - 4), 0.5) + 0.482 * step(abs(a - 5), 0.5) + 0.851 * step(abs(a - 6), 0.5) + 0.435 * step(abs(a - 7), 0.5)\nshallowg = 0.816 * step(abs(a - 0), 0.5) + 0.839 * step(abs(a - 1), 0.5) + 0.792 * step(abs(a - 2), 0.5) + 0.816 * step(abs(a - 3), 0.5) + 0.863 * step(abs(a - 4), 0.5) + 0.902 * step(abs(a - 5), 0.5) + 0.541 * step(abs(a - 6), 0.5) + 0.69 * step(abs(a - 7), 0.5)\nshallowb = 0.706 * step(abs(a - 0), 0.5) + 0.784 * step(abs(a - 1), 0.5) + 0.733 * step(abs(a - 2), 0.5) + 0.604 * step(abs(a - 3), 0.5) + 0.753 * step(abs(a - 4), 0.5) + 0.863 * step(abs(a - 5), 0.5) + 0.353 * step(abs(a - 6), 0.5) + 0.659 * step(abs(a - 7), 0.5)\nsilkr = 1 * step(abs(a - 0), 0.5) + 1 * step(abs(a - 1), 0.5) + 1 * step(abs(a - 2), 0.5) + 0.957 * step(abs(a - 3), 0.5) + 0.659 * step(abs(a - 4), 0.5) + 1 * step(abs(a - 5), 0.5) + 1 * step(abs(a - 6), 0.5) + 1 * step(abs(a - 7), 0.5)\nsilkg = 0.851 * step(abs(a - 0), 0.5) + 0.953 * step(abs(a - 1), 0.5) + 0.761 * step(abs(a - 2), 0.5) + 1 * step(abs(a - 3), 0.5) + 0.941 * step(abs(a - 4), 0.5) + 1 * step(abs(a - 5), 0.5) + 0.69 * step(abs(a - 6), 0.5) + 0.878 * step(abs(a - 7), 0.5)\nsilkb = 0.627 * step(abs(a - 0), 0.5) + 0.816 * step(abs(a - 1), 0.5) + 0.659 * step(abs(a - 2), 0.5) + 0.816 * step(abs(a - 3), 0.5) + 0.863 * step(abs(a - 4), 0.5) + 1 * step(abs(a - 5), 0.5) + 0.376 * step(abs(a - 6), 0.5) + 0.541 * step(abs(a - 7), 0.5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 53,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Colors of each",
+   "within": 56
+  },
+  {
+   "id": 55,
+   "kind": "spring",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "speed": 0.13,
+    "bounce": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 54,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Slowly",
+   "within": 56
+  },
+  {
+   "id": 56,
+   "kind": "group",
+   "x": 1400,
+   "y": 724,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Colors of the moment",
+   "shows": {
+    "inputs": [
+     {
+      "node": 53,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 55,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 57,
+   "kind": "gradient",
+   "x": 2240,
+   "y": 854,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "middle": [
+     0,
+     0,
+     0
+    ],
+    "to": [
+     0,
+     0,
+     0
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "from",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 12,
+     "amount": 1
+    },
+    {
+     "key": "from",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 13,
+     "amount": 1
+    },
+    {
+     "key": "from",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 14,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 15,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 16,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 17,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 18,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 19,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 20,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Sky"
+  },
+  {
+   "id": 58,
+   "kind": "gradient",
+   "x": 0,
+   "y": 439,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "middle": [
+     0.5019607843137255,
+     0.5019607843137255,
+     0.5019607843137255
+    ],
+    "to": [
+     1,
+     1,
+     1
+    ],
+    "angle": 0,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "How high",
+   "within": 70
+  },
+  {
+   "id": 59,
+   "kind": "noise",
+   "x": 0,
+   "y": 173,
+   "settings": {
+    "scale": 1.6,
+    "speed": 0,
+    "detail": 3,
+    "contrast": 1,
+    "low": 0,
+    "high": 1,
+    "channels": 1,
+    "seed": 8,
+    "color": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Bends in the layers",
+   "within": 70
+  },
+  {
+   "id": 60,
+   "kind": "blend",
+   "x": 280,
+   "y": 306,
+   "settings": {
+    "mode": 1,
+    "amount": 0.1
+   },
+   "inputs": {
+    "0": {
+     "node": 58,
+     "output": 0
+    },
+    "1": {
+     "node": 59,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bent layers",
+   "within": 70
+  },
+  {
+   "id": 61,
+   "kind": "recolor",
+   "x": 840,
+   "y": 324,
+   "settings": {
+    "one": [
+     1,
+     1,
+     1
+    ],
+    "two": [
+     0.788235294117647,
+     0.6705882352941176,
+     0.5725490196078431
+    ],
+    "three": [
+     1,
+     0.9725490196078431,
+     0.9254901960784314
+    ],
+    "four": [
+     0.6627450980392157,
+     0.5294117647058824,
+     0.4392156862745098
+    ],
+    "offset": 0,
+    "repeat": 16,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 60,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thin layers",
+   "within": 70
+  },
+  {
+   "id": 62,
+   "kind": "style",
+   "x": 560,
+   "y": 504,
+   "settings": {
+    "how": 3,
+    "size": 14,
+    "steps": 40,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 60,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Layer by layer",
+   "within": 70
+  },
+  {
+   "id": 63,
+   "kind": "blur",
+   "x": 840,
+   "y": 562,
+   "settings": {
+    "size": 0.005,
+    "glow": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 62,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Soft edges",
+   "within": 70
+  },
+  {
+   "id": 64,
+   "kind": "recolor",
+   "x": 1120,
+   "y": 562,
+   "settings": {
+    "one": [
+     0,
+     0,
+     0
+    ],
+    "two": [
+     0,
+     0,
+     0
+    ],
+    "three": [
+     0,
+     0,
+     0
+    ],
+    "four": [
+     0,
+     0,
+     0
+    ],
+    "offset": 0,
+    "repeat": 6,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 63,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "one",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "one",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "one",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "two",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    },
+    {
+     "key": "two",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 4,
+     "amount": 1
+    },
+    {
+     "key": "two",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 5,
+     "amount": 1
+    },
+    {
+     "key": "three",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 6,
+     "amount": 1
+    },
+    {
+     "key": "three",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 7,
+     "amount": 1
+    },
+    {
+     "key": "three",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 8,
+     "amount": 1
+    },
+    {
+     "key": "four",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 9,
+     "amount": 1
+    },
+    {
+     "key": "four",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 10,
+     "amount": 1
+    },
+    {
+     "key": "four",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 11,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Color of each layer",
+   "within": 70
+  },
+  {
+   "id": 65,
+   "kind": "recolor",
+   "x": 560,
+   "y": 266,
+   "settings": {
+    "one": [
+     0,
+     0,
+     0
+    ],
+    "two": [
+     0.4392156862745098,
+     0.4392156862745098,
+     0.4392156862745098
+    ],
+    "three": [
+     0.7529411764705882,
+     0.7529411764705882,
+     0.7529411764705882
+    ],
+    "four": [
+     1,
+     1,
+     1
+    ],
+    "offset": 0,
+    "repeat": 15,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 60,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Ledges",
+   "within": 70
+  },
+  {
+   "id": 66,
+   "kind": "noise",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "scale": 14,
+    "speed": 0,
+    "detail": 5,
+    "contrast": 1.2,
+    "low": 0,
+    "high": 1,
+    "channels": 1,
+    "seed": 3,
+    "color": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Grain",
+   "within": 70
+  },
+  {
+   "id": 67,
+   "kind": "blend",
+   "x": 1120,
+   "y": 162,
+   "settings": {
+    "mode": 3,
+    "amount": 0.25
+   },
+   "inputs": {
+    "0": {
+     "node": 61,
+     "output": 0
+    },
+    "1": {
+     "node": 66,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thin layers and grain",
+   "within": 70
+  },
+  {
+   "id": 68,
+   "kind": "blend",
+   "x": 1400,
+   "y": 362,
+   "settings": {
+    "mode": 3,
+    "amount": 0.75
+   },
+   "inputs": {
+    "0": {
+     "node": 64,
+     "output": 0
+    },
+    "1": {
+     "node": 67,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Rock",
+   "within": 70
+  },
+  {
+   "id": 69,
+   "kind": "blend",
+   "x": 840,
+   "y": 58,
+   "settings": {
+    "mode": 0,
+    "amount": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 65,
+     "output": 0
+    },
+    "1": {
+     "node": 66,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "What sticks out",
+   "within": 70
+  },
+  {
+   "id": 70,
+   "kind": "group",
+   "x": 1680,
+   "y": 724,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Rock",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 68,
+      "output": 0
+     },
+     {
+      "node": 69,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 71,
+   "kind": "path",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "path": "M-17 -13.6 C-16.4333 -13.4833 -14.4333 -13.2667 -13.6 -12.9 C-12.7667 -12.5333 -12.3667 -12.0667 -12 -11.4 C-11.6333 -10.7333 -11.6333 -9.6 -11.4 -8.9 C-11.1667 -8.2 -11.05 -7.5667 -10.6 -7.2 C-10.15 -6.8333 -9.1667 -7 -8.7 -6.7 C-8.2333 -6.4 -8.0167 -6.05 -7.8 -5.4 C-7.5833 -4.75 -7.5833 -3.6 -7.4 -2.8 C-7.2167 -2 -6.9667 -1.2333 -6.7 -0.6 C-6.4333 0.0333 -6.2167 0.55 -5.8 1 C-5.3833 1.45 -4.8333 1.8333 -4.2 2.1 C-3.5667 2.3667 -2.7 2.5 -2 2.6 C-1.3 2.7 -0.6833 2.7 0 2.7 C0.6833 2.7 1.3667 2.7167 2.1 2.6 C2.8333 2.4833 3.7667 2.2833 4.4 2 C5.0333 1.7167 5.5 1.3667 5.9 0.9 C6.3 0.4333 6.5333 -0.15 6.8 -0.8 C7.0667 -1.45 7.3167 -2.2 7.5 -3 C7.6833 -3.8 7.65 -4.95 7.9 -5.6 C8.15 -6.25 8.5 -6.5833 9 -6.9 C9.5 -7.2167 10.45 -7.1167 10.9 -7.5 C11.35 -7.8833 11.4667 -8.4833 11.7 -9.2 C11.9333 -9.9167 11.9333 -11.1 12.3 -11.8 C12.6667 -12.5 13.1167 -13.0333 13.9 -13.4 C14.6833 -13.7667 16.4833 -13.9 17 -14",
+    "size": 1.8888888888888888,
+    "x": 0,
+    "y": 0.6277320666666666,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Walls",
+   "within": 76
+  },
+  {
+   "id": 72,
+   "kind": "sweep",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "size": 18,
+    "corners": 74,
+    "uneven": 0.6,
+    "scale": 10,
+    "tile": 15,
+    "slide": 0,
+    "seed": 2
+   },
+   "inputs": {
+    "0": {
+     "node": 71,
+     "output": 0
+    },
+    "1": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "slide",
+     "part": 0,
+     "from": {
+      "node": 52,
+      "output": 1
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Canyon",
+   "within": 76
+  },
+  {
+   "id": 73,
+   "kind": "wrap",
+   "x": 560,
+   "y": 0,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 72,
+     "output": 0
+    },
+    "1": {
+     "node": 68,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 76
+  },
+  {
+   "id": 74,
+   "kind": "relief",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "amount": 0.05,
+    "level": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 73,
+     "output": 0
+    },
+    "1": {
+     "node": 69,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Ledges",
+   "within": 76
+  },
+  {
+   "id": 75,
+   "kind": "material",
+   "x": 1120,
+   "y": 0,
+   "settings": {
+    "color": [
+     0.9098039215686274,
+     0.6901960784313725,
+     0.2901960784313726
+    ],
+    "own": 0,
+    "rough": 0.9,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 74,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Stone",
+   "within": 76
+  },
+  {
+   "id": 76,
+   "kind": "group",
+   "x": 1960,
+   "y": 335,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Canyon",
+   "shows": {
+    "inputs": [
+     {
+      "node": 72,
+      "input": 1
+     },
+     {
+      "node": 73,
+      "input": 1
+     },
+     {
+      "node": 74,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 75,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 77,
+   "kind": "path",
+   "x": 280,
+   "y": 60,
+   "settings": {
+    "path": "M-7 1.72 C-4.6667 1.72 4.6667 1.72 7 1.72",
+    "size": 0.7777777777777778,
+    "x": 0,
+    "y": -0.19111111111111112,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Water line",
+   "within": 89
+  },
+  {
+   "id": 78,
+   "kind": "sweep",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "size": 18,
+    "corners": 16,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 10,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 77,
+     "output": 0
+    },
+    "1": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "slide",
+     "part": 0,
+     "from": {
+      "node": 52,
+      "output": 1
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "River",
+   "within": 89
+  },
+  {
+   "id": 79,
+   "kind": "noise",
+   "x": 0,
+   "y": 711,
+   "settings": {
+    "scale": 5,
+    "speed": 0.35,
+    "detail": 2,
+    "contrast": 1,
+    "low": 0,
+    "high": 1,
+    "channels": 1,
+    "seed": 6,
+    "color": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Swell",
+   "within": 89
+  },
+  {
+   "id": 80,
+   "kind": "noise",
+   "x": 0,
+   "y": 445,
+   "settings": {
+    "scale": 16,
+    "speed": 0.6,
+    "detail": 2,
+    "contrast": 1,
+    "low": 0,
+    "high": 1,
+    "channels": 1,
+    "seed": 1,
+    "color": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Ripples",
+   "within": 89
+  },
+  {
+   "id": 81,
+   "kind": "blend",
+   "x": 280,
+   "y": 578,
+   "settings": {
+    "mode": 0,
+    "amount": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 79,
+     "output": 0
+    },
+    "1": {
+     "node": 80,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Swell and ripples",
+   "within": 89
+  },
+  {
+   "id": 82,
+   "kind": "gradient",
+   "x": 560,
+   "y": 756,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.5019607843137255,
+     0.5019607843137255,
+     0.5019607843137255
+    ],
+    "middle": [
+     0.5019607843137255,
+     0.5019607843137255,
+     0.5019607843137255
+    ],
+    "to": [
+     0.5019607843137255,
+     0.5019607843137255,
+     0.5019607843137255
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Still water",
+   "within": 89
+  },
+  {
+   "id": 83,
+   "kind": "crop",
+   "x": 560,
+   "y": 518,
+   "settings": {
+    "left": 0,
+    "right": 0,
+    "top": 0,
+    "bottom": 0,
+    "round": 0,
+    "soft": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 81,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Calm at its ends",
+   "within": 89
+  },
+  {
+   "id": 84,
+   "kind": "blend",
+   "x": 840,
+   "y": 637,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 82,
+     "output": 0
+    },
+    "1": {
+     "node": 83,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Surface",
+   "within": 89
+  },
+  {
+   "id": 85,
+   "kind": "gradient",
+   "x": 560,
+   "y": 266,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "middle": [
+     0,
+     0,
+     0
+    ],
+    "to": [
+     0,
+     0,
+     0
+    ],
+    "angle": 0,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "from",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 24,
+     "amount": 1
+    },
+    {
+     "key": "from",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 25,
+     "amount": 1
+    },
+    {
+     "key": "from",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 26,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 21,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 22,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 23,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 24,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 25,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 26,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Deep in the middle",
+   "within": 89
+  },
+  {
+   "id": 86,
+   "kind": "wrap",
+   "x": 840,
+   "y": 133,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 78,
+     "output": 0
+    },
+    "1": {
+     "node": 85,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 89
+  },
+  {
+   "id": 87,
+   "kind": "relief",
+   "x": 1120,
+   "y": 385,
+   "settings": {
+    "amount": 0.075,
+    "level": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 86,
+     "output": 0
+    },
+    "1": {
+     "node": 84,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Waves",
+   "within": 89
+  },
+  {
+   "id": 88,
+   "kind": "material",
+   "x": 1400,
+   "y": 385,
+   "settings": {
+    "color": [
+     0.9098039215686274,
+     0.6901960784313725,
+     0.2901960784313726
+    ],
+    "own": 0,
+    "rough": 0.12,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 87,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Water",
+   "within": 89
+  },
+  {
+   "id": 89,
+   "kind": "group",
+   "x": 2520,
+   "y": 426,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "River",
+   "shows": {
+    "inputs": [
+     {
+      "node": 78,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 88,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 90,
+   "kind": "route",
+   "x": 0,
+   "y": 1175,
+   "settings": {
+    "ahead": 190,
+    "behind": 16,
+    "gap": 0.4,
+    "bends": 21,
+    "hills": 0.6,
+    "length": 52,
+    "smooth": 44,
+    "size": 1,
+    "travel": 12,
+    "coarse": 0,
+    "every": 20,
+    "seed": 4
+   },
+   "inputs": {
+    "0": {
+     "node": 51,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Places",
+   "within": 136
+  },
+  {
+   "id": 91,
+   "kind": "transform",
+   "x": 0,
+   "y": 672,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "scale": 1.2,
+    "turn": 90,
+    "edges": 2,
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 68,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Layers that lie flat",
+   "within": 136
+  },
+  {
+   "id": 92,
+   "kind": "path",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "path": "M1.12 0 C1.12 -0.15 0.9694 -0.3201 0.866 -0.45 C0.7627 -0.5799 0.6443 -0.7044 0.5 -0.7794 C0.3557 -0.8544 0.1667 -0.9 0 -0.9 C-0.1667 -0.9 -0.3557 -0.8544 -0.5 -0.7794 C-0.6443 -0.7044 -0.7627 -0.5799 -0.866 -0.45 C-0.9694 -0.3201 -1.12 -0.15 -1.12 0 C-1.12 0.15 -0.9694 0.3201 -0.866 0.45 C-0.7627 0.5799 -0.6443 0.7044 -0.5 0.7794 C-0.3557 0.8544 -0.1667 0.9 0 0.9 C0.1667 0.9 0.3557 0.8544 0.5 0.7794 C0.6443 0.7044 0.7627 0.5799 0.866 0.45 C0.9694 0.3201 1.12 0.15 1.12 0 Z",
+    "size": 0.56,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Thick",
+   "within": 97
+  },
+  {
+   "id": 93,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 238,
+   "settings": {
+    "count": 90,
+    "code": "s = i\nx = -11.5 * cos(s * pi)\ny = -3 + 11.6 * pow(sin(s * pi), 0.7)\nz = 0.9 * sin(s * 5)\nsize = 1.5 + 2 * pow(abs(2 * s - 1), 2.5) + 0.15 * sin(s * 7)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "From side to side",
+   "within": 97
+  },
+  {
+   "id": 94,
+   "kind": "sweep",
+   "x": 280,
+   "y": 119,
+   "settings": {
+    "size": 4,
+    "corners": 40,
+    "uneven": 0.5,
+    "scale": 6,
+    "tile": 12,
+    "slide": 0,
+    "seed": 5
+   },
+   "inputs": {
+    "0": {
+     "node": 92,
+     "output": 0
+    },
+    "1": {
+     "node": 93,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Arch",
+   "within": 97
+  },
+  {
+   "id": 95,
+   "kind": "wrap",
+   "x": 560,
+   "y": 119,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 94,
+     "output": 0
+    },
+    "1": {
+     "node": 68,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 97
+  },
+  {
+   "id": 96,
+   "kind": "material",
+   "x": 840,
+   "y": 119,
+   "settings": {
+    "color": [
+     0.9098039215686274,
+     0.6901960784313725,
+     0.2901960784313726
+    ],
+    "own": 0,
+    "rough": 0.9,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 95,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Stone",
+   "within": 97
+  },
+  {
+   "id": 97,
+   "kind": "group",
+   "x": 280,
+   "y": 0,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Arch",
+   "shows": {
+    "inputs": [
+     {
+      "node": 95,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 96,
+      "output": 0
+     }
+    ],
+    "settings": []
+   },
+   "within": 136
+  },
+  {
+   "id": 98,
+   "kind": "path",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "path": "M1.2 0 C1.1916 -0.2005 0.8459 -0.3689 0.7235 -0.5812 C0.601 -0.7934 0.6048 -1.2054 0.4653 -1.2735 C0.3257 -1.3416 0.075 -1.0415 -0.1139 -0.9898 C-0.3027 -0.9382 -0.4822 -1.0534 -0.668 -0.9636 C-0.8537 -0.8737 -1.1956 -0.6642 -1.2282 -0.4508 C-1.2607 -0.2374 -0.9482 0.0686 -0.8635 0.3169 C-0.7789 0.5653 -0.8443 0.9188 -0.7203 1.0392 C-0.5963 1.1595 -0.3199 0.9927 -0.1195 1.0393 C0.0808 1.0859 0.333 1.3886 0.4819 1.319 C0.6308 1.2494 0.6543 0.8416 0.774 0.6217 C0.8936 0.4019 1.2084 0.2005 1.2 0 Z",
+    "size": 0.6531983626276241,
+    "x": -0.004269566310596856,
+    "y": -0.01145515920503637,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Not quite round",
+   "within": 116
+  },
+  {
+   "id": 99,
+   "kind": "formulaPoints",
+   "x": 560,
+   "y": 238,
+   "settings": {
+    "count": 110,
+    "code": "s = i\ny = 6.4 * min(s / 0.9, 1) + 0.2 * max(s - 0.9, 0)\ntop = clamp((s - 0.89) / 0.11, 0, 1)\nsize = (1.05 + 0.75 * pow(max(1 - s * 3.6, 0), 1.6) - 0.3 * smoothstep(0.5, 0.56, s) - 0.06 * smoothstep(0.24, 0.27, s) - 0.07 * smoothstep(0.7, 0.73, s)) * pow(max(1 - top * top, 0), 0.5)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "From the ground up",
+   "within": 116
+  },
+  {
+   "id": 100,
+   "kind": "sweep",
+   "x": 840,
+   "y": 119,
+   "settings": {
+    "size": 4,
+    "corners": 60,
+    "uneven": 0.3,
+    "scale": 1.7,
+    "tile": 9,
+    "slide": 0,
+    "seed": 9
+   },
+   "inputs": {
+    "0": {
+     "node": 98,
+     "output": 0
+    },
+    "1": {
+     "node": 99,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Block",
+   "within": 116
+  },
+  {
+   "id": 101,
+   "kind": "wrap",
+   "x": 1120,
+   "y": 119,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 100,
+     "output": 0
+    },
+    "1": {
+     "node": 91,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 116
+  },
+  {
+   "id": 102,
+   "kind": "material",
+   "x": 1400,
+   "y": 119,
+   "settings": {
+    "color": [
+     0.9098039215686274,
+     0.6901960784313725,
+     0.2901960784313726
+    ],
+    "own": 0,
+    "rough": 0.9,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 101,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Stone",
+   "within": 116
+  },
+  {
+   "id": 103,
+   "kind": "path",
+   "x": 0,
+   "y": 805,
+   "settings": {
+    "path": "M1.12 0 C1.12 -0.15 0.9694 -0.3201 0.866 -0.45 C0.7627 -0.5799 0.6443 -0.7044 0.5 -0.7794 C0.3557 -0.8544 0.1667 -0.9 0 -0.9 C-0.1667 -0.9 -0.3557 -0.8544 -0.5 -0.7794 C-0.6443 -0.7044 -0.7627 -0.5799 -0.866 -0.45 C-0.9694 -0.3201 -1.12 -0.15 -1.12 0 C-1.12 0.15 -0.9694 0.3201 -0.866 0.45 C-0.7627 0.5799 -0.6443 0.7044 -0.5 0.7794 C-0.3557 0.8544 -0.1667 0.9 0 0.9 C0.1667 0.9 0.3557 0.8544 0.5 0.7794 C0.6443 0.7044 0.7627 0.5799 0.866 0.45 C0.9694 0.3201 1.12 0.15 1.12 0 Z",
+    "size": 0.56,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Trunk to tips",
+   "within": 116
+  },
+  {
+   "id": 104,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1043,
+   "settings": {
+    "count": 110,
+    "code": "s = i\ny = 1.5 * s\nsize = 0.27 * pow(1 - s, 0.85) * smoothstep(0.06, 0.16, s) * (0.62 + 0.38 * fract(-s * 11)) + 0.022 * (1 - s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Branches in rows",
+   "within": 116
+  },
+  {
+   "id": 105,
+   "kind": "sweep",
+   "x": 280,
+   "y": 924,
+   "settings": {
+    "size": 4,
+    "corners": 18,
+    "uneven": 0.05,
+    "scale": 0.12,
+    "tile": 6,
+    "slide": 0,
+    "seed": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 103,
+     "output": 0
+    },
+    "1": {
+     "node": 104,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pine",
+   "within": 116
+  },
+  {
+   "id": 106,
+   "kind": "moveMesh",
+   "x": 560,
+   "y": 554,
+   "settings": {
+    "x": 0.1,
+    "y": 6.3,
+    "z": -0.35,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 105,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "One pine",
+   "within": 116
+  },
+  {
+   "id": 107,
+   "kind": "moveMesh",
+   "x": 560,
+   "y": 792,
+   "settings": {
+    "x": -0.38,
+    "y": 6.3,
+    "z": 0.12,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 0.74
+   },
+   "inputs": {
+    "0": {
+     "node": 105,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "One pine",
+   "within": 116
+  },
+  {
+   "id": 108,
+   "kind": "moveMesh",
+   "x": 560,
+   "y": 1030,
+   "settings": {
+    "x": 0.36,
+    "y": 6.3,
+    "z": 0.3,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 0.84
+   },
+   "inputs": {
+    "0": {
+     "node": 105,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "One pine",
+   "within": 116
+  },
+  {
+   "id": 109,
+   "kind": "moveMesh",
+   "x": 560,
+   "y": 1268,
+   "settings": {
+    "x": -0.12,
+    "y": 6.3,
+    "z": 0.55,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 0.6
+   },
+   "inputs": {
+    "0": {
+     "node": 105,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "One pine",
+   "within": 116
+  },
+  {
+   "id": 110,
+   "kind": "moveMesh",
+   "x": 560,
+   "y": 1506,
+   "settings": {
+    "x": 0.3,
+    "y": 6.3,
+    "z": -0.1,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 105,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "One pine",
+   "within": 116
+  },
+  {
+   "id": 111,
+   "kind": "joinMeshes",
+   "x": 840,
+   "y": 792,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 106,
+     "output": 0
+    },
+    "1": {
+     "node": 107,
+     "output": 0
+    },
+    "2": {
+     "node": 108,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 116
+  },
+  {
+   "id": 112,
+   "kind": "joinMeshes",
+   "x": 840,
+   "y": 1387,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 109,
+     "output": 0
+    },
+    "1": {
+     "node": 110,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 116
+  },
+  {
+   "id": 113,
+   "kind": "joinMeshes",
+   "x": 1120,
+   "y": 1090,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 111,
+     "output": 0
+    },
+    "1": {
+     "node": 112,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 116
+  },
+  {
+   "id": 114,
+   "kind": "material",
+   "x": 1400,
+   "y": 1090,
+   "settings": {
+    "color": [
+     0.1843137254901961,
+     0.35294117647058826,
+     0.22745098039215686
+    ],
+    "own": 1,
+    "rough": 0.95,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 113,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Green",
+   "within": 116
+  },
+  {
+   "id": 115,
+   "kind": "joinMeshes",
+   "x": 1680,
+   "y": 604,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 102,
+     "output": 0
+    },
+    "1": {
+     "node": 114,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Rock and pines",
+   "within": 116
+  },
+  {
+   "id": 116,
+   "kind": "group",
+   "x": 280,
+   "y": 350,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Butte",
+   "shows": {
+    "inputs": [
+     {
+      "node": 101,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 115,
+      "output": 0
+     }
+    ],
+    "settings": []
+   },
+   "within": 136
+  },
+  {
+   "id": 117,
+   "kind": "noise",
+   "x": 0,
+   "y": 770,
+   "settings": {
+    "scale": 15,
+    "speed": 0,
+    "detail": 4,
+    "contrast": 1.6,
+    "low": 0,
+    "high": 1,
+    "channels": 1,
+    "seed": 12,
+    "color": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Threads of water",
+   "within": 125
+  },
+  {
+   "id": 118,
+   "kind": "recolor",
+   "x": 280,
+   "y": 770,
+   "settings": {
+    "one": [
+     0.5607843137254902,
+     0.7686274509803922,
+     0.8
+    ],
+    "two": [
+     0.8313725490196079,
+     0.9254901960784314,
+     0.9254901960784314
+    ],
+    "three": [
+     1,
+     1,
+     1
+    ],
+    "four": [
+     1,
+     1,
+     1
+    ],
+    "offset": 0,
+    "repeat": 1,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 117,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "White water",
+   "within": 125
+  },
+  {
+   "id": 119,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 504,
+   "settings": {
+    "count": 40,
+    "code": "s = i\nx = 0.9 * (1 - s) + 3.6 * pow(1 - s, 2.6)\ny = 8.9 - 8.9 * pow(s, 1.5)\nsize = 1 + 0.55 * s"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "How it falls",
+   "within": 125
+  },
+  {
+   "id": 120,
+   "kind": "path",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "path": "M-1.1 0.7 C-1.0417 0.5417 -0.9333 -0.0333 -0.75 -0.25 C-0.5667 -0.4667 -0.25 -0.6 0 -0.6 C0.25 -0.6 0.5667 -0.4667 0.75 -0.25 C0.9333 -0.0333 1.0417 0.5417 1.1 0.7",
+    "size": 0.55,
+    "x": 0,
+    "y": -0.024999999999999994,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Broad and bent",
+   "within": 125
+  },
+  {
+   "id": 121,
+   "kind": "sweep",
+   "x": 280,
+   "y": 247,
+   "settings": {
+    "size": 4,
+    "corners": 20,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 7,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 120,
+     "output": 0
+    },
+    "1": {
+     "node": 119,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "slide",
+     "part": 0,
+     "from": {
+      "node": 122,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Sheet",
+   "within": 125
+  },
+  {
+   "id": 122,
+   "kind": "formula",
+   "x": 0,
+   "y": 238,
+   "settings": {
+    "code": "x = -t * 5"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Down",
+   "within": 125
+  },
+  {
+   "id": 123,
+   "kind": "wrap",
+   "x": 560,
+   "y": 509,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 121,
+     "output": 0
+    },
+    "1": {
+     "node": 118,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 125
+  },
+  {
+   "id": 124,
+   "kind": "material",
+   "x": 840,
+   "y": 509,
+   "settings": {
+    "color": [
+     0.9098039215686274,
+     0.6901960784313725,
+     0.2901960784313726
+    ],
+    "own": 0,
+    "rough": 0.4,
+    "metal": 0,
+    "glow": 0.1,
+    "clear": 0.12
+   },
+   "inputs": {
+    "0": {
+     "node": 123,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Water",
+   "within": 125
+  },
+  {
+   "id": 125,
+   "kind": "group",
+   "x": 0,
+   "y": 1580,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Falling water",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 124,
+      "output": 0
+     }
+    ],
+    "settings": []
+   },
+   "within": 136
+  },
+  {
+   "id": 126,
+   "kind": "moveMesh",
+   "x": 280,
+   "y": 1917,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 180,
+    "turnZ": 0,
+    "scale": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 124,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "On the left",
+   "within": 136
+  },
+  {
+   "id": 127,
+   "kind": "formulaPoints",
+   "x": 280,
+   "y": 853,
+   "settings": {
+    "count": 100,
+    "code": "k = floor((a + n * 8) / 8 + 0.5)\nout = 0\nsize = ((k % 11 < 0.5) * (random(k) > 0.2)) * (0.95 + 0.25 * random(k + 0.5))\ny = y + 0\nx = x - out * dz\nz = z + out * dx"
+   },
+   "inputs": {
+    "0": {
+     "node": 90,
+     "output": 0
+    },
+    "1": {
+     "node": 90,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where arches are",
+   "within": 136
+  },
+  {
+   "id": 128,
+   "kind": "copies",
+   "x": 560,
+   "y": 426,
+   "settings": {
+    "size": 1,
+    "stand": 0,
+    "spin": 0,
+    "vary": 0,
+    "face": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 96,
+     "output": 0
+    },
+    "1": {
+     "node": 127,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Arches",
+   "within": 136
+  },
+  {
+   "id": 129,
+   "kind": "formulaPoints",
+   "x": 280,
+   "y": 1119,
+   "settings": {
+    "count": 100,
+    "code": "k = floor((a + n * 8) / 8 + 0.5)\nout = (4.3 + 0.7 * random(k + 0.2)) * sign(random(k + 0.3) - 0.5)\nsize = ((k % 11 > 1.5) * (random(k + 0.1) > 0.45)) * (0.6 + 0.6 * random(k + 0.4))\ny = y + -2.7\nx = x - out * dz\nz = z + out * dx"
+   },
+   "inputs": {
+    "0": {
+     "node": 90,
+     "output": 0
+    },
+    "1": {
+     "node": 90,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where buttes are",
+   "within": 136
+  },
+  {
+   "id": 130,
+   "kind": "copies",
+   "x": 560,
+   "y": 734,
+   "settings": {
+    "size": 1,
+    "stand": 0,
+    "spin": 0,
+    "vary": 1,
+    "face": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 115,
+     "output": 0
+    },
+    "1": {
+     "node": 129,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Buttes",
+   "within": 136
+  },
+  {
+   "id": 131,
+   "kind": "formulaPoints",
+   "x": 280,
+   "y": 1385,
+   "settings": {
+    "count": 100,
+    "code": "k = floor((a + n * 8) / 8 + 0.5)\nout = 5\nsize = ((k % 9 > 3.5) * (k % 9 < 4.5)) * (0.95 + 0.1 * random(k))\ny = y + -1.75\nx = x - out * dz\nz = z + out * dx"
+   },
+   "inputs": {
+    "0": {
+     "node": 90,
+     "output": 0
+    },
+    "1": {
+     "node": 90,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where they fall on the right",
+   "within": 136
+  },
+  {
+   "id": 132,
+   "kind": "copies",
+   "x": 560,
+   "y": 1483,
+   "settings": {
+    "size": 1,
+    "stand": 0,
+    "spin": 0,
+    "vary": 0,
+    "face": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 124,
+     "output": 0
+    },
+    "1": {
+     "node": 131,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Falls on the right",
+   "within": 136
+  },
+  {
+   "id": 133,
+   "kind": "formulaPoints",
+   "x": 280,
+   "y": 1651,
+   "settings": {
+    "count": 100,
+    "code": "k = floor((a + n * 8) / 8 + 0.5)\nout = -5\nsize = ((k % 13 > 7.5) * (k % 13 < 8.5)) * (0.95 + 0.1 * random(k))\ny = y + -1.75\nx = x - out * dz\nz = z + out * dx"
+   },
+   "inputs": {
+    "0": {
+     "node": 90,
+     "output": 0
+    },
+    "1": {
+     "node": 90,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where they fall on the left",
+   "within": 136
+  },
+  {
+   "id": 134,
+   "kind": "copies",
+   "x": 560,
+   "y": 1784,
+   "settings": {
+    "size": 1,
+    "stand": 0,
+    "spin": 0,
+    "vary": 0,
+    "face": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 126,
+     "output": 0
+    },
+    "1": {
+     "node": 133,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Falls on the left",
+   "within": 136
+  },
+  {
+   "id": 135,
+   "kind": "joinMeshes",
+   "x": 840,
+   "y": 1633,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 132,
+     "output": 0
+    },
+    "1": {
+     "node": 134,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All falls",
+   "within": 136
+  },
+  {
+   "id": 136,
+   "kind": "group",
+   "x": 1960,
+   "y": 629,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Along the way",
+   "shows": {
+    "inputs": [
+     {
+      "node": 90,
+      "input": 0
+     },
+     {
+      "node": 91,
+      "input": 0
+     },
+     {
+      "node": 95,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 128,
+      "output": 0
+     },
+     {
+      "node": 130,
+      "output": 0
+     },
+     {
+      "node": 135,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 137,
+   "kind": "joinMeshes",
+   "x": 2240,
+   "y": 560,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 75,
+     "output": 0
+    },
+    "1": {
+     "node": 128,
+     "output": 0
+    },
+    "2": {
+     "node": 130,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All the rock"
+  },
+  {
+   "id": 138,
+   "kind": "formula",
+   "x": 280,
+   "y": 847,
+   "settings": {
+    "code": "x = a * 0.9 + 0.95 * sin(t * 0.42) + 0.4 * sin(t * 0.67 + 1)\ny = 0.1 + a2 * 0.5 + 0.4 * sin(t * 0.36)"
+   },
+   "inputs": {
+    "0": {
+     "node": 49,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where to"
+  },
+  {
+   "id": 139,
+   "kind": "spring",
+   "x": 560,
+   "y": 847,
+   "settings": {
+    "speed": 0.25,
+    "bounce": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 138,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where the bird is"
+  },
+  {
+   "id": 140,
+   "kind": "change",
+   "x": 840,
+   "y": 840,
+   "settings": {
+    "amount": 1,
+    "size": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 139,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 141,
+   "kind": "formula",
+   "x": 1120,
+   "y": 458,
+   "settings": {
+    "code": "side = -2 * a3 - 14 * b\nup = b2 * 14"
+   },
+   "inputs": {
+    "0": {
+     "node": 52,
+     "output": 1
+    },
+    "1": {
+     "node": 140,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lean"
+  },
+  {
+   "id": 142,
+   "kind": "spring",
+   "x": 1400,
+   "y": 458,
+   "settings": {
+    "speed": 0.3,
+    "bounce": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 141,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Leans"
+  },
+  {
+   "id": 143,
+   "kind": "gradient",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "shape": 0,
+    "from": [
+     1,
+     0.9921568627450981,
+     0.9647058823529412
+    ],
+    "middle": [
+     0.9333333333333333,
+     0.9411764705882353,
+     0.9333333333333333
+    ],
+    "to": [
+     0.13333333333333333,
+     0.18823529411764706,
+     0.22745098039215686
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "White to dark",
+   "within": 147
+  },
+  {
+   "id": 144,
+   "kind": "gradient",
+   "x": 0,
+   "y": 53,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "middle": [
+     0.5019607843137255,
+     0.5019607843137255,
+     0.5019607843137255
+    ],
+    "to": [
+     1,
+     1,
+     1
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Along the wing",
+   "within": 147
+  },
+  {
+   "id": 145,
+   "kind": "recolor",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "one": [
+     1,
+     1,
+     1
+    ],
+    "two": [
+     0.9568627450980393,
+     0.9411764705882353,
+     0.9176470588235294
+    ],
+    "three": [
+     0.5529411764705883,
+     0.592156862745098,
+     0.611764705882353
+    ],
+    "four": [
+     1,
+     1,
+     1
+    ],
+    "offset": 0,
+    "repeat": 34,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 144,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Each feather",
+   "within": 147
+  },
+  {
+   "id": 146,
+   "kind": "blend",
+   "x": 560,
+   "y": 119,
+   "settings": {
+    "mode": 3,
+    "amount": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 143,
+     "output": 0
+    },
+    "1": {
+     "node": 145,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Feathers",
+   "within": 147
+  },
+  {
+   "id": 147,
+   "kind": "group",
+   "x": 840,
+   "y": 456,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Feathers",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 146,
+      "output": 0
+     }
+    ],
+    "settings": []
+   },
+   "within": 174
+  },
+  {
+   "id": 148,
+   "kind": "formulaPoints",
+   "x": 560,
+   "y": 264,
+   "settings": {
+    "count": 100,
+    "code": "s = i\nlift = (0.09 + 0.3 * smoothstep(-0.5, 0.8, sin(t * 0.37 + 0))) * sin(t * 4.2 + 0 - s * 1.3)\nx = 1 * (0.03 + 1.3 * s * (1 - 0.25 * lift * lift))\ny = 0.02 + 0.13 * sin(s * 2.6) + lift * pow(s, 1.35) * 0.95\nz = -0.2 * sin(min(s * 2.1, 1.571)) + 0.62 * pow(s, 2.3) - 0.02\nsize = 0.46 * (0.5 + 0.5 * smoothstep(-0.02, 0.16, s)) * pow(1 - pow(s, 2.6), 0.8) * (1 - 0.35 * s) * (1 - 0.13 * s * abs(sin(s * 34)))"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the wing",
+   "within": 174
+  },
+  {
+   "id": 149,
+   "kind": "path",
+   "x": 560,
+   "y": 26,
+   "settings": {
+    "path": "M0 0 C0.0017 -0.0085 0.0183 -0.0225 0.06 -0.035 C0.1017 -0.0475 0.16 -0.0725 0.25 -0.075 C0.34 -0.0775 0.475 -0.0625 0.6 -0.05 C0.725 -0.0375 1 -0.0047 1 0 C1 0.0047 0.725 -0.0203 0.6 -0.022 C0.475 -0.0237 0.3417 -0.0163 0.25 -0.01 C0.1583 -0.0037 0.0917 0.0143 0.05 0.016 C0.0083 0.0177 -0.0017 0.0085 0 0 Z",
+    "size": 0.50008582,
+    "x": 0.28120172625,
+    "y": 0.029538868500000003,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Wing from its side",
+   "within": 174
+  },
+  {
+   "id": 150,
+   "kind": "sweep",
+   "x": 840,
+   "y": 130,
+   "settings": {
+    "size": 2,
+    "corners": 20,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 1.55,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 149,
+     "output": 0
+    },
+    "1": {
+     "node": 148,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Right wing",
+   "within": 174
+  },
+  {
+   "id": 151,
+   "kind": "wrap",
+   "x": 1120,
+   "y": 293,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 150,
+     "output": 0
+    },
+    "1": {
+     "node": 146,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 174
+  },
+  {
+   "id": 152,
+   "kind": "formulaPoints",
+   "x": 560,
+   "y": 768,
+   "settings": {
+    "count": 100,
+    "code": "s = i\nlift = (0.09 + 0.3 * smoothstep(-0.5, 0.8, sin(t * 0.37 + 0))) * sin(t * 4.2 + 0 - s * 1.3)\nx = -1 * (0.03 + 1.3 * s * (1 - 0.25 * lift * lift))\ny = 0.02 + 0.13 * sin(s * 2.6) + lift * pow(s, 1.35) * 0.95\nz = -0.2 * sin(min(s * 2.1, 1.571)) + 0.62 * pow(s, 2.3) - 0.02\nsize = 0.46 * (0.5 + 0.5 * smoothstep(-0.02, 0.16, s)) * pow(1 - pow(s, 2.6), 0.8) * (1 - 0.35 * s) * (1 - 0.13 * s * abs(sin(s * 34)))"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the wing",
+   "within": 174
+  },
+  {
+   "id": 153,
+   "kind": "path",
+   "x": 560,
+   "y": 530,
+   "settings": {
+    "path": "M0 0 C-0.0017 -0.0085 -0.0183 -0.0225 -0.06 -0.035 C-0.1017 -0.0475 -0.16 -0.0725 -0.25 -0.075 C-0.34 -0.0775 -0.475 -0.0625 -0.6 -0.05 C-0.725 -0.0375 -1 -0.0047 -1 0 C-1 0.0047 -0.725 -0.0203 -0.6 -0.022 C-0.475 -0.0237 -0.3417 -0.0163 -0.25 -0.01 C-0.1583 -0.0037 -0.0917 0.0143 -0.05 0.016 C-0.0083 0.0177 0.0017 0.0085 0 0 Z",
+    "size": 0.50008582,
+    "x": -0.28120172625,
+    "y": 0.029538868500000003,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Wing from its side",
+   "within": 174
+  },
+  {
+   "id": 154,
+   "kind": "sweep",
+   "x": 840,
+   "y": 694,
+   "settings": {
+    "size": 2,
+    "corners": 20,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 1.55,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 153,
+     "output": 0
+    },
+    "1": {
+     "node": 152,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Left wing",
+   "within": 174
+  },
+  {
+   "id": 155,
+   "kind": "wrap",
+   "x": 1120,
+   "y": 575,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 154,
+     "output": 0
+    },
+    "1": {
+     "node": 146,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 174
+  },
+  {
+   "id": 156,
+   "kind": "path",
+   "x": 280,
+   "y": 653,
+   "settings": {
+    "path": "M1 0 C1 -0.1533 0.9494 -0.3272 0.866 -0.46 C0.7827 -0.5928 0.6443 -0.7201 0.5 -0.7967 C0.3557 -0.8734 0.1667 -0.92 0 -0.92 C-0.1667 -0.92 -0.3557 -0.8734 -0.5 -0.7967 C-0.6443 -0.7201 -0.7827 -0.5928 -0.866 -0.46 C-0.9494 -0.3272 -1 -0.1533 -1 0 C-1 0.1533 -0.9494 0.3272 -0.866 0.46 C-0.7827 0.5928 -0.6443 0.7201 -0.5 0.7967 C-0.3557 0.8734 -0.1667 0.92 0 0.92 C0.1667 0.92 0.3557 0.8734 0.5 0.7967 C0.6443 0.7201 0.7827 0.5928 0.866 0.46 C0.9494 0.3272 1 0.1533 1 0 Z",
+    "size": 0.5,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Round",
+   "within": 174
+  },
+  {
+   "id": 157,
+   "kind": "formulaPoints",
+   "x": 280,
+   "y": 891,
+   "settings": {
+    "count": 56,
+    "code": "s = i\nhead = (s - 0.2) / 0.09\nchest = (s - 0.5) / 0.24\nz = -0.58 + 1.25 * s\ny = 0.035 - 0.03 * sin(s * 3.1)\nsize = min(1, s * 14) * smoothstep(1.02, 0.7, s) * (0.036 * exp(-head * head) + 0.1 * exp(-chest * chest) + 0.012)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "From beak to tail",
+   "within": 174
+  },
+  {
+   "id": 158,
+   "kind": "sweep",
+   "x": 560,
+   "y": 1034,
+   "settings": {
+    "size": 4,
+    "corners": 22,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 156,
+     "output": 0
+    },
+    "1": {
+     "node": 157,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Body",
+   "within": 174
+  },
+  {
+   "id": 159,
+   "kind": "path",
+   "x": 0,
+   "y": 1489,
+   "settings": {
+    "path": "M-1 0 C-1 -0.04 -0.3333 -0.12 0 -0.12 C0.3333 -0.12 1 -0.04 1 0 C1 0.04 0.3333 0.12 0 0.12 C-0.3333 0.12 -1 0.04 -1 0 Z",
+    "size": 0.5,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Thin",
+   "within": 174
+  },
+  {
+   "id": 160,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 957,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.85\nz = 0.28 + long * s\nx = 1 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 0 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 174
+  },
+  {
+   "id": 161,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1157,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 159,
+     "output": 0
+    },
+    "1": {
+     "node": 160,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 174
+  },
+  {
+   "id": 162,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1223,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.42\nz = 0.28 + long * s\nx = 0.45 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 0 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 174
+  },
+  {
+   "id": 163,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1423,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 159,
+     "output": 0
+    },
+    "1": {
+     "node": 162,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 174
+  },
+  {
+   "id": 164,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1727,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.42\nz = 0.28 + long * s\nx = -0.45 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 0 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 174
+  },
+  {
+   "id": 165,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1689,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 159,
+     "output": 0
+    },
+    "1": {
+     "node": 164,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 174
+  },
+  {
+   "id": 166,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1993,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.85\nz = 0.28 + long * s\nx = -1 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 0 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 174
+  },
+  {
+   "id": 167,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1955,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 159,
+     "output": 0
+    },
+    "1": {
+     "node": 166,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 174
+  },
+  {
+   "id": 168,
+   "kind": "joinMeshes",
+   "x": 560,
+   "y": 1300,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 161,
+     "output": 0
+    },
+    "1": {
+     "node": 163,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 174
+  },
+  {
+   "id": 169,
+   "kind": "joinMeshes",
+   "x": 560,
+   "y": 1683,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 165,
+     "output": 0
+    },
+    "1": {
+     "node": 167,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 174
+  },
+  {
+   "id": 170,
+   "kind": "joinMeshes",
+   "x": 840,
+   "y": 1324,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 158,
+     "output": 0
+    },
+    "1": {
+     "node": 168,
+     "output": 0
+    },
+    "2": {
+     "node": 169,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 174
+  },
+  {
+   "id": 171,
+   "kind": "material",
+   "x": 1120,
+   "y": 1324,
+   "settings": {
+    "color": [
+     0.9176470588235294,
+     0.8980392156862745,
+     0.8549019607843137
+    ],
+    "own": 1,
+    "rough": 0.6,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 170,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "White",
+   "within": 174
+  },
+  {
+   "id": 172,
+   "kind": "joinMeshes",
+   "x": 1400,
+   "y": 731,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 151,
+     "output": 0
+    },
+    "1": {
+     "node": 155,
+     "output": 0
+    },
+    "2": {
+     "node": 171,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 174
+  },
+  {
+   "id": 173,
+   "kind": "joinMeshes",
+   "x": 1680,
+   "y": 731,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 172,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bird",
+   "within": 174
+  },
+  {
+   "id": 174,
+   "kind": "group",
+   "x": 1400,
+   "y": 9,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Bird",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 173,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 175,
+   "kind": "moveMesh",
+   "x": 1680,
+   "y": 438,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1.25
+   },
+   "inputs": {
+    "0": {
+     "node": 173,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "turnZ",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "turnX",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "The one you follow"
+  },
+  {
+   "id": 176,
+   "kind": "gradient",
+   "x": 840,
+   "y": 1302,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "middle": [
+     0.5019607843137255,
+     0.5019607843137255,
+     0.5019607843137255
+    ],
+    "to": [
+     1,
+     1,
+     1
+    ],
+    "angle": 0,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Across",
+   "within": 207
+  },
+  {
+   "id": 177,
+   "kind": "recolor",
+   "x": 1120,
+   "y": 1394,
+   "settings": {
+    "one": [
+     1,
+     1,
+     1
+    ],
+    "two": [
+     0.8627450980392157,
+     0.8313725490196079,
+     0.8
+    ],
+    "three": [
+     1,
+     1,
+     1
+    ],
+    "four": [
+     0.9333333333333333,
+     0.9098039215686274,
+     0.8862745098039215
+    ],
+    "offset": 0,
+    "repeat": 3,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 176,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Threads",
+   "within": 207
+  },
+  {
+   "id": 178,
+   "kind": "gradient",
+   "x": 1120,
+   "y": 1156,
+   "settings": {
+    "shape": 0,
+    "from": [
+     1,
+     1,
+     1
+    ],
+    "middle": [
+     0,
+     0,
+     0
+    ],
+    "to": [
+     0,
+     0,
+     0
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "middle",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 27,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 28,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 29,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 0,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 27,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 1,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 28,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 2,
+     "from": {
+      "node": 55,
+      "output": 0
+     },
+     "channel": 29,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "White, then the color of the moment",
+   "within": 207
+  },
+  {
+   "id": 179,
+   "kind": "blend",
+   "x": 1400,
+   "y": 1275,
+   "settings": {
+    "mode": 3,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 178,
+     "output": 0
+    },
+    "1": {
+     "node": 177,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Cloth",
+   "within": 207
+  },
+  {
+   "id": 180,
+   "kind": "crop",
+   "x": 1680,
+   "y": 1275,
+   "settings": {
+    "left": 0,
+    "right": 0,
+    "top": 0,
+    "bottom": 0,
+    "round": 0,
+    "soft": 0.42
+   },
+   "inputs": {
+    "0": {
+     "node": 179,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Clear at its edges",
+   "within": 207
+  },
+  {
+   "id": 181,
+   "kind": "path",
+   "x": 840,
+   "y": 532,
+   "settings": {
+    "path": "M-1 0 C-0.6667 0 0.6667 0 1 0",
+    "size": 0.5,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Flat",
+   "within": 207
+  },
+  {
+   "id": 182,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 21,
+   "settings": {
+    "count": 1,
+    "code": "s = 0.96\nlift = (0.09 + 0.3 * smoothstep(-0.5, 0.8, sin(t * 0.37 + 0))) * sin(t * 4.2 + 0 - s * 1.3)\nx = 1 * (0.03 + 1.3 * s * (1 - 0.25 * lift * lift))\ny = 0.02 + 0.13 * sin(s * 2.6) + lift * pow(s, 1.35) * 0.95\nz = -0.2 * sin(min(s * 2.1, 1.571)) + 0.62 * pow(s, 2.3) - 0.02"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Tip of the wing",
+   "within": 207
+  },
+  {
+   "id": 183,
+   "kind": "movePoints",
+   "x": 280,
+   "y": 21,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1.25,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 182,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "turnZ",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "turnX",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "At the bird",
+   "within": 207
+  },
+  {
+   "id": 184,
+   "kind": "trails",
+   "x": 560,
+   "y": 21,
+   "settings": {
+    "length": 60,
+    "every": 1,
+    "shrink": 0,
+    "x": 0,
+    "y": 0,
+    "z": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 183,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where it was",
+   "within": 207
+  },
+  {
+   "id": 185,
+   "kind": "formulaPoints",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "count": 100,
+    "code": "far = max(z - 0.3, 0)\nsoft = smoothstep(0, 3.5, far)\nwave = z * 1.15 - t * 5.5 + 0 + 1\nx = mix(x, a + (x - a) * 0.55, soft) + soft * 0.26 * sin(wave)\ny = y + soft * (0.24 * sin(wave * 0.83 + 1) - 0.05)\nsize = 0.8 * (0.012 + 0.2 * smoothstep(0, 2.6, far)) * (0.8 + 0.2 * sin(wave * 0.7))"
+   },
+   "inputs": {
+    "0": {
+     "node": 184,
+     "output": 0
+    },
+    "1": {
+     "node": 139,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How the silk flows",
+   "within": 207
+  },
+  {
+   "id": 186,
+   "kind": "sweep",
+   "x": 1120,
+   "y": 92,
+   "settings": {
+    "size": 4,
+    "corners": 12,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6.4,
+    "slide": 0.9,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 181,
+     "output": 0
+    },
+    "1": {
+     "node": 185,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Veil",
+   "within": 207
+  },
+  {
+   "id": 187,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 287,
+   "settings": {
+    "count": 1,
+    "code": "x = 1 * 0.23\ny = 0.02\nz = 1.05"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Tail",
+   "within": 207
+  },
+  {
+   "id": 188,
+   "kind": "movePoints",
+   "x": 280,
+   "y": 287,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1.25,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 187,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "turnZ",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "turnX",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "At the bird",
+   "within": 207
+  },
+  {
+   "id": 189,
+   "kind": "trails",
+   "x": 560,
+   "y": 287,
+   "settings": {
+    "length": 60,
+    "every": 1,
+    "shrink": 0,
+    "x": 0,
+    "y": 0,
+    "z": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 188,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where it was",
+   "within": 207
+  },
+  {
+   "id": 190,
+   "kind": "formulaPoints",
+   "x": 840,
+   "y": 266,
+   "settings": {
+    "count": 100,
+    "code": "far = max(z - 0.3, 0)\nsoft = smoothstep(0, 3.5, far)\nwave = z * 1.15 - t * 5.5 + 2.6 + 1\nx = mix(x, a + (x - a) * 0.55, soft) + soft * 0.26 * sin(wave)\ny = y + soft * (0.24 * sin(wave * 0.83 + 1) - 0.05)\nsize = 0.5 * (0.012 + 0.2 * smoothstep(0, 2.6, far)) * (0.8 + 0.2 * sin(wave * 0.7))"
+   },
+   "inputs": {
+    "0": {
+     "node": 189,
+     "output": 0
+    },
+    "1": {
+     "node": 139,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How the silk flows",
+   "within": 207
+  },
+  {
+   "id": 191,
+   "kind": "sweep",
+   "x": 1120,
+   "y": 358,
+   "settings": {
+    "size": 4,
+    "corners": 12,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6.4,
+    "slide": 0.9,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 181,
+     "output": 0
+    },
+    "1": {
+     "node": 190,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Veil",
+   "within": 207
+  },
+  {
+   "id": 192,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 791,
+   "settings": {
+    "count": 1,
+    "code": "s = 0.96\nlift = (0.09 + 0.3 * smoothstep(-0.5, 0.8, sin(t * 0.37 + 0))) * sin(t * 4.2 + 0 - s * 1.3)\nx = -1 * (0.03 + 1.3 * s * (1 - 0.25 * lift * lift))\ny = 0.02 + 0.13 * sin(s * 2.6) + lift * pow(s, 1.35) * 0.95\nz = -0.2 * sin(min(s * 2.1, 1.571)) + 0.62 * pow(s, 2.3) - 0.02"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Tip of the wing",
+   "within": 207
+  },
+  {
+   "id": 193,
+   "kind": "movePoints",
+   "x": 280,
+   "y": 791,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1.25,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 192,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "turnZ",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "turnX",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "At the bird",
+   "within": 207
+  },
+  {
+   "id": 194,
+   "kind": "trails",
+   "x": 560,
+   "y": 791,
+   "settings": {
+    "length": 60,
+    "every": 1,
+    "shrink": 0,
+    "x": 0,
+    "y": 0,
+    "z": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 193,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where it was",
+   "within": 207
+  },
+  {
+   "id": 195,
+   "kind": "formulaPoints",
+   "x": 840,
+   "y": 770,
+   "settings": {
+    "count": 100,
+    "code": "far = max(z - 0.3, 0)\nsoft = smoothstep(0, 3.5, far)\nwave = z * 1.15 - t * 5.5 + 0 + -1\nx = mix(x, a + (x - a) * 0.55, soft) + soft * 0.26 * sin(wave)\ny = y + soft * (0.24 * sin(wave * 0.83 + 1) - 0.05)\nsize = 0.8 * (0.012 + 0.2 * smoothstep(0, 2.6, far)) * (0.8 + 0.2 * sin(wave * 0.7))"
+   },
+   "inputs": {
+    "0": {
+     "node": 194,
+     "output": 0
+    },
+    "1": {
+     "node": 139,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How the silk flows",
+   "within": 207
+  },
+  {
+   "id": 196,
+   "kind": "sweep",
+   "x": 1120,
+   "y": 624,
+   "settings": {
+    "size": 4,
+    "corners": 12,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6.4,
+    "slide": 0.9,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 181,
+     "output": 0
+    },
+    "1": {
+     "node": 195,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Veil",
+   "within": 207
+  },
+  {
+   "id": 197,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1057,
+   "settings": {
+    "count": 1,
+    "code": "x = -1 * 0.23\ny = 0.02\nz = 1.05"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Tail",
+   "within": 207
+  },
+  {
+   "id": 198,
+   "kind": "movePoints",
+   "x": 280,
+   "y": 1057,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1.25,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 197,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 139,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "turnZ",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "turnX",
+     "part": 0,
+     "from": {
+      "node": 142,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "At the bird",
+   "within": 207
+  },
+  {
+   "id": 199,
+   "kind": "trails",
+   "x": 560,
+   "y": 1057,
+   "settings": {
+    "length": 60,
+    "every": 1,
+    "shrink": 0,
+    "x": 0,
+    "y": 0,
+    "z": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 198,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where it was",
+   "within": 207
+  },
+  {
+   "id": 200,
+   "kind": "formulaPoints",
+   "x": 840,
+   "y": 1036,
+   "settings": {
+    "count": 100,
+    "code": "far = max(z - 0.3, 0)\nsoft = smoothstep(0, 3.5, far)\nwave = z * 1.15 - t * 5.5 + 2.6 + -1\nx = mix(x, a + (x - a) * 0.55, soft) + soft * 0.26 * sin(wave)\ny = y + soft * (0.24 * sin(wave * 0.83 + 1) - 0.05)\nsize = 0.5 * (0.012 + 0.2 * smoothstep(0, 2.6, far)) * (0.8 + 0.2 * sin(wave * 0.7))"
+   },
+   "inputs": {
+    "0": {
+     "node": 199,
+     "output": 0
+    },
+    "1": {
+     "node": 139,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How the silk flows",
+   "within": 207
+  },
+  {
+   "id": 201,
+   "kind": "sweep",
+   "x": 1120,
+   "y": 890,
+   "settings": {
+    "size": 4,
+    "corners": 12,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6.4,
+    "slide": 0.9,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 181,
+     "output": 0
+    },
+    "1": {
+     "node": 200,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Veil",
+   "within": 207
+  },
+  {
+   "id": 202,
+   "kind": "joinMeshes",
+   "x": 1400,
+   "y": 225,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 186,
+     "output": 0
+    },
+    "1": {
+     "node": 191,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 207
+  },
+  {
+   "id": 203,
+   "kind": "joinMeshes",
+   "x": 1400,
+   "y": 757,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 196,
+     "output": 0
+    },
+    "1": {
+     "node": 201,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 207
+  },
+  {
+   "id": 204,
+   "kind": "joinMeshes",
+   "x": 1680,
+   "y": 491,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 202,
+     "output": 0
+    },
+    "1": {
+     "node": 203,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 207
+  },
+  {
+   "id": 205,
+   "kind": "wrap",
+   "x": 1960,
+   "y": 883,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 204,
+     "output": 0
+    },
+    "1": {
+     "node": 180,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 207
+  },
+  {
+   "id": 206,
+   "kind": "material",
+   "x": 2240,
+   "y": 883,
+   "settings": {
+    "color": [
+     0.9098039215686274,
+     0.6901960784313725,
+     0.2901960784313726
+    ],
+    "own": 0,
+    "rough": 0.5,
+    "metal": 0,
+    "glow": 0.18,
+    "clear": 0.12
+   },
+   "inputs": {
+    "0": {
+     "node": 205,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Silk",
+   "within": 207
+  },
+  {
+   "id": 207,
+   "kind": "group",
+   "x": 2800,
+   "y": 794,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Silk",
+   "shows": {
+    "inputs": [
+     {
+      "node": 185,
+      "input": 1
+     },
+     {
+      "node": 190,
+      "input": 1
+     },
+     {
+      "node": 195,
+      "input": 1
+     },
+     {
+      "node": 200,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 206,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 208,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 238,
+   "settings": {
+    "count": 4,
+    "code": "k = n * 2 + 0\nx = 3 * sin(k * 2.4 + t * 0.16)\ny = 1.3 + 0.9 * sin(k * 1.7 + t * 0.21)\nz = -5 - k * 2.2 + 2.5 * sin(t * 0.13 + k)\nsize = 0.8 + 0.2 * sin(k * 5)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Their places",
+   "within": 277
+  },
+  {
+   "id": 209,
+   "kind": "gradient",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "shape": 0,
+    "from": [
+     1,
+     0.9921568627450981,
+     0.9647058823529412
+    ],
+    "middle": [
+     0.9333333333333333,
+     0.9411764705882353,
+     0.9333333333333333
+    ],
+    "to": [
+     0.13333333333333333,
+     0.18823529411764706,
+     0.22745098039215686
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "White to dark",
+   "within": 213
+  },
+  {
+   "id": 210,
+   "kind": "gradient",
+   "x": 0,
+   "y": 53,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "middle": [
+     0.5019607843137255,
+     0.5019607843137255,
+     0.5019607843137255
+    ],
+    "to": [
+     1,
+     1,
+     1
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Along the wing",
+   "within": 213
+  },
+  {
+   "id": 211,
+   "kind": "recolor",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "one": [
+     1,
+     1,
+     1
+    ],
+    "two": [
+     0.9568627450980393,
+     0.9411764705882353,
+     0.9176470588235294
+    ],
+    "three": [
+     0.5529411764705883,
+     0.592156862745098,
+     0.611764705882353
+    ],
+    "four": [
+     1,
+     1,
+     1
+    ],
+    "offset": 0,
+    "repeat": 34,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 210,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Each feather",
+   "within": 213
+  },
+  {
+   "id": 212,
+   "kind": "blend",
+   "x": 560,
+   "y": 119,
+   "settings": {
+    "mode": 3,
+    "amount": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 209,
+     "output": 0
+    },
+    "1": {
+     "node": 211,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Feathers",
+   "within": 213
+  },
+  {
+   "id": 213,
+   "kind": "group",
+   "x": 840,
+   "y": 456,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Feathers",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 212,
+      "output": 0
+     }
+    ],
+    "settings": []
+   },
+   "within": 240
+  },
+  {
+   "id": 214,
+   "kind": "formulaPoints",
+   "x": 560,
+   "y": 264,
+   "settings": {
+    "count": 34,
+    "code": "s = i\nlift = (0.09 + 0.3 * smoothstep(-0.5, 0.8, sin(t * 0.37 + 2.1))) * sin(t * 4.2 + 2.1 - s * 1.3)\nx = 1 * (0.03 + 1.3 * s * (1 - 0.25 * lift * lift))\ny = 0.02 + 0.13 * sin(s * 2.6) + lift * pow(s, 1.35) * 0.95\nz = -0.2 * sin(min(s * 2.1, 1.571)) + 0.62 * pow(s, 2.3) - 0.02\nsize = 0.46 * (0.5 + 0.5 * smoothstep(-0.02, 0.16, s)) * pow(1 - pow(s, 2.6), 0.8) * (1 - 0.35 * s) * (1 - 0.13 * s * abs(sin(s * 34)))"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the wing",
+   "within": 240
+  },
+  {
+   "id": 215,
+   "kind": "path",
+   "x": 560,
+   "y": 26,
+   "settings": {
+    "path": "M0 0 C0.0017 -0.0085 0.0183 -0.0225 0.06 -0.035 C0.1017 -0.0475 0.16 -0.0725 0.25 -0.075 C0.34 -0.0775 0.475 -0.0625 0.6 -0.05 C0.725 -0.0375 1 -0.0047 1 0 C1 0.0047 0.725 -0.0203 0.6 -0.022 C0.475 -0.0237 0.3417 -0.0163 0.25 -0.01 C0.1583 -0.0037 0.0917 0.0143 0.05 0.016 C0.0083 0.0177 -0.0017 0.0085 0 0 Z",
+    "size": 0.50008582,
+    "x": 0.28120172625,
+    "y": 0.029538868500000003,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Wing from its side",
+   "within": 240
+  },
+  {
+   "id": 216,
+   "kind": "sweep",
+   "x": 840,
+   "y": 130,
+   "settings": {
+    "size": 2,
+    "corners": 20,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 1.55,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 215,
+     "output": 0
+    },
+    "1": {
+     "node": 214,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Right wing",
+   "within": 240
+  },
+  {
+   "id": 217,
+   "kind": "wrap",
+   "x": 1120,
+   "y": 293,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 216,
+     "output": 0
+    },
+    "1": {
+     "node": 212,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 240
+  },
+  {
+   "id": 218,
+   "kind": "formulaPoints",
+   "x": 560,
+   "y": 768,
+   "settings": {
+    "count": 34,
+    "code": "s = i\nlift = (0.09 + 0.3 * smoothstep(-0.5, 0.8, sin(t * 0.37 + 2.1))) * sin(t * 4.2 + 2.1 - s * 1.3)\nx = -1 * (0.03 + 1.3 * s * (1 - 0.25 * lift * lift))\ny = 0.02 + 0.13 * sin(s * 2.6) + lift * pow(s, 1.35) * 0.95\nz = -0.2 * sin(min(s * 2.1, 1.571)) + 0.62 * pow(s, 2.3) - 0.02\nsize = 0.46 * (0.5 + 0.5 * smoothstep(-0.02, 0.16, s)) * pow(1 - pow(s, 2.6), 0.8) * (1 - 0.35 * s) * (1 - 0.13 * s * abs(sin(s * 34)))"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the wing",
+   "within": 240
+  },
+  {
+   "id": 219,
+   "kind": "path",
+   "x": 560,
+   "y": 530,
+   "settings": {
+    "path": "M0 0 C-0.0017 -0.0085 -0.0183 -0.0225 -0.06 -0.035 C-0.1017 -0.0475 -0.16 -0.0725 -0.25 -0.075 C-0.34 -0.0775 -0.475 -0.0625 -0.6 -0.05 C-0.725 -0.0375 -1 -0.0047 -1 0 C-1 0.0047 -0.725 -0.0203 -0.6 -0.022 C-0.475 -0.0237 -0.3417 -0.0163 -0.25 -0.01 C-0.1583 -0.0037 -0.0917 0.0143 -0.05 0.016 C-0.0083 0.0177 0.0017 0.0085 0 0 Z",
+    "size": 0.50008582,
+    "x": -0.28120172625,
+    "y": 0.029538868500000003,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Wing from its side",
+   "within": 240
+  },
+  {
+   "id": 220,
+   "kind": "sweep",
+   "x": 840,
+   "y": 694,
+   "settings": {
+    "size": 2,
+    "corners": 20,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 1.55,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 219,
+     "output": 0
+    },
+    "1": {
+     "node": 218,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Left wing",
+   "within": 240
+  },
+  {
+   "id": 221,
+   "kind": "wrap",
+   "x": 1120,
+   "y": 575,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 220,
+     "output": 0
+    },
+    "1": {
+     "node": 212,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 240
+  },
+  {
+   "id": 222,
+   "kind": "path",
+   "x": 280,
+   "y": 653,
+   "settings": {
+    "path": "M1 0 C1 -0.1533 0.9494 -0.3272 0.866 -0.46 C0.7827 -0.5928 0.6443 -0.7201 0.5 -0.7967 C0.3557 -0.8734 0.1667 -0.92 0 -0.92 C-0.1667 -0.92 -0.3557 -0.8734 -0.5 -0.7967 C-0.6443 -0.7201 -0.7827 -0.5928 -0.866 -0.46 C-0.9494 -0.3272 -1 -0.1533 -1 0 C-1 0.1533 -0.9494 0.3272 -0.866 0.46 C-0.7827 0.5928 -0.6443 0.7201 -0.5 0.7967 C-0.3557 0.8734 -0.1667 0.92 0 0.92 C0.1667 0.92 0.3557 0.8734 0.5 0.7967 C0.6443 0.7201 0.7827 0.5928 0.866 0.46 C0.9494 0.3272 1 0.1533 1 0 Z",
+    "size": 0.5,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Round",
+   "within": 240
+  },
+  {
+   "id": 223,
+   "kind": "formulaPoints",
+   "x": 280,
+   "y": 891,
+   "settings": {
+    "count": 56,
+    "code": "s = i\nhead = (s - 0.2) / 0.09\nchest = (s - 0.5) / 0.24\nz = -0.58 + 1.25 * s\ny = 0.035 - 0.03 * sin(s * 3.1)\nsize = min(1, s * 14) * smoothstep(1.02, 0.7, s) * (0.036 * exp(-head * head) + 0.1 * exp(-chest * chest) + 0.012)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "From beak to tail",
+   "within": 240
+  },
+  {
+   "id": 224,
+   "kind": "sweep",
+   "x": 560,
+   "y": 1034,
+   "settings": {
+    "size": 4,
+    "corners": 22,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 222,
+     "output": 0
+    },
+    "1": {
+     "node": 223,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Body",
+   "within": 240
+  },
+  {
+   "id": 225,
+   "kind": "path",
+   "x": 0,
+   "y": 1489,
+   "settings": {
+    "path": "M-1 0 C-1 -0.04 -0.3333 -0.12 0 -0.12 C0.3333 -0.12 1 -0.04 1 0 C1 0.04 0.3333 0.12 0 0.12 C-0.3333 0.12 -1 0.04 -1 0 Z",
+    "size": 0.5,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Thin",
+   "within": 240
+  },
+  {
+   "id": 226,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 957,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.85\nz = 0.28 + long * s\nx = 1 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 2.1 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 240
+  },
+  {
+   "id": 227,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1157,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 225,
+     "output": 0
+    },
+    "1": {
+     "node": 226,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 240
+  },
+  {
+   "id": 228,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1223,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.42\nz = 0.28 + long * s\nx = 0.45 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 2.1 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 240
+  },
+  {
+   "id": 229,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1423,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 225,
+     "output": 0
+    },
+    "1": {
+     "node": 228,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 240
+  },
+  {
+   "id": 230,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1727,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.42\nz = 0.28 + long * s\nx = -0.45 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 2.1 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 240
+  },
+  {
+   "id": 231,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1689,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 225,
+     "output": 0
+    },
+    "1": {
+     "node": 230,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 240
+  },
+  {
+   "id": 232,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1993,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.85\nz = 0.28 + long * s\nx = -1 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 2.1 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 240
+  },
+  {
+   "id": 233,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1955,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 225,
+     "output": 0
+    },
+    "1": {
+     "node": 232,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 240
+  },
+  {
+   "id": 234,
+   "kind": "joinMeshes",
+   "x": 560,
+   "y": 1300,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 227,
+     "output": 0
+    },
+    "1": {
+     "node": 229,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 240
+  },
+  {
+   "id": 235,
+   "kind": "joinMeshes",
+   "x": 560,
+   "y": 1683,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 231,
+     "output": 0
+    },
+    "1": {
+     "node": 233,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 240
+  },
+  {
+   "id": 236,
+   "kind": "joinMeshes",
+   "x": 840,
+   "y": 1324,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 224,
+     "output": 0
+    },
+    "1": {
+     "node": 234,
+     "output": 0
+    },
+    "2": {
+     "node": 235,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 240
+  },
+  {
+   "id": 237,
+   "kind": "material",
+   "x": 1120,
+   "y": 1324,
+   "settings": {
+    "color": [
+     0.9176470588235294,
+     0.8980392156862745,
+     0.8549019607843137
+    ],
+    "own": 1,
+    "rough": 0.6,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 236,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "White",
+   "within": 240
+  },
+  {
+   "id": 238,
+   "kind": "joinMeshes",
+   "x": 1400,
+   "y": 731,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 217,
+     "output": 0
+    },
+    "1": {
+     "node": 221,
+     "output": 0
+    },
+    "2": {
+     "node": 237,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 240
+  },
+  {
+   "id": 239,
+   "kind": "joinMeshes",
+   "x": 1680,
+   "y": 731,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 238,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Another bird 1",
+   "within": 240
+  },
+  {
+   "id": 240,
+   "kind": "group",
+   "x": 0,
+   "y": 0,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Another bird 1",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 239,
+      "output": 0
+     }
+    ],
+    "settings": []
+   },
+   "within": 277
+  },
+  {
+   "id": 241,
+   "kind": "copies",
+   "x": 280,
+   "y": 119,
+   "settings": {
+    "size": 0.62,
+    "stand": 0,
+    "spin": 0,
+    "vary": 0,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 239,
+     "output": 0
+    },
+    "1": {
+     "node": 208,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Four of them",
+   "within": 277
+  },
+  {
+   "id": 242,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 742,
+   "settings": {
+    "count": 4,
+    "code": "k = n * 2 + 1\nx = 3 * sin(k * 2.4 + t * 0.16)\ny = 1.3 + 0.9 * sin(k * 1.7 + t * 0.21)\nz = -5 - k * 2.2 + 2.5 * sin(t * 0.13 + k)\nsize = 0.8 + 0.2 * sin(k * 5)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Their places",
+   "within": 277
+  },
+  {
+   "id": 243,
+   "kind": "gradient",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "shape": 0,
+    "from": [
+     1,
+     0.9921568627450981,
+     0.9647058823529412
+    ],
+    "middle": [
+     0.9333333333333333,
+     0.9411764705882353,
+     0.9333333333333333
+    ],
+    "to": [
+     0.13333333333333333,
+     0.18823529411764706,
+     0.22745098039215686
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "White to dark",
+   "within": 247
+  },
+  {
+   "id": 244,
+   "kind": "gradient",
+   "x": 0,
+   "y": 53,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0,
+     0,
+     0
+    ],
+    "middle": [
+     0.5019607843137255,
+     0.5019607843137255,
+     0.5019607843137255
+    ],
+    "to": [
+     1,
+     1,
+     1
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Along the wing",
+   "within": 247
+  },
+  {
+   "id": 245,
+   "kind": "recolor",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "one": [
+     1,
+     1,
+     1
+    ],
+    "two": [
+     0.9568627450980393,
+     0.9411764705882353,
+     0.9176470588235294
+    ],
+    "three": [
+     0.5529411764705883,
+     0.592156862745098,
+     0.611764705882353
+    ],
+    "four": [
+     1,
+     1,
+     1
+    ],
+    "offset": 0,
+    "repeat": 34,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 244,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Each feather",
+   "within": 247
+  },
+  {
+   "id": 246,
+   "kind": "blend",
+   "x": 560,
+   "y": 119,
+   "settings": {
+    "mode": 3,
+    "amount": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 243,
+     "output": 0
+    },
+    "1": {
+     "node": 245,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Feathers",
+   "within": 247
+  },
+  {
+   "id": 247,
+   "kind": "group",
+   "x": 840,
+   "y": 456,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Feathers",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 246,
+      "output": 0
+     }
+    ],
+    "settings": []
+   },
+   "within": 274
+  },
+  {
+   "id": 248,
+   "kind": "formulaPoints",
+   "x": 560,
+   "y": 264,
+   "settings": {
+    "count": 34,
+    "code": "s = i\nlift = (0.09 + 0.3 * smoothstep(-0.5, 0.8, sin(t * 0.37 + 4.4))) * sin(t * 4.2 + 4.4 - s * 1.3)\nx = 1 * (0.03 + 1.3 * s * (1 - 0.25 * lift * lift))\ny = 0.02 + 0.13 * sin(s * 2.6) + lift * pow(s, 1.35) * 0.95\nz = -0.2 * sin(min(s * 2.1, 1.571)) + 0.62 * pow(s, 2.3) - 0.02\nsize = 0.46 * (0.5 + 0.5 * smoothstep(-0.02, 0.16, s)) * pow(1 - pow(s, 2.6), 0.8) * (1 - 0.35 * s) * (1 - 0.13 * s * abs(sin(s * 34)))"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the wing",
+   "within": 274
+  },
+  {
+   "id": 249,
+   "kind": "path",
+   "x": 560,
+   "y": 26,
+   "settings": {
+    "path": "M0 0 C0.0017 -0.0085 0.0183 -0.0225 0.06 -0.035 C0.1017 -0.0475 0.16 -0.0725 0.25 -0.075 C0.34 -0.0775 0.475 -0.0625 0.6 -0.05 C0.725 -0.0375 1 -0.0047 1 0 C1 0.0047 0.725 -0.0203 0.6 -0.022 C0.475 -0.0237 0.3417 -0.0163 0.25 -0.01 C0.1583 -0.0037 0.0917 0.0143 0.05 0.016 C0.0083 0.0177 -0.0017 0.0085 0 0 Z",
+    "size": 0.50008582,
+    "x": 0.28120172625,
+    "y": 0.029538868500000003,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Wing from its side",
+   "within": 274
+  },
+  {
+   "id": 250,
+   "kind": "sweep",
+   "x": 840,
+   "y": 130,
+   "settings": {
+    "size": 2,
+    "corners": 20,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 1.55,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 249,
+     "output": 0
+    },
+    "1": {
+     "node": 248,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Right wing",
+   "within": 274
+  },
+  {
+   "id": 251,
+   "kind": "wrap",
+   "x": 1120,
+   "y": 293,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 250,
+     "output": 0
+    },
+    "1": {
+     "node": 246,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 274
+  },
+  {
+   "id": 252,
+   "kind": "formulaPoints",
+   "x": 560,
+   "y": 768,
+   "settings": {
+    "count": 34,
+    "code": "s = i\nlift = (0.09 + 0.3 * smoothstep(-0.5, 0.8, sin(t * 0.37 + 4.4))) * sin(t * 4.2 + 4.4 - s * 1.3)\nx = -1 * (0.03 + 1.3 * s * (1 - 0.25 * lift * lift))\ny = 0.02 + 0.13 * sin(s * 2.6) + lift * pow(s, 1.35) * 0.95\nz = -0.2 * sin(min(s * 2.1, 1.571)) + 0.62 * pow(s, 2.3) - 0.02\nsize = 0.46 * (0.5 + 0.5 * smoothstep(-0.02, 0.16, s)) * pow(1 - pow(s, 2.6), 0.8) * (1 - 0.35 * s) * (1 - 0.13 * s * abs(sin(s * 34)))"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the wing",
+   "within": 274
+  },
+  {
+   "id": 253,
+   "kind": "path",
+   "x": 560,
+   "y": 530,
+   "settings": {
+    "path": "M0 0 C-0.0017 -0.0085 -0.0183 -0.0225 -0.06 -0.035 C-0.1017 -0.0475 -0.16 -0.0725 -0.25 -0.075 C-0.34 -0.0775 -0.475 -0.0625 -0.6 -0.05 C-0.725 -0.0375 -1 -0.0047 -1 0 C-1 0.0047 -0.725 -0.0203 -0.6 -0.022 C-0.475 -0.0237 -0.3417 -0.0163 -0.25 -0.01 C-0.1583 -0.0037 -0.0917 0.0143 -0.05 0.016 C-0.0083 0.0177 0.0017 0.0085 0 0 Z",
+    "size": 0.50008582,
+    "x": -0.28120172625,
+    "y": 0.029538868500000003,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Wing from its side",
+   "within": 274
+  },
+  {
+   "id": 254,
+   "kind": "sweep",
+   "x": 840,
+   "y": 694,
+   "settings": {
+    "size": 2,
+    "corners": 20,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 1.55,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 253,
+     "output": 0
+    },
+    "1": {
+     "node": 252,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Left wing",
+   "within": 274
+  },
+  {
+   "id": 255,
+   "kind": "wrap",
+   "x": 1120,
+   "y": 575,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 254,
+     "output": 0
+    },
+    "1": {
+     "node": 246,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 274
+  },
+  {
+   "id": 256,
+   "kind": "path",
+   "x": 280,
+   "y": 653,
+   "settings": {
+    "path": "M1 0 C1 -0.1533 0.9494 -0.3272 0.866 -0.46 C0.7827 -0.5928 0.6443 -0.7201 0.5 -0.7967 C0.3557 -0.8734 0.1667 -0.92 0 -0.92 C-0.1667 -0.92 -0.3557 -0.8734 -0.5 -0.7967 C-0.6443 -0.7201 -0.7827 -0.5928 -0.866 -0.46 C-0.9494 -0.3272 -1 -0.1533 -1 0 C-1 0.1533 -0.9494 0.3272 -0.866 0.46 C-0.7827 0.5928 -0.6443 0.7201 -0.5 0.7967 C-0.3557 0.8734 -0.1667 0.92 0 0.92 C0.1667 0.92 0.3557 0.8734 0.5 0.7967 C0.6443 0.7201 0.7827 0.5928 0.866 0.46 C0.9494 0.3272 1 0.1533 1 0 Z",
+    "size": 0.5,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Round",
+   "within": 274
+  },
+  {
+   "id": 257,
+   "kind": "formulaPoints",
+   "x": 280,
+   "y": 891,
+   "settings": {
+    "count": 56,
+    "code": "s = i\nhead = (s - 0.2) / 0.09\nchest = (s - 0.5) / 0.24\nz = -0.58 + 1.25 * s\ny = 0.035 - 0.03 * sin(s * 3.1)\nsize = min(1, s * 14) * smoothstep(1.02, 0.7, s) * (0.036 * exp(-head * head) + 0.1 * exp(-chest * chest) + 0.012)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "From beak to tail",
+   "within": 274
+  },
+  {
+   "id": 258,
+   "kind": "sweep",
+   "x": 560,
+   "y": 1034,
+   "settings": {
+    "size": 4,
+    "corners": 22,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 256,
+     "output": 0
+    },
+    "1": {
+     "node": 257,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Body",
+   "within": 274
+  },
+  {
+   "id": 259,
+   "kind": "path",
+   "x": 0,
+   "y": 1489,
+   "settings": {
+    "path": "M-1 0 C-1 -0.04 -0.3333 -0.12 0 -0.12 C0.3333 -0.12 1 -0.04 1 0 C1 0.04 0.3333 0.12 0 0.12 C-0.3333 0.12 -1 0.04 -1 0 Z",
+    "size": 0.5,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Thin",
+   "within": 274
+  },
+  {
+   "id": 260,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 957,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.85\nz = 0.28 + long * s\nx = 1 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 4.4 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 274
+  },
+  {
+   "id": 261,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1157,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 259,
+     "output": 0
+    },
+    "1": {
+     "node": 260,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 274
+  },
+  {
+   "id": 262,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1223,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.42\nz = 0.28 + long * s\nx = 0.45 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 4.4 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 274
+  },
+  {
+   "id": 263,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1423,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 259,
+     "output": 0
+    },
+    "1": {
+     "node": 262,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 274
+  },
+  {
+   "id": 264,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1727,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.42\nz = 0.28 + long * s\nx = -0.45 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 4.4 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 274
+  },
+  {
+   "id": 265,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1689,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 259,
+     "output": 0
+    },
+    "1": {
+     "node": 264,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 274
+  },
+  {
+   "id": 266,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 1993,
+   "settings": {
+    "count": 16,
+    "code": "s = i\nlong = 0.85\nz = 0.28 + long * s\nx = -1 * (0.02 + 0.16 * s + 0.05 * s * s)\ny = 0.02 + 0.03 * sin(t * 2 + 4.4 - s * 3) * s\nsize = 0.045 * (1 - pow(s, 3)) * (1 - 0.6 * s)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Line of the feather",
+   "within": 274
+  },
+  {
+   "id": 267,
+   "kind": "sweep",
+   "x": 280,
+   "y": 1955,
+   "settings": {
+    "size": 4,
+    "corners": 10,
+    "uneven": 0,
+    "scale": 2,
+    "tile": 6,
+    "slide": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 259,
+     "output": 0
+    },
+    "1": {
+     "node": 266,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tail feather",
+   "within": 274
+  },
+  {
+   "id": 268,
+   "kind": "joinMeshes",
+   "x": 560,
+   "y": 1300,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 261,
+     "output": 0
+    },
+    "1": {
+     "node": 263,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 274
+  },
+  {
+   "id": 269,
+   "kind": "joinMeshes",
+   "x": 560,
+   "y": 1683,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 265,
+     "output": 0
+    },
+    "1": {
+     "node": 267,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 274
+  },
+  {
+   "id": 270,
+   "kind": "joinMeshes",
+   "x": 840,
+   "y": 1324,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 258,
+     "output": 0
+    },
+    "1": {
+     "node": 268,
+     "output": 0
+    },
+    "2": {
+     "node": 269,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 274
+  },
+  {
+   "id": 271,
+   "kind": "material",
+   "x": 1120,
+   "y": 1324,
+   "settings": {
+    "color": [
+     0.9176470588235294,
+     0.8980392156862745,
+     0.8549019607843137
+    ],
+    "own": 1,
+    "rough": 0.6,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 270,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "White",
+   "within": 274
+  },
+  {
+   "id": 272,
+   "kind": "joinMeshes",
+   "x": 1400,
+   "y": 731,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 251,
+     "output": 0
+    },
+    "1": {
+     "node": 255,
+     "output": 0
+    },
+    "2": {
+     "node": 271,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 274
+  },
+  {
+   "id": 273,
+   "kind": "joinMeshes",
+   "x": 1680,
+   "y": 731,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 272,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Another bird 2",
+   "within": 274
+  },
+  {
+   "id": 274,
+   "kind": "group",
+   "x": 0,
+   "y": 504,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Another bird 2",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 273,
+      "output": 0
+     }
+    ],
+    "settings": []
+   },
+   "within": 277
+  },
+  {
+   "id": 275,
+   "kind": "copies",
+   "x": 280,
+   "y": 623,
+   "settings": {
+    "size": 0.62,
+    "stand": 0,
+    "spin": 0,
+    "vary": 0,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 273,
+     "output": 0
+    },
+    "1": {
+     "node": 242,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Four of them",
+   "within": 277
+  },
+  {
+   "id": 276,
+   "kind": "joinMeshes",
+   "x": 560,
+   "y": 371,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 241,
+     "output": 0
+    },
+    "1": {
+     "node": 275,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All the others",
+   "within": 277
+  },
+  {
+   "id": 277,
+   "kind": "group",
+   "x": 1680,
+   "y": 107,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "The others",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 276,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 278,
+   "kind": "formula",
+   "x": 2240,
+   "y": 294,
+   "settings": {
+    "code": "x = a2"
+   },
+   "inputs": {
+    "0": {
+     "node": 52,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Sun"
+  },
+  {
+   "id": 279,
+   "kind": "joinMeshes",
+   "x": 1960,
+   "y": 41,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 175,
+     "output": 0
+    },
+    "1": {
+     "node": 276,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Birds"
+  },
+  {
+   "id": 280,
+   "kind": "formula",
+   "x": 1960,
+   "y": 923,
+   "settings": {
+    "code": "x = a * 0.45\ny = a2 * 0.35\nroll = b3 * 0.5"
+   },
+   "inputs": {
+    "0": {
+     "node": 139,
+     "output": 0
+    },
+    "1": {
+     "node": 52,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Follows"
+  },
+  {
+   "id": 281,
+   "kind": "spring",
+   "x": 2240,
+   "y": 1092,
+   "settings": {
+    "speed": 0.1,
+    "bounce": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 280,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The camera follows"
+  },
+  {
+   "id": 282,
+   "kind": "joinMeshes",
+   "x": 2240,
+   "y": 0,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 279,
+     "output": 0
+    },
+    "1": {
+     "node": 135,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Birds and falls"
+  },
+  {
+   "id": 283,
+   "kind": "render",
+   "x": 2520,
+   "y": 664,
+   "settings": {
+    "around": 0,
+    "above": 17,
+    "distance": 4.4,
+    "lens": 60,
+    "lookUp": 0.3,
+    "light": 42,
+    "shade": 0.24,
+    "shine": 0.4,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.0196078431372549,
+     0.027450980392156862,
+     0.050980392156862744
+    ],
+    "opacity": 1,
+    "power": 0.82,
+    "shadows": 0,
+    "mirrors": 1,
+    "behind": 1,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0.015,
+    "fogFrom": 14,
+    "mirrored": 1,
+    "mirrorAt": -1.72,
+    "sharp": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 137,
+     "output": 0
+    },
+    "1": {
+     "node": 282,
+     "output": 0
+    },
+    "3": {
+     "node": 57,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "light",
+     "part": 0,
+     "from": {
+      "node": 278,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "lookAcross",
+     "part": 0,
+     "from": {
+      "node": 281,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "lookUp",
+     "part": 0,
+     "from": {
+      "node": 281,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "roll",
+     "part": 0,
+     "from": {
+      "node": 281,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "What the water mirrors"
+  },
+  {
+   "id": 284,
+   "kind": "reflect",
+   "x": 2800,
+   "y": 528,
+   "settings": {
+    "amount": 2,
+    "bend": 0.6
+   },
+   "inputs": {
+    "0": {
+     "node": 88,
+     "output": 0
+    },
+    "1": {
+     "node": 283,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Mirror of the river"
+  },
+  {
+   "id": 285,
+   "kind": "joinMeshes",
+   "x": 2800,
+   "y": 234,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 279,
+     "output": 0
+    },
+    "1": {
+     "node": 135,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 286,
+   "kind": "joinMeshes",
+   "x": 3080,
+   "y": 519,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 284,
+     "output": 0
+    },
+    "1": {
+     "node": 285,
+     "output": 0
+    },
+    "2": {
+     "node": 206,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "River, birds, falls and silk"
+  },
+  {
+   "id": 287,
+   "kind": "render",
+   "x": 3360,
+   "y": 664,
+   "settings": {
+    "around": 0,
+    "above": 17,
+    "distance": 4.4,
+    "lens": 60,
+    "lookUp": 0.3,
+    "light": 42,
+    "shade": 0.24,
+    "shine": 0.4,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.0196078431372549,
+     0.027450980392156862,
+     0.050980392156862744
+    ],
+    "opacity": 1,
+    "power": 0.82,
+    "shadows": 0.7,
+    "mirrors": 1,
+    "behind": 1,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 17,
+    "fog": 0.015,
+    "fogFrom": 14,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 137,
+     "output": 0
+    },
+    "1": {
+     "node": 286,
+     "output": 0
+    },
+    "3": {
+     "node": 57,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "light",
+     "part": 0,
+     "from": {
+      "node": 278,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "lookAcross",
+     "part": 0,
+     "from": {
+      "node": 281,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "lookUp",
+     "part": 0,
+     "from": {
+      "node": 281,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "roll",
+     "part": 0,
+     "from": {
+      "node": 281,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Camera"
+  },
+  {
+   "id": 288,
+   "kind": "screen",
+   "x": 3640,
+   "y": 778,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 287,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Screen"
+  },
+  {
+   "id": 289,
+   "kind": "speaker",
+   "x": 280,
+   "y": 609,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Speaker"
+  },
+  {
+   "id": 290,
+   "kind": "record",
+   "x": 3640,
+   "y": 512,
+   "settings": {
+    "fps": 2,
+    "quality": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 287,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Record"
+  }
+ ],
+ "files": {}
+}

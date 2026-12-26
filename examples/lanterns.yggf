@@ -1,0 +1,450 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Lanterns",
+ "width": 1280,
+ "height": 720,
+ "length": 40,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "time",
+   "x": 1120,
+   "y": 135,
+   "settings": {
+    "tempo": 60
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "gradient",
+   "x": 1120,
+   "y": 695,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.0392156862745098,
+     0.06274509803921569,
+     0.18823529411764706
+    ],
+    "middle": [
+     0.7215686274509804,
+     0.27058823529411763,
+     0.41568627450980394
+    ],
+    "to": [
+     0.07058823529411765,
+     0.0392156862745098,
+     0.10980392156862745
+    ],
+    "angle": 270,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Evening"
+  },
+  {
+   "id": 3,
+   "kind": "scatter",
+   "x": 0,
+   "y": 461,
+   "settings": {
+    "count": 8,
+    "shape": 2,
+    "width": 3.6,
+    "size": 1,
+    "vary": 0,
+    "seed": 11,
+    "from": [
+     1,
+     0.7019607843137254,
+     0.3607843137254902
+    ],
+    "to": [
+     1,
+     0.41568627450980394,
+     0.23921568627450981
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Where they float"
+  },
+  {
+   "id": 4,
+   "kind": "movePoints",
+   "x": 280,
+   "y": 476,
+   "settings": {
+    "x": 0,
+    "y": 0.35,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "push",
+   "x": 560,
+   "y": 467,
+   "settings": {
+    "gravity": 0,
+    "swirl": 0.12,
+    "wander": 0.35,
+    "scale": 0.6,
+    "home": 0.5,
+    "drag": 1.5,
+    "burst": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Float"
+  },
+  {
+   "id": 6,
+   "kind": "light",
+   "x": 840,
+   "y": 467,
+   "settings": {
+    "how": 0,
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "strength": 0.5,
+    "reach": 3,
+    "x": 1.2,
+    "y": 1.2,
+    "z": 1.2,
+    "cone": 40,
+    "aimX": 0,
+    "aimY": 0,
+    "aimZ": 0,
+    "bulb": 0.055
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lanterns"
+  },
+  {
+   "id": 7,
+   "kind": "shapes",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "shape": 1,
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "thick": 0.3,
+    "detail": 48
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Ball"
+  },
+  {
+   "id": 8,
+   "kind": "scatter",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "count": 70,
+    "shape": 2,
+    "width": 5,
+    "size": 1,
+    "vary": 0.8,
+    "seed": 4,
+    "from": [
+     1,
+     1,
+     1
+    ],
+    "to": [
+     0.7843137254901961,
+     0.8156862745098039,
+     0.9098039215686274
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Where they lie"
+  },
+  {
+   "id": 9,
+   "kind": "copies",
+   "x": 560,
+   "y": 110,
+   "settings": {
+    "size": 0.16,
+    "stand": 0,
+    "spin": 0,
+    "vary": 1,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Stones"
+  },
+  {
+   "id": 10,
+   "kind": "material",
+   "x": 840,
+   "y": 110,
+   "settings": {
+    "color": [
+     0.788235294117647,
+     0.8235294117647058,
+     0.9019607843137255
+    ],
+    "own": 1,
+    "rough": 0.12,
+    "metal": 0.9,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Polished"
+  },
+  {
+   "id": 11,
+   "kind": "shapes",
+   "x": 280,
+   "y": 714,
+   "settings": {
+    "shape": 5,
+    "width": 10,
+    "height": 10,
+    "depth": 10,
+    "thick": 0.3,
+    "detail": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Sheet"
+  },
+  {
+   "id": 12,
+   "kind": "deform",
+   "x": 560,
+   "y": 733,
+   "settings": {
+    "how": 2,
+    "amount": 0.05,
+    "scale": 3,
+    "speed": 0.4
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Waves"
+  },
+  {
+   "id": 13,
+   "kind": "material",
+   "x": 840,
+   "y": 733,
+   "settings": {
+    "color": [
+     0.050980392156862744,
+     0.10196078431372549,
+     0.18823529411764706
+    ],
+    "own": 1,
+    "rough": 0.3,
+    "metal": 0.2,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Dark water"
+  },
+  {
+   "id": 14,
+   "kind": "joinMeshes",
+   "x": 1120,
+   "y": 401,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    },
+    "1": {
+     "node": 6,
+     "output": 0
+    },
+    "2": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All of it"
+  },
+  {
+   "id": 15,
+   "kind": "render",
+   "x": 1400,
+   "y": 410,
+   "settings": {
+    "around": 30,
+    "above": 12,
+    "distance": 4.2,
+    "lens": 42,
+    "lookUp": 0.15,
+    "light": 40,
+    "shade": 0.1,
+    "shine": 0.4,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.0196078431372549,
+     0.027450980392156862,
+     0.050980392156862744
+    ],
+    "opacity": 1,
+    "power": 0.15,
+    "shadows": 0,
+    "mirrors": 0.7,
+    "behind": 1,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    },
+    "3": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "around",
+     "part": 0,
+     "from": {
+      "node": 1,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 4
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 16,
+   "kind": "blur",
+   "x": 1680,
+   "y": 410,
+   "settings": {
+    "size": 0.04,
+    "glow": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "A little glow"
+  },
+  {
+   "id": 17,
+   "kind": "screen",
+   "x": 1960,
+   "y": 410,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 16,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

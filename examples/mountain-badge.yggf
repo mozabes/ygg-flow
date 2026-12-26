@@ -1,0 +1,484 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Mountain badge",
+ "width": 1280,
+ "height": 720,
+ "length": 10,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "ellipse",
+   "x": 560,
+   "y": 570,
+   "settings": {
+    "width": 0.84,
+    "height": 0.84,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Badge"
+  },
+  {
+   "id": 2,
+   "kind": "fill",
+   "x": 840,
+   "y": 742,
+   "settings": {
+    "color": [
+     0.10980392156862745,
+     0.13725490196078433,
+     0.3137254901960784
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Night blue"
+  },
+  {
+   "id": 3,
+   "kind": "ellipse",
+   "x": 560,
+   "y": 808,
+   "settings": {
+    "width": 0.3,
+    "height": 0.3,
+    "x": 0.07,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {
+    "y": [
+     {
+      "time": 0,
+      "value": -0.3,
+      "ease": "slow end"
+     },
+     {
+      "time": 3,
+      "value": 0.3,
+      "ease": "slow end"
+     }
+    ]
+   },
+   "name": "Sun"
+  },
+  {
+   "id": 4,
+   "kind": "fill",
+   "x": 840,
+   "y": 980,
+   "settings": {
+    "color": [
+     1,
+     0.5411764705882353,
+     0.3607843137254902
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Orange"
+  },
+  {
+   "id": 5,
+   "kind": "path",
+   "x": 0,
+   "y": 371,
+   "settings": {
+    "path": "M0 60 L22 30 L31 40 L52 8 L72 38 L80 28 L104 60 Z",
+    "size": 0.56,
+    "x": 0,
+    "y": -0.2,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Mountains"
+  },
+  {
+   "id": 6,
+   "kind": "fill",
+   "x": 280,
+   "y": 371,
+   "settings": {
+    "color": [
+     0.23921568627450981,
+     0.2901960784313726,
+     0.5803921568627451
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Blue"
+  },
+  {
+   "id": 7,
+   "kind": "outline",
+   "x": 560,
+   "y": 332,
+   "settings": {
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "width": 0.008,
+    "opacity": 1,
+    "ends": 1,
+    "corners": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pale line"
+  },
+  {
+   "id": 8,
+   "kind": "trim",
+   "x": 840,
+   "y": 266,
+   "settings": {
+    "start": 0,
+    "end": 0.6,
+    "shift": 0,
+    "fill": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "end": [
+     {
+      "time": 0.5,
+      "value": 0,
+      "ease": "smooth"
+     },
+     {
+      "time": 4,
+      "value": 1,
+      "ease": "smooth"
+     }
+    ]
+   },
+   "name": "Draws the line"
+  },
+  {
+   "id": 9,
+   "kind": "shapeLayers",
+   "x": 1120,
+   "y": 663,
+   "settings": {
+    "fourthBlend": 0,
+    "fourth": 1,
+    "thirdBlend": 0,
+    "third": 1,
+    "secondBlend": 2,
+    "second": 1,
+    "firstBlend": 0,
+    "first": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    },
+    "2": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Inside"
+  },
+  {
+   "id": 10,
+   "kind": "outline",
+   "x": 840,
+   "y": 504,
+   "settings": {
+    "color": [
+     1,
+     0.5411764705882353,
+     0.3607843137254902
+    ],
+    "width": 0.014,
+    "opacity": 1,
+    "ends": 1,
+    "corners": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Orange line"
+  },
+  {
+   "id": 11,
+   "kind": "trim",
+   "x": 1120,
+   "y": 252,
+   "settings": {
+    "start": 0,
+    "end": 0,
+    "shift": 0,
+    "fill": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "shift",
+     "part": 0,
+     "from": {
+      "node": 12,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.04
+    }
+   ],
+   "keys": {
+    "end": [
+     {
+      "time": 1,
+      "value": 0,
+      "ease": "smooth"
+     },
+     {
+      "time": 5,
+      "value": 1,
+      "ease": "smooth"
+     }
+    ]
+   },
+   "name": "Goes around"
+  },
+  {
+   "id": 12,
+   "kind": "time",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 13,
+   "kind": "star",
+   "x": 1120,
+   "y": 0,
+   "settings": {
+    "shape": 0,
+    "points": 4,
+    "size": 0.7,
+    "inside": 0.28,
+    "round": 0,
+    "x": -0.16,
+    "y": 0.42,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 12,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 12
+    }
+   ],
+   "keys": {
+    "size": [
+     {
+      "time": 3.5,
+      "value": 0,
+      "ease": "slow end"
+     },
+     {
+      "time": 4.5,
+      "value": 0.09,
+      "ease": "slow end"
+     }
+    ]
+   },
+   "name": "Star"
+  },
+  {
+   "id": 14,
+   "kind": "shapeLayers",
+   "x": 1400,
+   "y": 217,
+   "settings": {
+    "fourthBlend": 0,
+    "fourth": 1,
+    "thirdBlend": 0,
+    "third": 1,
+    "secondBlend": 0,
+    "second": 1,
+    "firstBlend": 0,
+    "first": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    },
+    "1": {
+     "node": 11,
+     "output": 0
+    },
+    "2": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All of it"
+  },
+  {
+   "id": 15,
+   "kind": "gradient",
+   "x": 1400,
+   "y": 539,
+   "settings": {
+    "shape": 1,
+    "from": [
+     0.16470588235294117,
+     0.10588235294117647,
+     0.23921568627450981
+    ],
+    "middle": [
+     0.08235294117647059,
+     0.058823529411764705,
+     0.14901960784313725
+    ],
+    "to": [
+     0.0392156862745098,
+     0.03137254901960784,
+     0.0784313725490196
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Behind"
+  },
+  {
+   "id": 16,
+   "kind": "blend",
+   "x": 1680,
+   "y": 378,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    },
+    "1": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 17,
+   "kind": "blur",
+   "x": 1960,
+   "y": 378,
+   "settings": {
+    "size": 0.02,
+    "glow": 0.25
+   },
+   "inputs": {
+    "0": {
+     "node": 16,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 18,
+   "kind": "screen",
+   "x": 2240,
+   "y": 378,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

@@ -1,0 +1,840 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Beat machine",
+ "width": 1280,
+ "height": 720,
+ "length": 32,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "note",
+   "x": 0,
+   "y": 160,
+   "settings": {
+    "text": "Click the squares to change the beat.\nShift+click makes a softer one."
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "time",
+   "x": 0,
+   "y": 896,
+   "settings": {
+    "tempo": 480
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Sixteenths"
+  },
+  {
+   "id": 3,
+   "kind": "steps",
+   "x": 560,
+   "y": 1064,
+   "settings": {
+    "steps": "1 0 0 0 1 0 0 0 1 0 0 0 1 0 0 1"
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drum steps"
+  },
+  {
+   "id": 4,
+   "kind": "steps",
+   "x": 280,
+   "y": 630,
+   "settings": {
+    "steps": "0 0 1 0 0 0 1 0 0 0 1 0 0.5 0 1 0.5"
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hiss steps"
+  },
+  {
+   "id": 5,
+   "kind": "steps",
+   "x": 280,
+   "y": 896,
+   "settings": {
+    "steps": "0.3 0 0.3 0 0 0.3 0 0.7 0.3 0 0.3 0 0 0.8 0 1"
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass steps"
+  },
+  {
+   "id": 6,
+   "kind": "steps",
+   "x": 280,
+   "y": 1162,
+   "settings": {
+    "steps": "0.4 0 0 0.7 0 0 0.9 0 0 0 0.7 0 0 0.4 0 0\n0.4 0 0 0.7 0 0 1 0 0 0.9 0 0 0.7 0 0 0"
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Melody steps"
+  },
+  {
+   "id": 7,
+   "kind": "envelope",
+   "x": 840,
+   "y": 1020,
+   "settings": {
+    "rise": 0,
+    "stay": 0.02,
+    "fall": 0.22,
+    "curve": 2
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drum"
+  },
+  {
+   "id": 8,
+   "kind": "envelope",
+   "x": 560,
+   "y": 294,
+   "settings": {
+    "rise": 0,
+    "stay": 0,
+    "fall": 0.07,
+    "curve": 2
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hiss"
+  },
+  {
+   "id": 9,
+   "kind": "envelope",
+   "x": 560,
+   "y": 560,
+   "settings": {
+    "rise": 0.01,
+    "stay": 0.06,
+    "fall": 0.18,
+    "curve": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 10,
+   "kind": "envelope",
+   "x": 560,
+   "y": 1596,
+   "settings": {
+    "rise": 0.01,
+    "stay": 0.03,
+    "fall": 0.4,
+    "curve": 2
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Melody"
+  },
+  {
+   "id": 11,
+   "kind": "tone",
+   "x": 1120,
+   "y": 1071,
+   "settings": {
+    "shape": 0,
+    "note": 24,
+    "volume": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "volume",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.85
+    },
+    {
+     "key": "note",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 30
+    }
+   ],
+   "keys": {},
+   "name": "Drum tone"
+  },
+  {
+   "id": 12,
+   "kind": "tone",
+   "x": 840,
+   "y": 250,
+   "settings": {
+    "shape": 4,
+    "note": 57,
+    "volume": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "volume",
+     "part": 0,
+     "from": {
+      "node": 8,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.16
+    }
+   ],
+   "keys": {},
+   "name": "Hiss tone"
+  },
+  {
+   "id": 13,
+   "kind": "soundFilter",
+   "x": 1120,
+   "y": 0,
+   "settings": {
+    "how": 1,
+    "pitch": 7000,
+    "ring": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Only the high part"
+  },
+  {
+   "id": 14,
+   "kind": "hold",
+   "x": 560,
+   "y": 798,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    },
+    "1": {
+     "node": 5,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass note"
+  },
+  {
+   "id": 15,
+   "kind": "tone",
+   "x": 840,
+   "y": 726,
+   "settings": {
+    "shape": 2,
+    "note": 30,
+    "volume": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "note",
+     "part": 0,
+     "from": {
+      "node": 14,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 10
+    },
+    {
+     "key": "volume",
+     "part": 0,
+     "from": {
+      "node": 9,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.4
+    }
+   ],
+   "keys": {},
+   "name": "Bass tone"
+  },
+  {
+   "id": 16,
+   "kind": "slider",
+   "x": 840,
+   "y": 488,
+   "settings": {
+    "value": 700,
+    "low": 100,
+    "high": 4000
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Bass brightness"
+  },
+  {
+   "id": 17,
+   "kind": "soundFilter",
+   "x": 1120,
+   "y": 357,
+   "settings": {
+    "how": 0,
+    "pitch": 0,
+    "ring": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "pitch",
+     "part": 0,
+     "from": {
+      "node": 16,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Round it off"
+  },
+  {
+   "id": 18,
+   "kind": "hold",
+   "x": 560,
+   "y": 1330,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 6,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Melody note"
+  },
+  {
+   "id": 19,
+   "kind": "tone",
+   "x": 840,
+   "y": 1524,
+   "settings": {
+    "shape": 1,
+    "note": 57,
+    "volume": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "note",
+     "part": 0,
+     "from": {
+      "node": 18,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 20
+    },
+    {
+     "key": "volume",
+     "part": 0,
+     "from": {
+      "node": 10,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.22
+    }
+   ],
+   "keys": {},
+   "name": "Melody tone"
+  },
+  {
+   "id": 20,
+   "kind": "echo",
+   "x": 1120,
+   "y": 1785,
+   "settings": {
+    "seconds": 0.375,
+    "keep": 0.5,
+    "amount": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 19,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 21,
+   "kind": "math",
+   "x": 1400,
+   "y": 447,
+   "settings": {
+    "does": 0,
+    "b": 1,
+    "add": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    },
+    "1": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums"
+  },
+  {
+   "id": 22,
+   "kind": "math",
+   "x": 1400,
+   "y": 982,
+   "settings": {
+    "does": 0,
+    "b": 1,
+    "add": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    },
+    "1": {
+     "node": 20,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Notes"
+  },
+  {
+   "id": 23,
+   "kind": "math",
+   "x": 1680,
+   "y": 715,
+   "settings": {
+    "does": 0,
+    "b": 1,
+    "add": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 21,
+     "output": 0
+    },
+    "1": {
+     "node": 22,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All of it"
+  },
+  {
+   "id": 24,
+   "kind": "speaker",
+   "x": 1960,
+   "y": 715,
+   "settings": {
+    "volume": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 23,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 25,
+   "kind": "pattern",
+   "x": 1120,
+   "y": 1309,
+   "settings": {
+    "shape": 3,
+    "size": 0.16,
+    "share": 0.3,
+    "soft": 0,
+    "turn": 0,
+    "speed": 2,
+    "back": [
+     0.047058823529411764,
+     0.0392156862745098,
+     0.12156862745098039
+    ],
+    "front": [
+     0.2196078431372549,
+     0.12549019607843137,
+     0.4196078431372549
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "share",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.5
+    }
+   ],
+   "keys": {},
+   "name": "Rings"
+  },
+  {
+   "id": 26,
+   "kind": "flat",
+   "x": 1120,
+   "y": 833,
+   "settings": {
+    "shape": 3,
+    "size": 0.3,
+    "wide": 1,
+    "sides": 8,
+    "turn": 0,
+    "line": 0,
+    "soft": 0,
+    "x": 0,
+    "y": 0,
+    "color": [
+     1,
+     0.7058823529411765,
+     0.32941176470588235
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "size",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.55
+    },
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 2,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 6
+    }
+   ],
+   "keys": {},
+   "name": "Drum star"
+  },
+  {
+   "id": 27,
+   "kind": "flat",
+   "x": 1120,
+   "y": 595,
+   "settings": {
+    "shape": 2,
+    "size": 0.9,
+    "wide": 1,
+    "sides": 6,
+    "turn": 0,
+    "line": 0.02,
+    "soft": 0,
+    "x": 0,
+    "y": 0,
+    "color": [
+     1,
+     0.30980392156862746,
+     0.5058823529411764
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "line",
+     "part": 0,
+     "from": {
+      "node": 9,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.09
+    },
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 14,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 60
+    }
+   ],
+   "keys": {},
+   "name": "Bass hoop"
+  },
+  {
+   "id": 28,
+   "kind": "flat",
+   "x": 1120,
+   "y": 1547,
+   "settings": {
+    "shape": 0,
+    "size": 0.12,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0,
+    "x": -1.2,
+    "y": -0.62,
+    "color": [
+     0.35294117647058826,
+     0.8196078431372549,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "size",
+     "part": 0,
+     "from": {
+      "node": 10,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.12
+    },
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 29,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 2.6
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 29,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1.2
+    }
+   ],
+   "keys": {},
+   "name": "Melody dot"
+  },
+  {
+   "id": 29,
+   "kind": "spring",
+   "x": 840,
+   "y": 1286,
+   "settings": {
+    "speed": 3,
+    "bounce": 0.6
+   },
+   "inputs": {
+    "0": {
+     "node": 18,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 30,
+   "kind": "layers",
+   "x": 1400,
+   "y": 1248,
+   "settings": {
+    "mode": 0,
+    "first": 1,
+    "second": 1,
+    "third": 1,
+    "fourth": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    },
+    "1": {
+     "node": 27,
+     "output": 0
+    },
+    "2": {
+     "node": 26,
+     "output": 0
+    },
+    "3": {
+     "node": 28,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 31,
+   "kind": "rays",
+   "x": 1680,
+   "y": 1248,
+   "settings": {
+    "length": 0.5,
+    "strength": 0.9,
+    "cut": 0.45,
+    "x": 0,
+    "y": 0,
+    "keep": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 30,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 32,
+   "kind": "screen",
+   "x": 1960,
+   "y": 1248,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 31,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 33,
+   "kind": "record",
+   "x": 1960,
+   "y": 981,
+   "settings": {
+    "fps": 2,
+    "quality": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 31,
+     "output": 0
+    },
+    "1": {
+     "node": 23,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

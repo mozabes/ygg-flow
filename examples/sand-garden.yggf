@@ -1,0 +1,372 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Sand garden",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "pattern",
+   "x": 280,
+   "y": 314,
+   "settings": {
+    "shape": 0,
+    "size": 0.035,
+    "share": 0.5,
+    "soft": 1,
+    "turn": 90,
+    "speed": 0,
+    "back": [
+     0,
+     0,
+     0
+    ],
+    "front": [
+     1,
+     1,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Raked lines"
+  },
+  {
+   "id": 2,
+   "kind": "pattern",
+   "x": 0,
+   "y": 123,
+   "settings": {
+    "shape": 3,
+    "size": 0.035,
+    "share": 0.5,
+    "soft": 1,
+    "turn": 0,
+    "speed": 0.1,
+    "back": [
+     0,
+     0,
+     0
+    ],
+    "front": [
+     1,
+     1,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Raked rings"
+  },
+  {
+   "id": 3,
+   "kind": "crop",
+   "x": 280,
+   "y": 76,
+   "settings": {
+    "left": 0.25,
+    "right": 0.25,
+    "top": 0.06,
+    "bottom": 0.06,
+    "round": 1,
+    "soft": 0.02
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Only around the stones"
+  },
+  {
+   "id": 4,
+   "kind": "blend",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    },
+    "1": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "shapes",
+   "x": 560,
+   "y": 266,
+   "settings": {
+    "shape": 5,
+    "width": 10,
+    "height": 1,
+    "depth": 5.62,
+    "thick": 0.3,
+    "detail": 160
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Sheet"
+  },
+  {
+   "id": 6,
+   "kind": "relief",
+   "x": 840,
+   "y": 133,
+   "settings": {
+    "amount": 0.045,
+    "level": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Sand"
+  },
+  {
+   "id": 7,
+   "kind": "material",
+   "x": 1120,
+   "y": 133,
+   "settings": {
+    "color": [
+     0.9372549019607843,
+     0.9254901960784314,
+     0.8941176470588236
+    ],
+    "own": 1,
+    "rough": 0.95,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "White"
+  },
+  {
+   "id": 8,
+   "kind": "shapes",
+   "x": 280,
+   "y": 552,
+   "settings": {
+    "shape": 1,
+    "width": 1,
+    "height": 0.7,
+    "depth": 0.8,
+    "thick": 0.3,
+    "detail": 80
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Ball"
+  },
+  {
+   "id": 9,
+   "kind": "deform",
+   "x": 560,
+   "y": 770,
+   "settings": {
+    "how": 0,
+    "amount": 0.7,
+    "scale": 1.6,
+    "speed": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Stone"
+  },
+  {
+   "id": 10,
+   "kind": "formulaPoints",
+   "x": 560,
+   "y": 504,
+   "settings": {
+    "count": 3,
+    "code": "x = n * 0.62 - 0.55\nz = sin(n * 2.2) * 0.5 - 0.1\ny = 0.1\nsize = 1.1 - n * 0.33\nr = 1"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Three places"
+  },
+  {
+   "id": 11,
+   "kind": "copies",
+   "x": 840,
+   "y": 637,
+   "settings": {
+    "size": 0.75,
+    "stand": 0,
+    "spin": 0,
+    "vary": 1,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    },
+    "1": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Three stones"
+  },
+  {
+   "id": 12,
+   "kind": "material",
+   "x": 1120,
+   "y": 637,
+   "settings": {
+    "color": [
+     0.06274509803921569,
+     0.06666666666666667,
+     0.06274509803921569
+    ],
+    "own": 1,
+    "rough": 0.35,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Black"
+  },
+  {
+   "id": 13,
+   "kind": "render",
+   "x": 1400,
+   "y": 385,
+   "settings": {
+    "around": 14,
+    "above": 46,
+    "distance": 3.7,
+    "lens": 34,
+    "lookUp": 0,
+    "light": 40,
+    "shade": 0.05,
+    "shine": 0.4,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.9372549019607843,
+     0.9254901960784314,
+     0.8941176470588236
+    ],
+    "opacity": 1,
+    "power": 0.85,
+    "shadows": 0.95,
+    "mirrors": 0.5,
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "light": [
+     {
+      "time": 0,
+      "value": 60,
+      "ease": "smooth"
+     },
+     {
+      "time": 30,
+      "value": 130,
+      "ease": "smooth"
+     },
+     {
+      "time": 60,
+      "value": 60,
+      "ease": "smooth"
+     }
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "kind": "screen",
+   "x": 1680,
+   "y": 385,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

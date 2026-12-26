@@ -1,0 +1,410 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Fireworks",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "time",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "tempo": 70
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "button",
+   "x": 0,
+   "y": 266,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "One more"
+  },
+  {
+   "id": 3,
+   "kind": "either",
+   "x": 280,
+   "y": 133,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 1
+    },
+    "1": {
+     "node": 2,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "count",
+   "x": 560,
+   "y": 133,
+   "settings": {
+    "until": 0,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which one"
+  },
+  {
+   "id": 5,
+   "kind": "formula",
+   "x": 840,
+   "y": 19,
+   "settings": {
+    "code": "x = sin(a1 * 12.9) * 1.7\ny = 0.9 + sin(a1 * 7.3) * 0.5"
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where"
+  },
+  {
+   "id": 6,
+   "kind": "scatter",
+   "x": 840,
+   "y": 285,
+   "settings": {
+    "count": 1,
+    "shape": 0,
+    "width": 0,
+    "size": 1,
+    "vary": 0.5,
+    "seed": 1,
+    "from": [
+     0.2980392156862745,
+     0.788235294117647,
+     0.9411764705882353
+    ],
+    "to": [
+     0.6941176470588235,
+     0.5490196078431373,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "One point"
+  },
+  {
+   "id": 7,
+   "kind": "movePoints",
+   "x": 1120,
+   "y": 152,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Put it there"
+  },
+  {
+   "id": 8,
+   "kind": "emit",
+   "x": 1400,
+   "y": 143,
+   "settings": {
+    "rate": 0,
+    "burst": 900,
+    "life": 2.6,
+    "width": 0.05,
+    "speed": 2.1,
+    "spread": 1,
+    "turn": 0,
+    "gravity": 0.7,
+    "wander": 0.15,
+    "drag": 1.1,
+    "size": 0.8,
+    "young": [
+     1,
+     0.9529411764705882,
+     0.7686274509803922
+    ],
+    "old": [
+     1,
+     0.1803921568627451,
+     0.49411764705882355
+    ]
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Sparks"
+  },
+  {
+   "id": 9,
+   "kind": "emit",
+   "x": 1120,
+   "y": 438,
+   "settings": {
+    "rate": 700,
+    "burst": 300,
+    "life": 1.8,
+    "width": 0.1,
+    "speed": 3,
+    "spread": 0.2,
+    "turn": 0,
+    "gravity": 2.4,
+    "wander": 0.3,
+    "drag": 0.4,
+    "size": 0.5,
+    "young": [
+     0.788235294117647,
+     0.9490196078431372,
+     1
+    ],
+    "old": [
+     0.23921568627450981,
+     0.3568627450980392,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Fountain"
+  },
+  {
+   "id": 10,
+   "kind": "movePoints",
+   "x": 1400,
+   "y": 438,
+   "settings": {
+    "x": 0,
+    "y": -1.3,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "On the ground"
+  },
+  {
+   "id": 11,
+   "kind": "joinPoints",
+   "x": 1680,
+   "y": 290,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    },
+    "1": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 12,
+   "kind": "render",
+   "x": 1960,
+   "y": 189,
+   "settings": {
+    "around": 0,
+    "above": 2,
+    "distance": 4.6,
+    "lens": 45,
+    "lookUp": 0,
+    "light": 40,
+    "shade": 0.25,
+    "shine": 0.4,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1.3,
+    "glow": 1,
+    "back": [
+     0.01568627450980392,
+     0.01568627450980392,
+     0.050980392156862744
+    ],
+    "opacity": 1,
+    "power": 1,
+    "shadows": 0,
+    "mirrors": 1,
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "2": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 13,
+   "kind": "feedback",
+   "x": 1960,
+   "y": 511,
+   "settings": {
+    "keep": 0.88,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 14,
+   "kind": "blend",
+   "x": 2240,
+   "y": 350,
+   "settings": {
+    "mode": 5,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    },
+    "1": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "With trails"
+  },
+  {
+   "id": 15,
+   "kind": "blur",
+   "x": 2520,
+   "y": 350,
+   "settings": {
+    "size": 0.02,
+    "glow": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 16,
+   "kind": "screen",
+   "x": 2800,
+   "y": 350,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

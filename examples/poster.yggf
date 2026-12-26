@@ -1,0 +1,3389 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Poster",
+ "width": 1920,
+ "height": 1080,
+ "length": 128,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 1152,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "loudness",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "gain": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 5
+  },
+  {
+   "id": 3,
+   "kind": "overTime",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "how": 1,
+    "seconds": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 5
+  },
+  {
+   "id": 4,
+   "kind": "formula",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "code": "x = step(a, 0.01)"
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Silence",
+   "within": 5
+  },
+  {
+   "id": 5,
+   "kind": "group",
+   "x": 280,
+   "y": 1033,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Is it silent?",
+   "shows": {
+    "inputs": [
+     {
+      "node": 2,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 4,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 6,
+   "kind": "spectrum",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "bands": 1,
+    "low": 110,
+    "high": 200,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump",
+   "within": 10
+  },
+  {
+   "id": 7,
+   "kind": "overTime",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 10
+  },
+  {
+   "id": 8,
+   "kind": "beat",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "jump": 1.05,
+    "gap": 0.2,
+    "floor": 0.75
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Each kick",
+   "within": 10
+  },
+  {
+   "id": 9,
+   "kind": "envelope",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "rise": 0.02,
+    "stay": 0,
+    "fall": 0.3,
+    "curve": 1.6
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Push",
+   "within": 10
+  },
+  {
+   "id": 10,
+   "kind": "group",
+   "x": 1120,
+   "y": 1717,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Kick",
+   "shows": {
+    "inputs": [
+     {
+      "node": 6,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 9,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 11,
+   "kind": "envelope",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "rise": 0.05,
+    "stay": 0.7,
+    "fall": 1.2,
+    "curve": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums go on",
+   "within": 14
+  },
+  {
+   "id": 12,
+   "kind": "formula",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "code": "x = (1 - a) * (1 - b)"
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "No drums",
+   "within": 14
+  },
+  {
+   "id": 13,
+   "kind": "smooth",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "rise": 1.4,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Calm",
+   "within": 14
+  },
+  {
+   "id": 14,
+   "kind": "group",
+   "x": 1400,
+   "y": 1781,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Quiet part",
+   "shows": {
+    "inputs": [
+     {
+      "node": 11,
+      "input": 0
+     },
+     {
+      "node": 12,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 13,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 15,
+   "kind": "spectrum",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Low notes",
+   "within": 18
+  },
+  {
+   "id": 16,
+   "kind": "overTime",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 18
+  },
+  {
+   "id": 17,
+   "kind": "smooth",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "rise": 0.05,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 16,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How heavy",
+   "within": 18
+  },
+  {
+   "id": 18,
+   "kind": "group",
+   "x": 1120,
+   "y": 1955,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Bass",
+   "shows": {
+    "inputs": [
+     {
+      "node": 15,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 17,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 19,
+   "kind": "spectrum",
+   "x": 0,
+   "y": 56,
+   "settings": {
+    "bands": 1,
+    "low": 7000,
+    "high": 15000,
+    "gain": 3,
+    "fall": 0.03
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hiss",
+   "within": 24
+  },
+  {
+   "id": 20,
+   "kind": "overTime",
+   "x": 280,
+   "y": 56,
+   "settings": {
+    "how": 1,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 19,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 24
+  },
+  {
+   "id": 21,
+   "kind": "formula",
+   "x": 560,
+   "y": 56,
+   "settings": {
+    "code": "x = a / max(b, 0.1)"
+   },
+   "inputs": {
+    "0": {
+     "node": 19,
+     "output": 0
+    },
+    "1": {
+     "node": 20,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "0 to 1",
+   "within": 24
+  },
+  {
+   "id": 22,
+   "kind": "beat",
+   "x": 840,
+   "y": 56,
+   "settings": {
+    "jump": 1.15,
+    "gap": 0.1,
+    "floor": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 21,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Each hi-hat",
+   "within": 24
+  },
+  {
+   "id": 23,
+   "kind": "envelope",
+   "x": 1120,
+   "y": 56,
+   "settings": {
+    "rise": 0.01,
+    "stay": 0,
+    "fall": 0.35,
+    "curve": 1.6
+   },
+   "inputs": {
+    "0": {
+     "node": 22,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shiver",
+   "within": 24
+  },
+  {
+   "id": 24,
+   "kind": "group",
+   "x": 1400,
+   "y": 1011,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats",
+   "shows": {
+    "inputs": [
+     {
+      "node": 19,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 23,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 25,
+   "kind": "spectrum",
+   "x": 0,
+   "y": 168,
+   "settings": {
+    "bands": 24,
+    "low": 240,
+    "high": 640,
+    "gain": 2,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches",
+   "within": 37
+  },
+  {
+   "id": 26,
+   "kind": "smooth",
+   "x": 280,
+   "y": 168,
+   "settings": {
+    "rise": 0.3,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Chord",
+   "within": 37
+  },
+  {
+   "id": 27,
+   "kind": "channels",
+   "x": 560,
+   "y": 168,
+   "settings": {
+    "how": 4,
+    "first": 1,
+    "count": 24
+   },
+   "inputs": {
+    "0": {
+     "node": 26,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 37
+  },
+  {
+   "id": 28,
+   "kind": "formula",
+   "x": 840,
+   "y": 168,
+   "settings": {
+    "code": "n1 = a1 / max(b, 0.05)\nn2 = a2 / max(b, 0.05)\nn3 = a3 / max(b, 0.05)\nn4 = a4 / max(b, 0.05)\nn5 = a5 / max(b, 0.05)\nn6 = a6 / max(b, 0.05)\nn7 = a7 / max(b, 0.05)\nn8 = a8 / max(b, 0.05)\nn9 = a9 / max(b, 0.05)\nn10 = a10 / max(b, 0.05)\nn11 = a11 / max(b, 0.05)\nn12 = a12 / max(b, 0.05)\nn13 = a13 / max(b, 0.05)\nn14 = a14 / max(b, 0.05)\nn15 = a15 / max(b, 0.05)\nn16 = a16 / max(b, 0.05)\nn17 = a17 / max(b, 0.05)\nn18 = a18 / max(b, 0.05)\nn19 = a19 / max(b, 0.05)\nn20 = a20 / max(b, 0.05)\nn21 = a21 / max(b, 0.05)\nn22 = a22 / max(b, 0.05)\nn23 = a23 / max(b, 0.05)\nn24 = a24 / max(b, 0.05)"
+   },
+   "inputs": {
+    "0": {
+     "node": 26,
+     "output": 0
+    },
+    "1": {
+     "node": 27,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Share of each",
+   "within": 37
+  },
+  {
+   "id": 29,
+   "kind": "smooth",
+   "x": 1120,
+   "y": 168,
+   "settings": {
+    "rise": 1.5,
+    "fall": 1.5
+   },
+   "inputs": {
+    "0": {
+     "node": 28,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lately",
+   "within": 37
+  },
+  {
+   "id": 30,
+   "kind": "formula",
+   "x": 1400,
+   "y": 168,
+   "settings": {
+    "code": "x = abs(a1 - b1) + abs(a2 - b2) + abs(a3 - b3) + abs(a4 - b4) + abs(a5 - b5) + abs(a6 - b6) + abs(a7 - b7) + abs(a8 - b8) + abs(a9 - b9) + abs(a10 - b10) + abs(a11 - b11) + abs(a12 - b12) + abs(a13 - b13) + abs(a14 - b14) + abs(a15 - b15) + abs(a16 - b16) + abs(a17 - b17) + abs(a18 - b18) + abs(a19 - b19) + abs(a20 - b20) + abs(a21 - b21) + abs(a22 - b22) + abs(a23 - b23) + abs(a24 - b24)"
+   },
+   "inputs": {
+    "0": {
+     "node": 28,
+     "output": 0
+    },
+    "1": {
+     "node": 29,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How different",
+   "within": 37
+  },
+  {
+   "id": 31,
+   "kind": "overTime",
+   "x": 1680,
+   "y": 168,
+   "settings": {
+    "how": 1,
+    "seconds": 4
+   },
+   "inputs": {
+    "0": {
+     "node": 30,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 37
+  },
+  {
+   "id": 32,
+   "kind": "formula",
+   "x": 1960,
+   "y": 168,
+   "settings": {
+    "code": "x = step(max(0.12, 0.7 * b), a)"
+   },
+   "inputs": {
+    "0": {
+     "node": 30,
+     "output": 0
+    },
+    "1": {
+     "node": 31,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Is it new?",
+   "within": 37
+  },
+  {
+   "id": 33,
+   "kind": "logic",
+   "x": 2240,
+   "y": 168,
+   "settings": {
+    "test": 0,
+    "b": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 32,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 37
+  },
+  {
+   "id": 34,
+   "kind": "someEvents",
+   "x": 2520,
+   "y": 168,
+   "settings": {
+    "every": 1,
+    "chance": 1,
+    "gap": 3.2,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 33,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "New chord",
+   "within": 37
+  },
+  {
+   "id": 35,
+   "kind": "count",
+   "x": 2800,
+   "y": 168,
+   "settings": {
+    "until": 4,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 34,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which of four",
+   "within": 37
+  },
+  {
+   "id": 36,
+   "kind": "formula",
+   "x": 3080,
+   "y": 168,
+   "settings": {
+    "code": "x = a * (1 - b) + b * (floor(t / 6) - 4 * floor(t / 24))"
+   },
+   "inputs": {
+    "0": {
+     "node": 35,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "One of four",
+   "within": 37
+  },
+  {
+   "id": 37,
+   "kind": "group",
+   "x": 560,
+   "y": 1093,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Harmony",
+   "shows": {
+    "inputs": [
+     {
+      "node": 25,
+      "input": 0
+     },
+     {
+      "node": 36,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 33,
+      "output": 0
+     },
+     {
+      "node": 36,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 38,
+   "kind": "spectrum",
+   "x": 0,
+   "y": 168,
+   "settings": {
+    "bands": 16,
+    "low": 480,
+    "high": 1400,
+    "gain": 3,
+    "fall": 0.06
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tune",
+   "within": 47
+  },
+  {
+   "id": 39,
+   "kind": "channels",
+   "x": 280,
+   "y": 168,
+   "settings": {
+    "how": 2,
+    "first": 1,
+    "count": 16
+   },
+   "inputs": {
+    "0": {
+     "node": 38,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 47
+  },
+  {
+   "id": 40,
+   "kind": "formula",
+   "x": 560,
+   "y": 168,
+   "settings": {
+    "code": "up = 0.031 * pow(a1 / max(b, 0.001), 5) + 0.094 * pow(a2 / max(b, 0.001), 5) + 0.156 * pow(a3 / max(b, 0.001), 5) + 0.219 * pow(a4 / max(b, 0.001), 5) + 0.281 * pow(a5 / max(b, 0.001), 5) + 0.344 * pow(a6 / max(b, 0.001), 5) + 0.406 * pow(a7 / max(b, 0.001), 5) + 0.469 * pow(a8 / max(b, 0.001), 5) + 0.531 * pow(a9 / max(b, 0.001), 5) + 0.594 * pow(a10 / max(b, 0.001), 5) + 0.656 * pow(a11 / max(b, 0.001), 5) + 0.719 * pow(a12 / max(b, 0.001), 5) + 0.781 * pow(a13 / max(b, 0.001), 5) + 0.844 * pow(a14 / max(b, 0.001), 5) + 0.906 * pow(a15 / max(b, 0.001), 5) + 0.969 * pow(a16 / max(b, 0.001), 5)\nall = pow(a1 / max(b, 0.001), 5) + pow(a2 / max(b, 0.001), 5) + pow(a3 / max(b, 0.001), 5) + pow(a4 / max(b, 0.001), 5) + pow(a5 / max(b, 0.001), 5) + pow(a6 / max(b, 0.001), 5) + pow(a7 / max(b, 0.001), 5) + pow(a8 / max(b, 0.001), 5) + pow(a9 / max(b, 0.001), 5) + pow(a10 / max(b, 0.001), 5) + pow(a11 / max(b, 0.001), 5) + pow(a12 / max(b, 0.001), 5) + pow(a13 / max(b, 0.001), 5) + pow(a14 / max(b, 0.001), 5) + pow(a15 / max(b, 0.001), 5) + pow(a16 / max(b, 0.001), 5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 38,
+     "output": 0
+    },
+    "1": {
+     "node": 39,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which note",
+   "within": 47
+  },
+  {
+   "id": 41,
+   "kind": "formula",
+   "x": 840,
+   "y": 168,
+   "settings": {
+    "code": "x = (a + 0.05) / (a2 + 0.1)"
+   },
+   "inputs": {
+    "0": {
+     "node": 40,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Note, 0 to 1",
+   "within": 47
+  },
+  {
+   "id": 42,
+   "kind": "smooth",
+   "x": 1120,
+   "y": 168,
+   "settings": {
+    "rise": 0.12,
+    "fall": 0.12
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which way it goes",
+   "within": 47
+  },
+  {
+   "id": 43,
+   "kind": "overTime",
+   "x": 1400,
+   "y": 49,
+   "settings": {
+    "how": 1,
+    "seconds": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 42,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 47
+  },
+  {
+   "id": 44,
+   "kind": "overTime",
+   "x": 1400,
+   "y": 287,
+   "settings": {
+    "how": 2,
+    "seconds": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 42,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 47
+  },
+  {
+   "id": 45,
+   "kind": "mix",
+   "x": 1680,
+   "y": 168,
+   "settings": {
+    "how": 2,
+    "amount": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 43,
+     "output": 0
+    },
+    "1": {
+     "node": 44,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 47
+  },
+  {
+   "id": 46,
+   "kind": "formula",
+   "x": 1960,
+   "y": 168,
+   "settings": {
+    "code": "x = clamp((a - b2) / max(b - b2, 0.2), 0, 1)"
+   },
+   "inputs": {
+    "0": {
+     "node": 42,
+     "output": 0
+    },
+    "1": {
+     "node": 45,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "As wide as it goes",
+   "within": 47
+  },
+  {
+   "id": 47,
+   "kind": "group",
+   "x": 1120,
+   "y": 1479,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Melody",
+   "shows": {
+    "inputs": [
+     {
+      "node": 38,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 46,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 48,
+   "kind": "formula",
+   "x": 1400,
+   "y": 1515,
+   "settings": {
+    "code": "x = mix(a, 0.5 + 0.4 * sin(t * 0.7), b)"
+   },
+   "inputs": {
+    "0": {
+     "node": 46,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Melody, or wandering"
+  },
+  {
+   "id": 49,
+   "kind": "formula",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "code": "x = -0.74 * step(abs(a - 0), 0.5) + -0.7 * step(abs(a - 1), 0.5) + -0.42 * step(abs(a - 2), 0.5) + -0.67 * step(abs(a - 3), 0.5)\ny = 0.12 * step(abs(a - 0), 0.5) + 0.44 * step(abs(a - 1), 0.5) + 0.02 * step(abs(a - 2), 0.5) + 0 * step(abs(a - 3), 0.5)\nsize = 0.86 * step(abs(a - 0), 0.5) + 0.42 * step(abs(a - 1), 0.5) + 0.36 * step(abs(a - 2), 0.5) + 1.06 * step(abs(a - 3), 0.5)\nturn = 0 * step(abs(a - 0), 0.5) + 0 * step(abs(a - 1), 0.5) + 0 * step(abs(a - 2), 0.5) + 0 * step(abs(a - 3), 0.5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In each layout",
+   "within": 51
+  },
+  {
+   "id": 50,
+   "kind": "spring",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "speed": 1.7,
+    "bounce": 0.42
+   },
+   "inputs": {
+    "0": {
+     "node": 49,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "L",
+   "within": 51
+  },
+  {
+   "id": 51,
+   "kind": "group",
+   "x": 1120,
+   "y": 1241,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Where L goes",
+   "shows": {
+    "inputs": [
+     {
+      "node": 49,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 50,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 52,
+   "kind": "formula",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "code": "x = -0.25 * step(abs(a - 0), 0.5) + -0.3 * step(abs(a - 1), 0.5) + -0.42 * step(abs(a - 2), 0.5) + -0.02 * step(abs(a - 3), 0.5)\ny = 0.12 * step(abs(a - 0), 0.5) + 0.2 * step(abs(a - 1), 0.5) + 0.02 * step(abs(a - 2), 0.5) + 0.48 * step(abs(a - 3), 0.5)\nsize = 0.56 * step(abs(a - 0), 0.5) + 0.32 * step(abs(a - 1), 0.5) + 0.86 * step(abs(a - 2), 0.5) + 0.3 * step(abs(a - 3), 0.5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In each layout",
+   "within": 54
+  },
+  {
+   "id": 53,
+   "kind": "spring",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "speed": 1.4,
+    "bounce": 0.42
+   },
+   "inputs": {
+    "0": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "the first O",
+   "within": 54
+  },
+  {
+   "id": 54,
+   "kind": "group",
+   "x": 1120,
+   "y": 765,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Where the first O goes",
+   "shows": {
+    "inputs": [
+     {
+      "node": 52,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 53,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 55,
+   "kind": "formula",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "code": "x = 0.27 * step(abs(a - 0), 0.5) + 0.16 * step(abs(a - 1), 0.5) + 0.46 * step(abs(a - 2), 0.5) + -0.02 * step(abs(a - 3), 0.5)\ny = 0.12 * step(abs(a - 0), 0.5) + -0.06 * step(abs(a - 1), 0.5) + 0.02 * step(abs(a - 2), 0.5) + -0.4 * step(abs(a - 3), 0.5)\nsize = 0.56 * step(abs(a - 0), 0.5) + 0.32 * step(abs(a - 1), 0.5) + 0.86 * step(abs(a - 2), 0.5) + 0.3 * step(abs(a - 3), 0.5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In each layout",
+   "within": 57
+  },
+  {
+   "id": 56,
+   "kind": "spring",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "speed": 1.2,
+    "bounce": 0.42
+   },
+   "inputs": {
+    "0": {
+     "node": 55,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "the second O",
+   "within": 57
+  },
+  {
+   "id": 57,
+   "kind": "group",
+   "x": 1120,
+   "y": 261,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Where the second O goes",
+   "shows": {
+    "inputs": [
+     {
+      "node": 55,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 56,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 58,
+   "kind": "formula",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "code": "x = 0.76 * step(abs(a - 0), 0.5) + 0.6 * step(abs(a - 1), 0.5) + 0.46 * step(abs(a - 2), 0.5) + 0.66 * step(abs(a - 3), 0.5)\ny = 0.12 * step(abs(a - 0), 0.5) + -0.3 * step(abs(a - 1), 0.5) + 0.02 * step(abs(a - 2), 0.5) + 0 * step(abs(a - 3), 0.5)\nsize = 0.86 * step(abs(a - 0), 0.5) + 0.42 * step(abs(a - 1), 0.5) + 0.36 * step(abs(a - 2), 0.5) + 1.06 * step(abs(a - 3), 0.5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In each layout",
+   "within": 60
+  },
+  {
+   "id": 59,
+   "kind": "spring",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "speed": 1.5,
+    "bounce": 0.42
+   },
+   "inputs": {
+    "0": {
+     "node": 58,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "P",
+   "within": 60
+  },
+  {
+   "id": 60,
+   "kind": "group",
+   "x": 1120,
+   "y": 1003,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Where P goes",
+   "shows": {
+    "inputs": [
+     {
+      "node": 58,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 59,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 61,
+   "kind": "formula",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "code": "x = 0 * step(abs(a - 0), 0.5) + 0 * step(abs(a - 1), 0.5) + 0 * step(abs(a - 2), 0.5) + 0 * step(abs(a - 3), 0.5)\ny = -0.74 * step(abs(a - 0), 0.5) + -0.8 * step(abs(a - 1), 0.5) + -0.8 * step(abs(a - 2), 0.5) + -0.82 * step(abs(a - 3), 0.5)\nturn = -5 * step(abs(a - 0), 0.5) + 0 * step(abs(a - 1), 0.5) + 4 * step(abs(a - 2), 0.5) + 0 * step(abs(a - 3), 0.5)\nword = 0.62 * step(abs(a - 0), 0.5) + -0.72 * step(abs(a - 1), 0.5) + -0.66 * step(abs(a - 2), 0.5) + -0.02 * step(abs(a - 3), 0.5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In each layout",
+   "within": 63
+  },
+  {
+   "id": 62,
+   "kind": "spring",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "speed": 1,
+    "bounce": 0.42
+   },
+   "inputs": {
+    "0": {
+     "node": 61,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "the band",
+   "within": 63
+  },
+  {
+   "id": 63,
+   "kind": "group",
+   "x": 840,
+   "y": 1093,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Where the band goes",
+   "shows": {
+    "inputs": [
+     {
+      "node": 61,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 62,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 64,
+   "kind": "formula",
+   "x": 0,
+   "y": 119,
+   "settings": {
+    "code": "stemX = a - a3 * 0.135\ny = a2\nstemW = a3 * 0.24\nstemH = a3 * 0.9\nfootX = a - a3 * 0.27 + (a3 * (0.36 + 0.5 * b)) * 0.5625\nfootY = a2 - a3 * 0.8\nfootW = a3 * (0.36 + 0.5 * b)\nfootH = a3 * 0.17"
+   },
+   "inputs": {
+    "0": {
+     "node": 50,
+     "output": 0
+    },
+    "1": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Its bars",
+   "within": 69
+  },
+  {
+   "id": 65,
+   "kind": "rectangle",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "width": 0,
+    "height": 0,
+    "corners": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 64,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 64,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 64,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "height",
+     "part": 0,
+     "from": {
+      "node": 64,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Stem",
+   "within": 69
+  },
+  {
+   "id": 66,
+   "kind": "rectangle",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "width": 0,
+    "height": 0,
+    "corners": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 64,
+      "output": 0
+     },
+     "channel": 4,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 64,
+      "output": 0
+     },
+     "channel": 5,
+     "amount": 1
+    },
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 64,
+      "output": 0
+     },
+     "channel": 6,
+     "amount": 1
+    },
+    {
+     "key": "height",
+     "part": 0,
+     "from": {
+      "node": 64,
+      "output": 0
+     },
+     "channel": 7,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Foot",
+   "within": 69
+  },
+  {
+   "id": 67,
+   "kind": "combine",
+   "x": 560,
+   "y": 119,
+   "settings": {
+    "how": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 65,
+     "output": 0
+    },
+    "1": {
+     "node": 66,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 69
+  },
+  {
+   "id": 68,
+   "kind": "fill",
+   "x": 840,
+   "y": 119,
+   "settings": {
+    "color": [
+     1,
+     0.30980392156862746,
+     0.5450980392156862
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 67,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "L",
+   "within": 69
+  },
+  {
+   "id": 69,
+   "kind": "group",
+   "x": 1400,
+   "y": 2047,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "L, bass",
+   "shows": {
+    "inputs": [
+     {
+      "node": 64,
+      "input": 0
+     },
+     {
+      "node": 64,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 68,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 70,
+   "kind": "formula",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "code": "across = a3 * (1 + 0.22 * b)\nthick = a3 * (0.38 + 0.2 * b)"
+   },
+   "inputs": {
+    "0": {
+     "node": 53,
+     "output": 0
+    },
+    "1": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "As large as",
+   "within": 73
+  },
+  {
+   "id": 71,
+   "kind": "ellipse",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "width": 0,
+    "height": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 53,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 53,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 70,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "height",
+     "part": 0,
+     "from": {
+      "node": 70,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "O",
+   "within": 73
+  },
+  {
+   "id": 72,
+   "kind": "outline",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "color": [
+     1,
+     0.30980392156862746,
+     0.5450980392156862
+    ],
+    "width": 0,
+    "opacity": 1,
+    "ends": 1,
+    "corners": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 71,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 70,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Ring",
+   "within": 73
+  },
+  {
+   "id": 73,
+   "kind": "group",
+   "x": 1400,
+   "y": 1249,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "First O, kick",
+   "shows": {
+    "inputs": [
+     {
+      "node": 70,
+      "input": 0
+     },
+     {
+      "node": 70,
+      "input": 1
+     }
+    ],
+    "outputs": [
+     {
+      "node": 72,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 74,
+   "kind": "formula",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "code": "across = a3\nthick = a3 * 0.38"
+   },
+   "inputs": {
+    "0": {
+     "node": 56,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "As large as",
+   "within": 77
+  },
+  {
+   "id": 75,
+   "kind": "ellipse",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "width": 0,
+    "height": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 56,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 56,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 74,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "height",
+     "part": 0,
+     "from": {
+      "node": 74,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "O",
+   "within": 77
+  },
+  {
+   "id": 76,
+   "kind": "outline",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "color": [
+     1,
+     0.30980392156862746,
+     0.5450980392156862
+    ],
+    "width": 0,
+    "opacity": 1,
+    "ends": 1,
+    "corners": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 75,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 74,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Ring",
+   "within": 77
+  },
+  {
+   "id": 77,
+   "kind": "group",
+   "x": 1400,
+   "y": 0,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Second O",
+   "shows": {
+    "inputs": [
+     {
+      "node": 74,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 76,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 78,
+   "kind": "words",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "text": "P",
+    "font": 2,
+    "file": "",
+    "size": 0,
+    "spacing": 0,
+    "align": 1,
+    "decimals": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 59,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 59,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "size",
+     "part": 0,
+     "from": {
+      "node": 59,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "P",
+   "within": 80
+  },
+  {
+   "id": 79,
+   "kind": "fill",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "color": [
+     1,
+     0.30980392156862746,
+     0.5450980392156862
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 78,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "P",
+   "within": 80
+  },
+  {
+   "id": 80,
+   "kind": "group",
+   "x": 1400,
+   "y": 773,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "P",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 79,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 81,
+   "kind": "words",
+   "x": 1400,
+   "y": 535,
+   "settings": {
+    "text": "NIGHT",
+    "font": 2,
+    "file": "",
+    "size": 0.16,
+    "spacing": 0,
+    "align": 1,
+    "decimals": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 62,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 82,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 62,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "NIGHT"
+  },
+  {
+   "id": 82,
+   "kind": "formula",
+   "x": 1120,
+   "y": 499,
+   "settings": {
+    "code": "y = a2 - a4 * 0.155 * a3 / 5"
+   },
+   "inputs": {
+    "0": {
+     "node": 62,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "On the band"
+  },
+  {
+   "id": 83,
+   "kind": "fill",
+   "x": 1680,
+   "y": 217,
+   "settings": {
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 81,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Left out"
+  },
+  {
+   "id": 84,
+   "kind": "shapeLayers",
+   "x": 1680,
+   "y": 987,
+   "settings": {
+    "fourthBlend": 0,
+    "fourth": 1,
+    "thirdBlend": 0,
+    "third": 1,
+    "secondBlend": 0,
+    "second": 1,
+    "firstBlend": 0,
+    "first": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 68,
+     "output": 0
+    },
+    "1": {
+     "node": 72,
+     "output": 0
+    },
+    "2": {
+     "node": 76,
+     "output": 0
+    },
+    "3": {
+     "node": 79,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pink plate"
+  },
+  {
+   "id": 85,
+   "kind": "ellipse",
+   "x": 0,
+   "y": 30,
+   "settings": {
+    "width": 0.017,
+    "height": 0.017,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 23,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.013
+    },
+    {
+     "key": "height",
+     "part": 0,
+     "from": {
+      "node": 23,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.013
+    }
+   ],
+   "keys": {},
+   "name": "Dot",
+   "within": 91
+  },
+  {
+   "id": 86,
+   "kind": "fill",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "color": [
+     0.047058823529411764,
+     0.35294117647058826,
+     0.23529411764705882
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 85,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "within": 91
+  },
+  {
+   "id": 87,
+   "kind": "shapeCopies",
+   "x": 560,
+   "y": 60,
+   "settings": {
+    "how": 1,
+    "count": 0,
+    "rows": 0,
+    "across": 0.03,
+    "up": 0.03,
+    "radius": 0.3,
+    "part": 1,
+    "each": 0,
+    "grow": 1,
+    "fade": 1,
+    "x": 0,
+    "y": 0,
+    "turn": 22
+   },
+   "inputs": {
+    "0": {
+     "node": 86,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 88,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 88,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "count",
+     "part": 0,
+     "from": {
+      "node": 88,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    },
+    {
+     "key": "rows",
+     "part": 0,
+     "from": {
+      "node": 88,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Many",
+   "within": 91
+  },
+  {
+   "id": 88,
+   "kind": "formula",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "code": "x = a + 0.03\ny = a2 - 0.05\nsize = a3 * 1.42\nmany = 2 * ceil(a3 * 0.71 / 0.03) + 1"
+   },
+   "inputs": {
+    "0": {
+     "node": 53,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Over the first O",
+   "within": 91
+  },
+  {
+   "id": 89,
+   "kind": "ellipse",
+   "x": 560,
+   "y": 298,
+   "settings": {
+    "width": 0,
+    "height": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 88,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 88,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 88,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "height",
+     "part": 0,
+     "from": {
+      "node": 88,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Only here",
+   "within": 91
+  },
+  {
+   "id": 90,
+   "kind": "shapeMask",
+   "x": 840,
+   "y": 179,
+   "settings": {
+    "invert": 0,
+    "soft": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 87,
+     "output": 0
+    },
+    "1": {
+     "node": 89,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Dots",
+   "within": 91
+  },
+  {
+   "id": 91,
+   "kind": "group",
+   "x": 1680,
+   "y": 749,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Dots, hi-hats",
+   "shows": {
+    "inputs": [
+     {
+      "node": 88,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 90,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 92,
+   "kind": "mouse",
+   "x": 1400,
+   "y": 238,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Mouse"
+  },
+  {
+   "id": 93,
+   "kind": "formula",
+   "x": 0,
+   "y": 112,
+   "settings": {
+    "code": "x = a * 0.22\ny = b - 0.5"
+   },
+   "inputs": {
+    "0": {
+     "node": 92,
+     "output": 0
+    },
+    "1": {
+     "node": 48,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Look",
+   "within": 98
+  },
+  {
+   "id": 94,
+   "kind": "spring",
+   "x": 280,
+   "y": 112,
+   "settings": {
+    "speed": 1.6,
+    "bounce": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 93,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Look",
+   "within": 98
+  },
+  {
+   "id": 95,
+   "kind": "formula",
+   "x": 560,
+   "y": 112,
+   "settings": {
+    "code": "x = a + b * a3 * 0.6\ny = a2 + b2 * a3 * 0.95\nsize = a3 * 0.6"
+   },
+   "inputs": {
+    "0": {
+     "node": 56,
+     "output": 0
+    },
+    "1": {
+     "node": 94,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In the second O",
+   "within": 98
+  },
+  {
+   "id": 96,
+   "kind": "ellipse",
+   "x": 840,
+   "y": 112,
+   "settings": {
+    "width": 0,
+    "height": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 95,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 95,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 95,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "height",
+     "part": 0,
+     "from": {
+      "node": 95,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Dot",
+   "within": 98
+  },
+  {
+   "id": 97,
+   "kind": "fill",
+   "x": 1120,
+   "y": 112,
+   "settings": {
+    "color": [
+     0.047058823529411764,
+     0.35294117647058826,
+     0.23529411764705882
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 96,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Green",
+   "within": 98
+  },
+  {
+   "id": 98,
+   "kind": "group",
+   "x": 1680,
+   "y": 455,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Dot in the O, melody",
+   "shows": {
+    "inputs": [
+     {
+      "node": 93,
+      "input": 0
+     },
+     {
+      "node": 93,
+      "input": 1
+     },
+     {
+      "node": 95,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 97,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 99,
+   "kind": "rectangle",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "width": 4,
+    "height": 0.2,
+    "corners": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 62,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 62,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Band",
+   "within": 101
+  },
+  {
+   "id": 100,
+   "kind": "fill",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "color": [
+     0.047058823529411764,
+     0.35294117647058826,
+     0.23529411764705882
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 99,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Green",
+   "within": 101
+  },
+  {
+   "id": 101,
+   "kind": "group",
+   "x": 1680,
+   "y": 1309,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Band",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 100,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 102,
+   "kind": "shapeLayers",
+   "x": 1960,
+   "y": 857,
+   "settings": {
+    "fourthBlend": 0,
+    "fourth": 1,
+    "thirdBlend": 0,
+    "third": 1,
+    "secondBlend": 0,
+    "second": 1,
+    "firstBlend": 0,
+    "first": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 90,
+     "output": 0
+    },
+    "1": {
+     "node": 97,
+     "output": 0
+    },
+    "2": {
+     "node": 100,
+     "output": 0
+    },
+    "3": {
+     "node": 83,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Green plate"
+  },
+  {
+   "id": 103,
+   "kind": "gradient",
+   "x": 1960,
+   "y": 1179,
+   "settings": {
+    "shape": 0,
+    "from": [
+     1,
+     1,
+     1
+    ],
+    "middle": [
+     1,
+     1,
+     1
+    ],
+    "to": [
+     1,
+     1,
+     1
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "White"
+  },
+  {
+   "id": 104,
+   "kind": "gradient",
+   "x": 2240,
+   "y": 1520,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.9019607843137255,
+     0.8862745098039215,
+     0.984313725490196
+    ],
+    "middle": [
+     0.9019607843137255,
+     0.8862745098039215,
+     0.984313725490196
+    ],
+    "to": [
+     0.9019607843137255,
+     0.8862745098039215,
+     0.984313725490196
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "from",
+     "part": 0,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "from",
+     "part": 1,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "from",
+     "part": 2,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 0,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 1,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "middle",
+     "part": 2,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 0,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 1,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "to",
+     "part": 2,
+     "from": {
+      "node": 106,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Paper"
+  },
+  {
+   "id": 105,
+   "kind": "formula",
+   "x": 1680,
+   "y": 1547,
+   "settings": {
+    "code": "r = 0 * step(abs(a - 0), 0.5) + 0.098 * step(abs(a - 1), 0.5) + -0.098 * step(abs(a - 2), 0.5) + 0.098 * step(abs(a - 3), 0.5)\ng = 0 * step(abs(a - 0), 0.5) + 0.008 * step(abs(a - 1), 0.5) + 0.047 * step(abs(a - 2), 0.5) + -0.035 * step(abs(a - 3), 0.5)\nb = 0 * step(abs(a - 0), 0.5) + -0.624 * step(abs(a - 1), 0.5) + -0.118 * step(abs(a - 2), 0.5) + -0.173 * step(abs(a - 3), 0.5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Another paper"
+  },
+  {
+   "id": 106,
+   "kind": "smooth",
+   "x": 1960,
+   "y": 1480,
+   "settings": {
+    "rise": 0.35,
+    "fall": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 105,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Paper color"
+  },
+  {
+   "id": 107,
+   "kind": "shapeLayers",
+   "x": 1960,
+   "y": 535,
+   "settings": {
+    "fourthBlend": 0,
+    "fourth": 1,
+    "thirdBlend": 0,
+    "third": 1,
+    "secondBlend": 0,
+    "second": 1,
+    "firstBlend": 0,
+    "first": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 84,
+     "output": 0
+    },
+    "1": {
+     "node": 83,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pink, without the word"
+  },
+  {
+   "id": 108,
+   "kind": "blend",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 103,
+     "output": 0
+    },
+    "1": {
+     "node": 107,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Plate on white",
+   "within": 111
+  },
+  {
+   "id": 109,
+   "kind": "transform",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "scale": 1,
+    "turn": 0,
+    "edges": 0,
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 108,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "x": [
+     {
+      "time": 0,
+      "value": -2.1,
+      "ease": "smooth"
+     },
+     {
+      "time": 1.5,
+      "value": 0,
+      "ease": "smooth"
+     },
+     {
+      "time": 125,
+      "value": 0,
+      "ease": "smooth"
+     },
+     {
+      "time": 126.6,
+      "value": 2.1,
+      "ease": "smooth"
+     }
+    ]
+   },
+   "name": "Where it lands",
+   "within": 111
+  },
+  {
+   "id": 110,
+   "kind": "blend",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 103,
+     "output": 0
+    },
+    "1": {
+     "node": 109,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pink ink",
+   "within": 111
+  },
+  {
+   "id": 111,
+   "kind": "group",
+   "x": 2240,
+   "y": 837,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Pink ink",
+   "shows": {
+    "inputs": [
+     {
+      "node": 108,
+      "input": 0
+     },
+     {
+      "node": 108,
+      "input": 1
+     },
+     {
+      "node": 110,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 110,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 112,
+   "kind": "formula",
+   "x": 1680,
+   "y": 1813,
+   "settings": {
+    "code": "x = a * 0.085\ny = a * 0.03\nturn = a * -2.6"
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Slip"
+  },
+  {
+   "id": 113,
+   "kind": "spring",
+   "x": 1960,
+   "y": 1746,
+   "settings": {
+    "speed": 2.4,
+    "bounce": 0.45
+   },
+   "inputs": {
+    "0": {
+     "node": 112,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Out of place"
+  },
+  {
+   "id": 114,
+   "kind": "shapeCopies",
+   "x": 2240,
+   "y": 1282,
+   "settings": {
+    "how": 0,
+    "count": 1,
+    "rows": 3,
+    "across": 0.2,
+    "up": 0,
+    "radius": 0.3,
+    "part": 1,
+    "each": 0,
+    "grow": 1,
+    "fade": 1,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 102,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 113,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 113,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 113,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Green, out of place"
+  },
+  {
+   "id": 115,
+   "kind": "blend",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 103,
+     "output": 0
+    },
+    "1": {
+     "node": 114,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Plate on white",
+   "within": 118
+  },
+  {
+   "id": 116,
+   "kind": "transform",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "scale": 1,
+    "turn": 0,
+    "edges": 0,
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 115,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "y": [
+     {
+      "time": 0,
+      "value": -2.1,
+      "ease": "smooth"
+     },
+     {
+      "time": 2,
+      "value": -2.1,
+      "ease": "smooth"
+     },
+     {
+      "time": 3.6,
+      "value": 0,
+      "ease": "smooth"
+     },
+     {
+      "time": 126,
+      "value": 0,
+      "ease": "smooth"
+     },
+     {
+      "time": 127.6,
+      "value": 2.1,
+      "ease": "smooth"
+     }
+    ]
+   },
+   "name": "Where it lands",
+   "within": 118
+  },
+  {
+   "id": 117,
+   "kind": "blend",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 103,
+     "output": 0
+    },
+    "1": {
+     "node": 116,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Green ink",
+   "within": 118
+  },
+  {
+   "id": 118,
+   "kind": "group",
+   "x": 2520,
+   "y": 1337,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Green ink",
+   "shows": {
+    "inputs": [
+     {
+      "node": 115,
+      "input": 0
+     },
+     {
+      "node": 115,
+      "input": 1
+     },
+     {
+      "node": 117,
+      "input": 0
+     }
+    ],
+    "outputs": [
+     {
+      "node": 117,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 119,
+   "kind": "blend",
+   "x": 2520,
+   "y": 1071,
+   "settings": {
+    "mode": 3,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 104,
+     "output": 0
+    },
+    "1": {
+     "node": 110,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "First print"
+  },
+  {
+   "id": 120,
+   "kind": "blend",
+   "x": 2800,
+   "y": 1204,
+   "settings": {
+    "mode": 3,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 119,
+     "output": 0
+    },
+    "1": {
+     "node": 117,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Second print"
+  },
+  {
+   "id": 121,
+   "kind": "screen",
+   "x": 3080,
+   "y": 1324,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 120,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Screen"
+  },
+  {
+   "id": 122,
+   "kind": "speaker",
+   "x": 280,
+   "y": 1271,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Speaker"
+  },
+  {
+   "id": 123,
+   "kind": "record",
+   "x": 3080,
+   "y": 1058,
+   "settings": {
+    "fps": 2,
+    "quality": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 120,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Record"
+  }
+ ],
+ "files": {}
+}

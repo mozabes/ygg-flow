@@ -1,0 +1,395 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Night city",
+ "width": 1280,
+ "height": 720,
+ "length": 32,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 191,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 310,
+   "settings": {
+    "bands": 48,
+    "low": 45,
+    "high": 9000,
+    "gain": 1.5,
+    "fall": 0.25
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "smooth",
+   "x": 560,
+   "y": 369,
+   "settings": {
+    "rise": 0.03,
+    "fall": 0.25
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "spectrum",
+   "x": 560,
+   "y": 131,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 5,
+   "kind": "beat",
+   "x": 840,
+   "y": 6,
+   "settings": {
+    "jump": 1.25,
+    "gap": 0.3,
+    "floor": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "envelope",
+   "x": 1120,
+   "y": 6,
+   "settings": {
+    "rise": 0.01,
+    "stay": 0,
+    "fall": 0.4,
+    "curve": 2
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pulse"
+  },
+  {
+   "id": 7,
+   "kind": "grid",
+   "x": 840,
+   "y": 482,
+   "settings": {
+    "columns": 48,
+    "rows": 56,
+    "layers": 1,
+    "width": 7,
+    "depth": 9,
+    "height": 1,
+    "stand": 0,
+    "raise": 1.9,
+    "past": 1,
+    "size": 1,
+    "low": [
+     0.1411764705882353,
+     0.2196078431372549,
+     0.6588235294117647
+    ],
+    "high": [
+     1,
+     0.43529411764705883,
+     0.5686274509803921
+    ]
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 8,
+   "kind": "shapes",
+   "x": 840,
+   "y": 244,
+   "settings": {
+    "shape": 0,
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "thick": 0.3,
+    "detail": 3
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "copies",
+   "x": 1120,
+   "y": 363,
+   "settings": {
+    "size": 0.105,
+    "stand": 1,
+    "spin": 0,
+    "vary": 0,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    },
+    "1": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Towers"
+  },
+  {
+   "id": 10,
+   "kind": "render",
+   "x": 1400,
+   "y": 184,
+   "settings": {
+    "around": 24,
+    "above": 24,
+    "distance": 6.4,
+    "lens": 50,
+    "lookUp": 0.35,
+    "light": 60,
+    "shade": 0.35,
+    "shine": 0.6,
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.027450980392156862,
+     0.0392156862745098,
+     0.10196078431372549
+    ],
+    "opacity": 1,
+    "power": 1,
+    "shadows": 0,
+    "mirrors": 1,
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "distance",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": -0.35
+    }
+   ],
+   "keys": {
+    "around": [
+     {
+      "time": 0,
+      "value": -28,
+      "ease": "smooth"
+     },
+     {
+      "time": 16,
+      "value": 34,
+      "ease": "smooth"
+     },
+     {
+      "time": 32,
+      "value": -28,
+      "ease": "smooth"
+     }
+    ],
+    "above": [
+     {
+      "time": 0,
+      "value": 15,
+      "ease": "smooth"
+     },
+     {
+      "time": 8,
+      "value": 32,
+      "ease": "smooth"
+     },
+     {
+      "time": 16,
+      "value": 20,
+      "ease": "smooth"
+     },
+     {
+      "time": 24,
+      "value": 48,
+      "ease": "smooth"
+     },
+     {
+      "time": 32,
+      "value": 15,
+      "ease": "smooth"
+     }
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "kind": "blur",
+   "x": 1680,
+   "y": 95,
+   "settings": {
+    "size": 0.035,
+    "glow": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "glow",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.9
+    }
+   ],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 12,
+   "kind": "screen",
+   "x": 1960,
+   "y": 0,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 13,
+   "kind": "speaker",
+   "x": 280,
+   "y": 72,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 14,
+   "kind": "record",
+   "x": 1960,
+   "y": 238,
+   "settings": {
+    "fps": 2,
+    "quality": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

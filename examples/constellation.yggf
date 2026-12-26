@@ -1,0 +1,298 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Constellation",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "scatter",
+   "x": 280,
+   "y": 3,
+   "settings": {
+    "count": 700,
+    "shape": 1,
+    "width": 3.4,
+    "size": 1,
+    "vary": 0.5,
+    "seed": 1,
+    "from": [
+     0.5607843137254902,
+     0.7176470588235294,
+     1
+    ],
+    "to": [
+     1,
+     0.8392156862745098,
+     0.6470588235294118
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "push",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "gravity": 0,
+    "swirl": 0.25,
+    "wander": 0.8,
+    "scale": 1.5,
+    "home": 0.6,
+    "drag": 1.2,
+    "burst": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "links",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "reach": 0.34,
+    "most": 4,
+    "width": 0.004,
+    "color": [
+     0.37254901960784315,
+     0.5254901960784314,
+     1
+    ]
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "shapes",
+   "x": 0,
+   "y": 535,
+   "settings": {
+    "shape": 1,
+    "width": 1.1,
+    "height": 1.1,
+    "depth": 1.1,
+    "thick": 0.3,
+    "detail": 12
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "deform",
+   "x": 280,
+   "y": 535,
+   "settings": {
+    "how": 0,
+    "amount": 0.35,
+    "scale": 1.5,
+    "speed": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "wireframe",
+   "x": 560,
+   "y": 540,
+   "settings": {
+    "width": 0.006
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 7,
+   "kind": "moveMesh",
+   "x": 840,
+   "y": 407,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "turnX": 0,
+    "turnY": 0,
+    "turnZ": 0,
+    "scale": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "turnY",
+     "part": 0,
+     "from": {
+      "node": 8,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": -24
+    },
+    {
+     "key": "turnX",
+     "part": 0,
+     "from": {
+      "node": 8,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 9
+    }
+   ],
+   "keys": {},
+   "name": "Turn it"
+  },
+  {
+   "id": 8,
+   "kind": "time",
+   "x": 560,
+   "y": 274,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "render",
+   "x": 1120,
+   "y": 170,
+   "settings": {
+    "around": 30,
+    "above": 12,
+    "distance": 3.6,
+    "lens": 45,
+    "lookUp": 0,
+    "light": 40,
+    "shade": 0.8,
+    "shine": 0.4,
+    "color": [
+     1,
+     0.6196078431372549,
+     0.47843137254901963
+    ],
+    "points": 1.4,
+    "glow": 1,
+    "back": [
+     0.0196078431372549,
+     0.027450980392156862,
+     0.07450980392156863
+    ],
+    "opacity": 1,
+    "power": 1,
+    "shadows": 0,
+    "mirrors": 1,
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    },
+    "1": {
+     "node": 7,
+     "output": 0
+    },
+    "2": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "around",
+     "part": 0,
+     "from": {
+      "node": 8,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 4
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 10,
+   "kind": "blur",
+   "x": 1400,
+   "y": 170,
+   "settings": {
+    "size": 0.02,
+    "glow": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 11,
+   "kind": "screen",
+   "x": 1680,
+   "y": 170,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

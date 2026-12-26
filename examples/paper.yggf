@@ -1,0 +1,1407 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Paper",
+ "width": 2880,
+ "height": 1620,
+ "length": 128,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 1510,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "spectrum",
+   "x": 1400,
+   "y": 1351,
+   "settings": {
+    "bands": 1,
+    "low": 110,
+    "high": 200,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump"
+  },
+  {
+   "id": 3,
+   "kind": "overTime",
+   "x": 1680,
+   "y": 1351,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump, 0 to 1"
+  },
+  {
+   "id": 4,
+   "kind": "beat",
+   "x": 1960,
+   "y": 1351,
+   "settings": {
+    "jump": 1.05,
+    "gap": 0.2,
+    "floor": 0.75
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Kick"
+  },
+  {
+   "id": 5,
+   "kind": "envelope",
+   "x": 3920,
+   "y": 1580,
+   "settings": {
+    "rise": 0.06,
+    "stay": 0,
+    "fall": 0.32,
+    "curve": 1.3
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Jump"
+  },
+  {
+   "id": 6,
+   "kind": "count",
+   "x": 2800,
+   "y": 1470,
+   "settings": {
+    "until": 0,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Kicks so far"
+  },
+  {
+   "id": 7,
+   "kind": "timer",
+   "x": 2240,
+   "y": 1263,
+   "settings": {
+    "seconds": 30,
+    "curve": 0,
+    "again": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Since the last kick"
+  },
+  {
+   "id": 8,
+   "kind": "delay",
+   "x": 2520,
+   "y": 1263,
+   "settings": {
+    "seconds": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "A moment ago"
+  },
+  {
+   "id": 9,
+   "kind": "hold",
+   "x": 2800,
+   "y": 1204,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How long it was between two"
+  },
+  {
+   "id": 10,
+   "kind": "formula",
+   "x": 3080,
+   "y": 953,
+   "settings": {
+    "code": "x = smoothstep(0, 0.5, 30 * (a - 1.6 * b) - 0.6)"
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Later than usual"
+  },
+  {
+   "id": 11,
+   "kind": "formula",
+   "x": 3080,
+   "y": 1219,
+   "settings": {
+    "code": "x = clamp(a - 2, 0, 1) * (1 - smoothstep(0.85, 1, b))"
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums not long ago"
+  },
+  {
+   "id": 12,
+   "kind": "formula",
+   "x": 3360,
+   "y": 887,
+   "settings": {
+    "code": "x = a * b"
+   },
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    },
+    "1": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Quiet"
+  },
+  {
+   "id": 13,
+   "kind": "smooth",
+   "x": 3640,
+   "y": 887,
+   "settings": {
+    "rise": 0.7,
+    "fall": 0.09
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Spread out"
+  },
+  {
+   "id": 14,
+   "kind": "spectrum",
+   "x": 3080,
+   "y": 1723,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 15,
+   "kind": "overTime",
+   "x": 3360,
+   "y": 1762,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass, 0 to 1"
+  },
+  {
+   "id": 16,
+   "kind": "smooth",
+   "x": 3640,
+   "y": 1762,
+   "settings": {
+    "rise": 0.05,
+    "fall": 0.25
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Swell"
+  },
+  {
+   "id": 17,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 1629,
+   "settings": {
+    "bands": 24,
+    "low": 240,
+    "high": 1100,
+    "gain": 2,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches"
+  },
+  {
+   "id": 18,
+   "kind": "smooth",
+   "x": 560,
+   "y": 1629,
+   "settings": {
+    "rise": 0.4,
+    "fall": 1.5
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches, slower"
+  },
+  {
+   "id": 19,
+   "kind": "channels",
+   "x": 840,
+   "y": 1629,
+   "settings": {
+    "how": 2,
+    "first": 1,
+    "count": 24
+   },
+   "inputs": {
+    "0": {
+     "node": 18,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Strongest pitch"
+  },
+  {
+   "id": 20,
+   "kind": "formula",
+   "x": 1120,
+   "y": 1629,
+   "settings": {
+    "code": "n1 = a1 / max(b, 0.02)\nn2 = a2 / max(b, 0.02)\nn3 = a3 / max(b, 0.02)\nn4 = a4 / max(b, 0.02)\nn5 = a5 / max(b, 0.02)\nn6 = a6 / max(b, 0.02)\nn7 = a7 / max(b, 0.02)\nn8 = a8 / max(b, 0.02)\nn9 = a9 / max(b, 0.02)\nn10 = a10 / max(b, 0.02)\nn11 = a11 / max(b, 0.02)\nn12 = a12 / max(b, 0.02)\nn13 = a13 / max(b, 0.02)\nn14 = a14 / max(b, 0.02)\nn15 = a15 / max(b, 0.02)\nn16 = a16 / max(b, 0.02)\nn17 = a17 / max(b, 0.02)\nn18 = a18 / max(b, 0.02)\nn19 = a19 / max(b, 0.02)\nn20 = a20 / max(b, 0.02)\nn21 = a21 / max(b, 0.02)\nn22 = a22 / max(b, 0.02)\nn23 = a23 / max(b, 0.02)\nn24 = a24 / max(b, 0.02)"
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    },
+    "1": {
+     "node": 19,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Notes"
+  },
+  {
+   "id": 21,
+   "kind": "smooth",
+   "x": 1400,
+   "y": 1589,
+   "settings": {
+    "rise": 0.8,
+    "fall": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 20,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Notes now"
+  },
+  {
+   "id": 22,
+   "kind": "smooth",
+   "x": 1400,
+   "y": 1827,
+   "settings": {
+    "rise": 2.5,
+    "fall": 2.5
+   },
+   "inputs": {
+    "0": {
+     "node": 20,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Notes of the last seconds"
+  },
+  {
+   "id": 23,
+   "kind": "formula",
+   "x": 1680,
+   "y": 1708,
+   "settings": {
+    "code": "x = (abs(a1 - b1) + abs(a2 - b2) + abs(a3 - b3) + abs(a4 - b4) + abs(a5 - b5) + abs(a6 - b6) + abs(a7 - b7) + abs(a8 - b8) + abs(a9 - b9) + abs(a10 - b10) + abs(a11 - b11) + abs(a12 - b12) + abs(a13 - b13) + abs(a14 - b14) + abs(a15 - b15) + abs(a16 - b16) + abs(a17 - b17) + abs(a18 - b18) + abs(a19 - b19) + abs(a20 - b20) + abs(a21 - b21) + abs(a22 - b22) + abs(a23 - b23) + abs(a24 - b24)) / 6"
+   },
+   "inputs": {
+    "0": {
+     "node": 21,
+     "output": 0
+    },
+    "1": {
+     "node": 22,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How different they are"
+  },
+  {
+   "id": 24,
+   "kind": "beat",
+   "x": 1960,
+   "y": 1708,
+   "settings": {
+    "jump": 1.3,
+    "gap": 3,
+    "floor": 0.1
+   },
+   "inputs": {
+    "0": {
+     "node": 23,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "New harmony"
+  },
+  {
+   "id": 25,
+   "kind": "count",
+   "x": 2240,
+   "y": 1620,
+   "settings": {
+    "until": 0,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 24,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Harmonies so far"
+  },
+  {
+   "id": 26,
+   "kind": "timer",
+   "x": 2240,
+   "y": 1886,
+   "settings": {
+    "seconds": 13,
+    "curve": 0,
+    "again": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 24,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Since the last harmony"
+  },
+  {
+   "id": 27,
+   "kind": "formula",
+   "x": 2520,
+   "y": 1753,
+   "settings": {
+    "code": "x = step(0.5, fract(t / 12.8)) * max(step(0.999, b), 1 - min(1, a))"
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    },
+    "1": {
+     "node": 26,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Every 12.8 seconds"
+  },
+  {
+   "id": 28,
+   "kind": "logic",
+   "x": 2800,
+   "y": 1736,
+   "settings": {
+    "test": 0,
+    "b": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 27,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "By themselves"
+  },
+  {
+   "id": 29,
+   "kind": "either",
+   "x": 3080,
+   "y": 1961,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 24,
+     "output": 0
+    },
+    "1": {
+     "node": 28,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Next composition"
+  },
+  {
+   "id": 30,
+   "kind": "count",
+   "x": 3360,
+   "y": 2000,
+   "settings": {
+    "until": 0,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 29,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Compositions so far"
+  },
+  {
+   "id": 31,
+   "kind": "timer",
+   "x": 3360,
+   "y": 2266,
+   "settings": {
+    "seconds": 2.3,
+    "curve": 0,
+    "again": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 29,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The next one comes"
+  },
+  {
+   "id": 32,
+   "kind": "formula",
+   "x": 3640,
+   "y": 2133,
+   "settings": {
+    "code": "kind = a - 6 * floor(a / 6)\ncome = max(b, 1 - min(1, a))"
+   },
+   "inputs": {
+    "0": {
+     "node": 30,
+     "output": 0
+    },
+    "1": {
+     "node": 31,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which composition"
+  },
+  {
+   "id": 33,
+   "kind": "spectrum",
+   "x": 3080,
+   "y": 1485,
+   "settings": {
+    "bands": 1,
+    "low": 7000,
+    "high": 15000,
+    "gain": 3,
+    "fall": 0.03
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats"
+  },
+  {
+   "id": 34,
+   "kind": "overTime",
+   "x": 3360,
+   "y": 1286,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 33,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats, 0 to 1"
+  },
+  {
+   "id": 35,
+   "kind": "beat",
+   "x": 3640,
+   "y": 1286,
+   "settings": {
+    "jump": 1.2,
+    "gap": 0.09,
+    "floor": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 34,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hat"
+  },
+  {
+   "id": 36,
+   "kind": "count",
+   "x": 3920,
+   "y": 1048,
+   "settings": {
+    "until": 12,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 35,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which scraps"
+  },
+  {
+   "id": 37,
+   "kind": "timer",
+   "x": 3920,
+   "y": 1314,
+   "settings": {
+    "seconds": 0.18,
+    "curve": 0,
+    "again": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 35,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Turning over"
+  },
+  {
+   "id": 38,
+   "kind": "spectrum",
+   "x": 3360,
+   "y": 1524,
+   "settings": {
+    "bands": 7,
+    "low": 440,
+    "high": 1500,
+    "gain": 2,
+    "fall": 0.1
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Melody"
+  },
+  {
+   "id": 39,
+   "kind": "channels",
+   "x": 3640,
+   "y": 1524,
+   "settings": {
+    "how": 2,
+    "first": 1,
+    "count": 7
+   },
+   "inputs": {
+    "0": {
+     "node": 38,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Loudest note"
+  },
+  {
+   "id": 40,
+   "kind": "overTime",
+   "x": 3920,
+   "y": 1818,
+   "settings": {
+    "how": 1,
+    "seconds": 4
+   },
+   "inputs": {
+    "0": {
+     "node": 39,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Loudest note lately"
+  },
+  {
+   "id": 41,
+   "kind": "formula",
+   "x": 4200,
+   "y": 1671,
+   "settings": {
+    "code": "n1 = pow(min(1, a1 / max(b, 0.02)), 1.6)\nn2 = pow(min(1, a2 / max(b, 0.02)), 1.6)\nn3 = pow(min(1, a3 / max(b, 0.02)), 1.6)\nn4 = pow(min(1, a4 / max(b, 0.02)), 1.6)\nn5 = pow(min(1, a5 / max(b, 0.02)), 1.6)\nn6 = pow(min(1, a6 / max(b, 0.02)), 1.6)\nn7 = pow(min(1, a7 / max(b, 0.02)), 1.6)"
+   },
+   "inputs": {
+    "0": {
+     "node": 38,
+     "output": 0
+    },
+    "1": {
+     "node": 40,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How far each steps out"
+  },
+  {
+   "id": 42,
+   "kind": "spring",
+   "x": 4480,
+   "y": 1671,
+   "settings": {
+    "speed": 5,
+    "bounce": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Strips"
+  },
+  {
+   "id": 43,
+   "kind": "formula",
+   "x": 3920,
+   "y": 782,
+   "settings": {
+    "code": "x = 6.2831853 * fract(t / 12.8)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Sway"
+  },
+  {
+   "id": 44,
+   "kind": "mouse",
+   "x": 3640,
+   "y": 387,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Mouse"
+  },
+  {
+   "id": 45,
+   "kind": "formula",
+   "x": 3920,
+   "y": 0,
+   "settings": {
+    "code": "x = a * 0.8889\ny = -a2 * 0.5\ntouch = min(1, (abs(a) + abs(a2)) * 1000)"
+   },
+   "inputs": {
+    "0": {
+     "node": 44,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Under the hand"
+  },
+  {
+   "id": 46,
+   "kind": "spring",
+   "x": 4200,
+   "y": 0,
+   "settings": {
+    "speed": 2.4,
+    "bounce": 0.45
+   },
+   "inputs": {
+    "0": {
+     "node": 45,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hand"
+  },
+  {
+   "id": 47,
+   "kind": "shader",
+   "x": 3920,
+   "y": 2056,
+   "settings": {
+    "code": "// x is which composition, y how far it has come, z how quiet it is, and w the bass.\n// They are drawn as strips of paper. The numbers themselves are in the first pixels, under the ones from A, for Each sheet to read.\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn color(uv: vec2f) -> vec4f {\n  let at = vec2i(uv * size);\n  if (at.x < 4 && at.y == 0) { return vec4f(vec4f(x, y, z, w)[at.x], 0.0, 0.0, 1.0); }\n  if (at.x < 4 && at.y < 0) { return textureLoad(image_a, at, 0); }\n  let line = uv.y * 4.6 - 0.3; let i = clamp(i32(floor(line)), 0, 3); let part = vec4f(x, y, z, w)[i] / vec4f(6.0, 1.0, 1.0, 1.0)[i];\n  let on = abs(line - f32(i) - 0.5) < 0.36 && uv.x > 0.06 && uv.x < 0.08 + 0.84 * clamp(part, 0.0, 1.0);\n  return vec4f(seen(PAPER[select(0, i + 1, on)]), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 32,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 32,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 13,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 16,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Composition"
+  },
+  {
+   "id": 48,
+   "kind": "shader",
+   "x": 4200,
+   "y": 1356,
+   "settings": {
+    "code": "// x is the kick, y counts the hi-hats, z is how far the last one is, and w a slow sway.\n// They are drawn as strips of paper. The numbers themselves are in the first pixels, under the ones from A, for Each sheet to read.\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn color(uv: vec2f) -> vec4f {\n  let at = vec2i(uv * size);\n  if (at.x < 4 && at.y == 1) { return vec4f(vec4f(x, y, z, w)[at.x], 0.0, 0.0, 1.0); }\n  if (at.x < 4 && at.y < 1) { return textureLoad(image_a, at, 0); }\n  let line = uv.y * 4.6 - 0.3; let i = clamp(i32(floor(line)), 0, 3); let part = vec4f(x, y, z, w)[i] / vec4f(1.0, 12.0, 1.0, 6.2832)[i];\n  let on = abs(line - f32(i) - 0.5) < 0.36 && uv.x > 0.06 && uv.x < 0.08 + 0.84 * clamp(part, 0.0, 1.0);\n  return vec4f(seen(PAPER[select(0, i + 1, on)]), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 47,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 36,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 37,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 43,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Kick and hi-hats"
+  },
+  {
+   "id": 49,
+   "kind": "shader",
+   "x": 4480,
+   "y": 678,
+   "settings": {
+    "code": "// x and y are where the hand is, and z whether it touches.\n// They are drawn as strips of paper. The numbers themselves are in the first pixels, under the ones from A, for Each sheet to read.\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn color(uv: vec2f) -> vec4f {\n  let at = vec2i(uv * size);\n  if (at.x < 4 && at.y == 2) { return vec4f(vec4f(x, y, z, w)[at.x], 0.0, 0.0, 1.0); }\n  if (at.x < 4 && at.y < 2) { return textureLoad(image_a, at, 0); }\n  let line = uv.y * 4.6 - 0.3; let i = clamp(i32(floor(line)), 0, 3); let part = vec4f(x, y, z, w)[i] / vec4f(0.8889, 0.5, 1.0, 1.0)[i];\n  let on = abs(line - f32(i) - 0.5) < 0.36 && uv.x > 0.06 && uv.x < 0.08 + 0.84 * clamp(part, 0.0, 1.0);\n  return vec4f(seen(PAPER[select(0, i + 1, on)]), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 48,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 46,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 46,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 46,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Hand on the paper"
+  },
+  {
+   "id": 50,
+   "kind": "shader",
+   "x": 4760,
+   "y": 1175,
+   "settings": {
+    "code": "// The first four strips.\n// They are drawn as strips of paper. The numbers themselves are in the first pixels, under the ones from A, for Each sheet to read.\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn color(uv: vec2f) -> vec4f {\n  let at = vec2i(uv * size);\n  if (at.x < 4 && at.y == 3) { return vec4f(vec4f(x, y, z, w)[at.x], 0.0, 0.0, 1.0); }\n  if (at.x < 4 && at.y < 3) { return textureLoad(image_a, at, 0); }\n  let line = uv.y * 4.6 - 0.3; let i = clamp(i32(floor(line)), 0, 3); let part = vec4f(x, y, z, w)[i] / vec4f(1.0, 1.0, 1.0, 1.0)[i];\n  let on = abs(line - f32(i) - 0.5) < 0.36 && uv.x > 0.06 && uv.x < 0.08 + 0.84 * clamp(part, 0.0, 1.0);\n  return vec4f(seen(PAPER[select(0, i + 1, on)]), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 49,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 42,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 42,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 42,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 42,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Melody, low"
+  },
+  {
+   "id": 51,
+   "kind": "shader",
+   "x": 5040,
+   "y": 1529,
+   "settings": {
+    "code": "// The last three strips.\n// They are drawn as strips of paper. The numbers themselves are in the first pixels, under the ones from A, for Each sheet to read.\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn color(uv: vec2f) -> vec4f {\n  let at = vec2i(uv * size);\n  if (at.x < 4 && at.y == 4) { return vec4f(vec4f(x, y, z, w)[at.x], 0.0, 0.0, 1.0); }\n  if (at.x < 4 && at.y < 4) { return textureLoad(image_a, at, 0); }\n  let line = uv.y * 4.6 - 0.3; let i = clamp(i32(floor(line)), 0, 3); let part = vec4f(x, y, z, w)[i] / vec4f(1.0, 1.0, 1.0, 1.0)[i];\n  let on = abs(line - f32(i) - 0.5) < 0.36 && uv.x > 0.06 && uv.x < 0.08 + 0.84 * clamp(part, 0.0, 1.0);\n  return vec4f(seen(PAPER[select(0, i + 1, on)]), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 50,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 42,
+      "output": 0
+     },
+     "channel": 4,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 42,
+      "output": 0
+     },
+     "channel": 5,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 42,
+      "output": 0
+     },
+     "channel": 6,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Melody, high"
+  },
+  {
+   "id": 52,
+   "kind": "shader",
+   "x": 5040,
+   "y": 1263,
+   "settings": {
+    "code": "// The large pieces, as they are cut. Alpha says how far each place is from the cut: less than 0 inside.\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nvar<private> q: vec2f; var<private> near: f32; var<private> inside: bool;\n/** One snip, from p to c. */\nfn snip(p: vec2f, c: vec2f) {\n  let e = c - p; let o = q - p; let d = o - e * clamp(dot(o, e) / dot(e, e), 0.0, 1.0);\n  near = min(near, dot(d, d)); if ((p.y > q.y) != (c.y > q.y) && q.x < (c.x - p.x) * (q.y - p.y) / (c.y - p.y) + p.x) { inside = !inside; }\n}\nfn piece_0() {\n  snip(vec2f(-0.22, 0.0), vec2f(-0.3, 0.0));\n  snip(vec2f(-0.3, 0.0), vec2f(-0.3022, 0.0405));\n  snip(vec2f(-0.3022, 0.0405), vec2f(-0.3047, 0.081));\n  snip(vec2f(-0.3047, 0.081), vec2f(-0.3079, 0.1213));\n  snip(vec2f(-0.3079, 0.1213), vec2f(-0.3131, 0.1713));\n  snip(vec2f(-0.3131, 0.1713), vec2f(-0.317, 0.2012));\n  snip(vec2f(-0.317, 0.2012), vec2f(-0.3246, 0.2404));\n  snip(vec2f(-0.3246, 0.2404), vec2f(-0.3458, 0.3168));\n  snip(vec2f(-0.3458, 0.3168), vec2f(-0.3604, 0.354));\n  snip(vec2f(-0.3604, 0.354), vec2f(-0.3645, 0.3632));\n  snip(vec2f(-0.3645, 0.3632), vec2f(-0.393, 0.4273));\n  snip(vec2f(-0.393, 0.4273), vec2f(-0.4155, 0.4919));\n  snip(vec2f(-0.4155, 0.4919), vec2f(-0.4207, 0.5498));\n  snip(vec2f(-0.4207, 0.5498), vec2f(-0.4196, 0.632));\n  snip(vec2f(-0.4196, 0.632), vec2f(-0.4156, 0.6736));\n  snip(vec2f(-0.4156, 0.6736), vec2f(-0.3944, 0.7523));\n  snip(vec2f(-0.3944, 0.7523), vec2f(-0.3705, 0.805));\n  snip(vec2f(-0.3705, 0.805), vec2f(-0.3593, 0.8199));\n  snip(vec2f(-0.3593, 0.8199), vec2f(-0.333, 0.8495));\n  snip(vec2f(-0.333, 0.8495), vec2f(-0.2854, 0.8934));\n  snip(vec2f(-0.2854, 0.8934), vec2f(-0.2672, 0.906));\n  snip(vec2f(-0.2672, 0.906), vec2f(-0.2207, 0.9329));\n  snip(vec2f(-0.2207, 0.9329), vec2f(-0.193, 0.9445));\n  snip(vec2f(-0.193, 0.9445), vec2f(-0.15, 0.9481));\n  snip(vec2f(-0.15, 0.9481), vec2f(-0.1072, 0.9366));\n  snip(vec2f(-0.1072, 0.9366), vec2f(-0.0898, 0.9257));\n  snip(vec2f(-0.0898, 0.9257), vec2f(-0.047, 0.8917));\n  snip(vec2f(-0.047, 0.8917), vec2f(-0.0072, 0.8515));\n  snip(vec2f(-0.0072, 0.8515), vec2f(0.0123, 0.8256));\n  snip(vec2f(0.0123, 0.8256), vec2f(0.0466, 0.7666));\n  snip(vec2f(0.0466, 0.7666), vec2f(0.06, 0.7203));\n  snip(vec2f(0.06, 0.7203), vec2f(0.0733, 0.6413));\n  snip(vec2f(0.0733, 0.6413), vec2f(0.079, 0.5903));\n  snip(vec2f(0.079, 0.5903), vec2f(0.08, 0.58));\n  snip(vec2f(0.08, 0.58), vec2f(0.1318, 0.6137));\n  snip(vec2f(0.1318, 0.6137), vec2f(0.1996, 0.6603));\n  snip(vec2f(0.1996, 0.6603), vec2f(0.2399, 0.6908));\n  snip(vec2f(0.2399, 0.6908), vec2f(0.2935, 0.7367));\n  snip(vec2f(0.2935, 0.7367), vec2f(0.3309, 0.7708));\n  snip(vec2f(0.3309, 0.7708), vec2f(0.3383, 0.7777));\n  snip(vec2f(0.3383, 0.7777), vec2f(0.3888, 0.8275));\n  snip(vec2f(0.3888, 0.8275), vec2f(0.4387, 0.8782));\n  snip(vec2f(0.4387, 0.8782), vec2f(0.46, 0.9));\n  snip(vec2f(0.46, 0.9), vec2f(0.4612, 0.8794));\n  snip(vec2f(0.4612, 0.8794), vec2f(0.4656, 0.797));\n  snip(vec2f(0.4656, 0.797), vec2f(0.4672, 0.7458));\n  snip(vec2f(0.4672, 0.7458), vec2f(0.4667, 0.7155));\n  snip(vec2f(0.4667, 0.7155), vec2f(0.4652, 0.6753));\n  snip(vec2f(0.4652, 0.6753), vec2f(0.4576, 0.5962));\n  snip(vec2f(0.4576, 0.5962), vec2f(0.4469, 0.5486));\n  snip(vec2f(0.4469, 0.5486), vec2f(0.4248, 0.4843));\n  snip(vec2f(0.4248, 0.4843), vec2f(0.4162, 0.4666));\n  snip(vec2f(0.4162, 0.4666), vec2f(0.3833, 0.4156));\n  snip(vec2f(0.3833, 0.4156), vec2f(0.3544, 0.3736));\n  snip(vec2f(0.3544, 0.3736), vec2f(0.317, 0.3045));\n  snip(vec2f(0.317, 0.3045), vec2f(0.295, 0.2217));\n  snip(vec2f(0.295, 0.2217), vec2f(0.2946, 0.1923));\n  snip(vec2f(0.2946, 0.1923), vec2f(0.3005, 0.1123));\n  snip(vec2f(0.3005, 0.1123), vec2f(0.3062, 0.0718));\n  snip(vec2f(0.3062, 0.0718), vec2f(0.32, 0.0));\n  snip(vec2f(0.32, 0.0), vec2f(0.31, 0.0));\n  snip(vec2f(0.31, 0.0), vec2f(0.23, 0.0));\n  snip(vec2f(0.23, 0.0), vec2f(0.18, 0.0));\n  snip(vec2f(0.18, 0.0), vec2f(0.14, 0.0));\n  snip(vec2f(0.14, 0.0), vec2f(0.11, 0.0));\n  snip(vec2f(0.11, 0.0), vec2f(0.06, 0.0));\n  snip(vec2f(0.06, 0.0), vec2f(-0.02, 0.0));\n  snip(vec2f(-0.02, 0.0), vec2f(-0.03, 0.0));\n  snip(vec2f(-0.03, 0.0), vec2f(-0.09, 0.0));\n  snip(vec2f(-0.09, 0.0), vec2f(-0.14, 0.0));\n  snip(vec2f(-0.14, 0.0), vec2f(-0.16, 0.0));\n  snip(vec2f(-0.16, 0.0), vec2f(-0.22, 0.0));\n}\nfn piece_1() {\n  snip(vec2f(-0.47, 0.0), vec2f(-0.5, 0.0));\n  snip(vec2f(-0.5, 0.0), vec2f(-0.4992, 0.0323));\n  snip(vec2f(-0.4992, 0.0323), vec2f(-0.4974, 0.0858));\n  snip(vec2f(-0.4974, 0.0858), vec2f(-0.4943, 0.1278));\n  snip(vec2f(-0.4943, 0.1278), vec2f(-0.4898, 0.1689));\n  snip(vec2f(-0.4898, 0.1689), vec2f(-0.488, 0.1789));\n  snip(vec2f(-0.488, 0.1789), vec2f(-0.4744, 0.2369));\n  snip(vec2f(-0.4744, 0.2369), vec2f(-0.4653, 0.2647));\n  snip(vec2f(-0.4653, 0.2647), vec2f(-0.4544, 0.2915));\n  snip(vec2f(-0.4544, 0.2915), vec2f(-0.4396, 0.3165));\n  snip(vec2f(-0.4396, 0.3165), vec2f(-0.4229, 0.3412));\n  snip(vec2f(-0.4229, 0.3412), vec2f(-0.3845, 0.3892));\n  snip(vec2f(-0.3845, 0.3892), vec2f(-0.3704, 0.4046));\n  snip(vec2f(-0.3704, 0.4046), vec2f(-0.3389, 0.4324));\n  snip(vec2f(-0.3389, 0.4324), vec2f(-0.3143, 0.452));\n  snip(vec2f(-0.3143, 0.452), vec2f(-0.2633, 0.4867));\n  snip(vec2f(-0.2633, 0.4867), vec2f(-0.2287, 0.5061));\n  snip(vec2f(-0.2287, 0.5061), vec2f(-0.2198, 0.5098));\n  snip(vec2f(-0.2198, 0.5098), vec2f(-0.1832, 0.5226));\n  snip(vec2f(-0.1832, 0.5226), vec2f(-0.1345, 0.5351));\n  snip(vec2f(-0.1345, 0.5351), vec2f(-0.1144, 0.539));\n  snip(vec2f(-0.1144, 0.539), vec2f(-0.0937, 0.5411));\n  snip(vec2f(-0.0937, 0.5411), vec2f(-0.0414, 0.5436));\n  snip(vec2f(-0.0414, 0.5436), vec2f(0.021, 0.5417));\n  snip(vec2f(0.021, 0.5417), vec2f(0.0515, 0.5387));\n  snip(vec2f(0.0515, 0.5387), vec2f(0.0812, 0.5344));\n  snip(vec2f(0.0812, 0.5344), vec2f(0.1092, 0.5272));\n  snip(vec2f(0.1092, 0.5272), vec2f(0.1372, 0.5184));\n  snip(vec2f(0.1372, 0.5184), vec2f(0.1559, 0.5116));\n  snip(vec2f(0.1559, 0.5116), vec2f(0.1933, 0.4947));\n  snip(vec2f(0.1933, 0.4947), vec2f(0.2302, 0.4754));\n  snip(vec2f(0.2302, 0.4754), vec2f(0.2391, 0.4699));\n  snip(vec2f(0.2391, 0.4699), vec2f(0.2736, 0.4467));\n  snip(vec2f(0.2736, 0.4467), vec2f(0.3144, 0.4152));\n  snip(vec2f(0.3144, 0.4152), vec2f(0.3443, 0.3885));\n  snip(vec2f(0.3443, 0.3885), vec2f(0.3573, 0.3742));\n  snip(vec2f(0.3573, 0.3742), vec2f(0.3752, 0.3524));\n  snip(vec2f(0.3752, 0.3524), vec2f(0.4012, 0.3137));\n  snip(vec2f(0.4012, 0.3137), vec2f(0.4054, 0.3053));\n  snip(vec2f(0.4054, 0.3053), vec2f(0.4173, 0.2793));\n  snip(vec2f(0.4173, 0.2793), vec2f(0.4373, 0.2245));\n  snip(vec2f(0.4373, 0.2245), vec2f(0.451, 0.1765));\n  snip(vec2f(0.451, 0.1765), vec2f(0.4591, 0.1359));\n  snip(vec2f(0.4591, 0.1359), vec2f(0.4678, 0.0842));\n  snip(vec2f(0.4678, 0.0842), vec2f(0.4771, 0.0211));\n  snip(vec2f(0.4771, 0.0211), vec2f(0.48, 0.0));\n  snip(vec2f(0.48, 0.0), vec2f(0.47, 0.0));\n  snip(vec2f(0.47, 0.0), vec2f(0.41, 0.0));\n  snip(vec2f(0.41, 0.0), vec2f(0.38, 0.0));\n  snip(vec2f(0.38, 0.0), vec2f(0.32, 0.0));\n  snip(vec2f(0.32, 0.0), vec2f(0.29, 0.0));\n  snip(vec2f(0.29, 0.0), vec2f(0.27, 0.0));\n  snip(vec2f(0.27, 0.0), vec2f(0.23, 0.0));\n  snip(vec2f(0.23, 0.0), vec2f(0.18, 0.0));\n  snip(vec2f(0.18, 0.0), vec2f(0.15, 0.0));\n  snip(vec2f(0.15, 0.0), vec2f(0.14, 0.0));\n  snip(vec2f(0.14, 0.0), vec2f(0.09, 0.0));\n  snip(vec2f(0.09, 0.0), vec2f(0.03, 0.0));\n  snip(vec2f(0.03, 0.0), vec2f(0.01, 0.0));\n  snip(vec2f(0.01, 0.0), vec2f(0, 0.0));\n  snip(vec2f(0, 0.0), vec2f(-0.06, 0.0));\n  snip(vec2f(-0.06, 0.0), vec2f(-0.11, 0.0));\n  snip(vec2f(-0.11, 0.0), vec2f(-0.15, 0.0));\n  snip(vec2f(-0.15, 0.0), vec2f(-0.2, 0.0));\n  snip(vec2f(-0.2, 0.0), vec2f(-0.24, 0.0));\n  snip(vec2f(-0.24, 0.0), vec2f(-0.26, 0.0));\n  snip(vec2f(-0.26, 0.0), vec2f(-0.29, 0.0));\n  snip(vec2f(-0.29, 0.0), vec2f(-0.35, 0.0));\n  snip(vec2f(-0.35, 0.0), vec2f(-0.36, 0.0));\n  snip(vec2f(-0.36, 0.0), vec2f(-0.38, 0.0));\n  snip(vec2f(-0.38, 0.0), vec2f(-0.44, 0.0));\n  snip(vec2f(-0.44, 0.0), vec2f(-0.47, 0.0));\n}\nfn piece_2() {\n  snip(vec2f(-0.21, 0.0), vec2f(-0.22, 0.0));\n  snip(vec2f(-0.22, 0.0), vec2f(-0.2152, 0.0302));\n  snip(vec2f(-0.2152, 0.0302), vec2f(-0.2073, 0.0804));\n  snip(vec2f(-0.2073, 0.0804), vec2f(-0.2059, 0.0904));\n  snip(vec2f(-0.2059, 0.0904), vec2f(-0.2019, 0.1205));\n  snip(vec2f(-0.2019, 0.1205), vec2f(-0.1949, 0.1807));\n  snip(vec2f(-0.1949, 0.1807), vec2f(-0.1898, 0.2407));\n  snip(vec2f(-0.1898, 0.2407), vec2f(-0.1892, 0.2507));\n  snip(vec2f(-0.1892, 0.2507), vec2f(-0.1886, 0.2805));\n  snip(vec2f(-0.1886, 0.2805), vec2f(-0.1892, 0.3302));\n  snip(vec2f(-0.1892, 0.3302), vec2f(-0.1908, 0.3598));\n  snip(vec2f(-0.1908, 0.3598), vec2f(-0.1922, 0.3697));\n  snip(vec2f(-0.1922, 0.3697), vec2f(-0.2049, 0.4286));\n  snip(vec2f(-0.2049, 0.4286), vec2f(-0.2192, 0.4776));\n  snip(vec2f(-0.2192, 0.4776), vec2f(-0.2254, 0.4971));\n  snip(vec2f(-0.2254, 0.4971), vec2f(-0.2318, 0.5166));\n  snip(vec2f(-0.2318, 0.5166), vec2f(-0.2502, 0.575));\n  snip(vec2f(-0.2502, 0.575), vec2f(-0.2627, 0.6233));\n  snip(vec2f(-0.2627, 0.6233), vec2f(-0.2682, 0.6522));\n  snip(vec2f(-0.2682, 0.6522), vec2f(-0.2689, 0.6618));\n  snip(vec2f(-0.2689, 0.6618), vec2f(-0.2678, 0.7189));\n  snip(vec2f(-0.2678, 0.7189), vec2f(-0.2644, 0.7473));\n  snip(vec2f(-0.2644, 0.7473), vec2f(-0.2629, 0.7567));\n  snip(vec2f(-0.2629, 0.7567), vec2f(-0.2508, 0.8035));\n  snip(vec2f(-0.2508, 0.8035), vec2f(-0.2318, 0.8594));\n  snip(vec2f(-0.2318, 0.8594), vec2f(-0.2209, 0.8872));\n  snip(vec2f(-0.2209, 0.8872), vec2f(-0.217, 0.8964));\n  snip(vec2f(-0.217, 0.8964), vec2f(-0.1948, 0.9425));\n  snip(vec2f(-0.1948, 0.9425), vec2f(-0.1458, 1.0342));\n  snip(vec2f(-0.1458, 1.0342), vec2f(-0.1304, 1.0617));\n  snip(vec2f(-0.1304, 1.0617), vec2f(-0.12, 1.08));\n  snip(vec2f(-0.12, 1.08), vec2f(-0.0997, 1.0449));\n  snip(vec2f(-0.0997, 1.0449), vec2f(-0.0693, 0.9923));\n  snip(vec2f(-0.0693, 0.9923), vec2f(-0.0442, 0.9483));\n  snip(vec2f(-0.0442, 0.9483), vec2f(-0.0392, 0.9395));\n  snip(vec2f(-0.0392, 0.9395), vec2f(-0.0245, 0.913));\n  snip(vec2f(-0.0245, 0.913), vec2f(0.0044, 0.8597));\n  snip(vec2f(0.0044, 0.8597), vec2f(0.0092, 0.8508));\n  snip(vec2f(0.0092, 0.8508), vec2f(0.0185, 0.8329));\n  snip(vec2f(0.0185, 0.8329), vec2f(0.0457, 0.779));\n  snip(vec2f(0.0457, 0.779), vec2f(0.0633, 0.7427));\n  snip(vec2f(0.0633, 0.7427), vec2f(0.0717, 0.7245));\n  snip(vec2f(0.0717, 0.7245), vec2f(0.084, 0.6969));\n  snip(vec2f(0.084, 0.6969), vec2f(0.1076, 0.6415));\n  snip(vec2f(0.1076, 0.6415), vec2f(0.1231, 0.6046));\n  snip(vec2f(0.1231, 0.6046), vec2f(0.1308, 0.586));\n  snip(vec2f(0.1308, 0.586), vec2f(0.146, 0.5486));\n  snip(vec2f(0.146, 0.5486), vec2f(0.1645, 0.5016));\n  snip(vec2f(0.1645, 0.5016), vec2f(0.168, 0.4921));\n  snip(vec2f(0.168, 0.4921), vec2f(0.1781, 0.4637));\n  snip(vec2f(0.1781, 0.4637), vec2f(0.1965, 0.4064));\n  snip(vec2f(0.1965, 0.4064), vec2f(0.1993, 0.3968));\n  snip(vec2f(0.1993, 0.3968), vec2f(0.2087, 0.3582));\n  snip(vec2f(0.2087, 0.3582), vec2f(0.2165, 0.3194));\n  snip(vec2f(0.2165, 0.3194), vec2f(0.2225, 0.2804));\n  snip(vec2f(0.2225, 0.2804), vec2f(0.2244, 0.2607));\n  snip(vec2f(0.2244, 0.2607), vec2f(0.2279, 0.1913));\n  snip(vec2f(0.2279, 0.1913), vec2f(0.2279, 0.1713));\n  snip(vec2f(0.2279, 0.1713), vec2f(0.2263, 0.111));\n  snip(vec2f(0.2263, 0.111), vec2f(0.2249, 0.0808));\n  snip(vec2f(0.2249, 0.0808), vec2f(0.2214, 0.0202));\n  snip(vec2f(0.2214, 0.0202), vec2f(0.22, 0.0));\n  snip(vec2f(0.22, 0.0), vec2f(0.18, 0.0));\n  snip(vec2f(0.18, 0.0), vec2f(0.14, 0.0));\n  snip(vec2f(0.14, 0.0), vec2f(0.09, 0.0));\n  snip(vec2f(0.09, 0.0), vec2f(0.08, 0.0));\n  snip(vec2f(0.08, 0.0), vec2f(0.05, 0.0));\n  snip(vec2f(0.05, 0.0), vec2f(-0.01, 0.0));\n  snip(vec2f(-0.01, 0.0), vec2f(-0.06, 0.0));\n  snip(vec2f(-0.06, 0.0), vec2f(-0.1, 0.0));\n  snip(vec2f(-0.1, 0.0), vec2f(-0.16, 0.0));\n  snip(vec2f(-0.16, 0.0), vec2f(-0.21, 0.0));\n}\nfn piece_3() {\n  snip(vec2f(-0.15, 0.0), vec2f(-0.22, 0.0));\n  snip(vec2f(-0.22, 0.0), vec2f(-0.2254, 0.0304));\n  snip(vec2f(-0.2254, 0.0304), vec2f(-0.2342, 0.0811));\n  snip(vec2f(-0.2342, 0.0811), vec2f(-0.2374, 0.1013));\n  snip(vec2f(-0.2374, 0.1013), vec2f(-0.2433, 0.1418));\n  snip(vec2f(-0.2433, 0.1418), vec2f(-0.2509, 0.2022));\n  snip(vec2f(-0.2509, 0.2022), vec2f(-0.2519, 0.2122));\n  snip(vec2f(-0.2519, 0.2122), vec2f(-0.2557, 0.2721));\n  snip(vec2f(-0.2557, 0.2721), vec2f(-0.2565, 0.3019));\n  snip(vec2f(-0.2565, 0.3019), vec2f(-0.2563, 0.3118));\n  snip(vec2f(-0.2563, 0.3118), vec2f(-0.2529, 0.3707));\n  snip(vec2f(-0.2529, 0.3707), vec2f(-0.2455, 0.4295));\n  snip(vec2f(-0.2455, 0.4295), vec2f(-0.2377, 0.4696));\n  snip(vec2f(-0.2377, 0.4696), vec2f(-0.2211, 0.5403));\n  snip(vec2f(-0.2211, 0.5403), vec2f(-0.2097, 0.5804));\n  snip(vec2f(-0.2097, 0.5804), vec2f(-0.1881, 0.6387));\n  snip(vec2f(-0.1881, 0.6387), vec2f(-0.176, 0.6669));\n  snip(vec2f(-0.176, 0.6669), vec2f(-0.1573, 0.7024));\n  snip(vec2f(-0.1573, 0.7024), vec2f(-0.1368, 0.7362));\n  snip(vec2f(-0.1368, 0.7362), vec2f(-0.1258, 0.7523));\n  snip(vec2f(-0.1258, 0.7523), vec2f(-0.1009, 0.7821));\n  snip(vec2f(-0.1009, 0.7821), vec2f(-0.0738, 0.8114));\n  snip(vec2f(-0.0738, 0.8114), vec2f(-0.0292, 0.8541));\n  snip(vec2f(-0.0292, 0.8541), vec2f(-0.0135, 0.8677));\n  snip(vec2f(-0.0135, 0.8677), vec2f(0.0288, 0.898));\n  snip(vec2f(0.0288, 0.898), vec2f(0.0637, 0.92));\n  snip(vec2f(0.0637, 0.92), vec2f(0.1172, 0.9483));\n  snip(vec2f(0.1172, 0.9483), vec2f(0.1351, 0.9563));\n  snip(vec2f(0.1351, 0.9563), vec2f(0.2073, 0.9727));\n  snip(vec2f(0.2073, 0.9727), vec2f(0.2722, 0.9758));\n  snip(vec2f(0.2722, 0.9758), vec2f(0.3006, 0.9744));\n  snip(vec2f(0.3006, 0.9744), vec2f(0.3103, 0.973));\n  snip(vec2f(0.3103, 0.973), vec2f(0.3689, 0.9616));\n  snip(vec2f(0.3689, 0.9616), vec2f(0.3985, 0.9543));\n  snip(vec2f(0.3985, 0.9543), vec2f(0.4386, 0.9422));\n  snip(vec2f(0.4386, 0.9422), vec2f(0.4789, 0.929));\n  snip(vec2f(0.4789, 0.929), vec2f(0.489, 0.9256));\n  snip(vec2f(0.489, 0.9256), vec2f(0.5397, 0.9074));\n  snip(vec2f(0.5397, 0.9074), vec2f(0.56, 0.9));\n  snip(vec2f(0.56, 0.9), vec2f(0.5431, 0.8882));\n  snip(vec2f(0.5431, 0.8882), vec2f(0.4928, 0.8527));\n  snip(vec2f(0.4928, 0.8527), vec2f(0.4355, 0.81));\n  snip(vec2f(0.4355, 0.81), vec2f(0.4196, 0.7975));\n  snip(vec2f(0.4196, 0.7975), vec2f(0.4045, 0.7843));\n  snip(vec2f(0.4045, 0.7843), vec2f(0.3609, 0.7433));\n  snip(vec2f(0.3609, 0.7433), vec2f(0.3144, 0.692));\n  snip(vec2f(0.3144, 0.692), vec2f(0.2957, 0.6689));\n  snip(vec2f(0.2957, 0.6689), vec2f(0.2559, 0.6105));\n  snip(vec2f(0.2559, 0.6105), vec2f(0.2348, 0.5757));\n  snip(vec2f(0.2348, 0.5757), vec2f(0.208, 0.5214));\n  snip(vec2f(0.208, 0.5214), vec2f(0.1821, 0.4569));\n  snip(vec2f(0.1821, 0.4569), vec2f(0.1703, 0.42));\n  snip(vec2f(0.1703, 0.42), vec2f(0.1677, 0.4106));\n  snip(vec2f(0.1677, 0.4106), vec2f(0.1606, 0.3629));\n  snip(vec2f(0.1606, 0.3629), vec2f(0.1572, 0.2652));\n  snip(vec2f(0.1572, 0.2652), vec2f(0.1586, 0.2353));\n  snip(vec2f(0.1586, 0.2353), vec2f(0.1632, 0.195));\n  snip(vec2f(0.1632, 0.195), vec2f(0.1691, 0.1543));\n  snip(vec2f(0.1691, 0.1543), vec2f(0.1725, 0.1339));\n  snip(vec2f(0.1725, 0.1339), vec2f(0.1804, 0.0928));\n  snip(vec2f(0.1804, 0.0928), vec2f(0.1955, 0.0207));\n  snip(vec2f(0.1955, 0.0207), vec2f(0.1977, 0.0103));\n  snip(vec2f(0.1977, 0.0103), vec2f(0.2, 0.0));\n  snip(vec2f(0.2, 0.0), vec2f(0.18, 0.0));\n  snip(vec2f(0.18, 0.0), vec2f(0.12, 0.0));\n  snip(vec2f(0.12, 0.0), vec2f(0.08, 0.0));\n  snip(vec2f(0.08, 0.0), vec2f(0.06, 0.0));\n  snip(vec2f(0.06, 0.0), vec2f(0.02, 0.0));\n  snip(vec2f(0.02, 0.0), vec2f(-0.05, 0.0));\n  snip(vec2f(-0.05, 0.0), vec2f(-0.09, 0.0));\n  snip(vec2f(-0.09, 0.0), vec2f(-0.11, 0.0));\n  snip(vec2f(-0.11, 0.0), vec2f(-0.15, 0.0));\n}\nfn piece_4() {\n  snip(vec2f(-0.32, 0.0), vec2f(-0.4, 0.0));\n  snip(vec2f(-0.4, 0.0), vec2f(-0.4262, 0.0379));\n  snip(vec2f(-0.4262, 0.0379), vec2f(-0.4513, 0.0757));\n  snip(vec2f(-0.4513, 0.0757), vec2f(-0.4678, 0.1038));\n  snip(vec2f(-0.4678, 0.1038), vec2f(-0.4912, 0.1502));\n  snip(vec2f(-0.4912, 0.1502), vec2f(-0.4988, 0.1686));\n  snip(vec2f(-0.4988, 0.1686), vec2f(-0.5052, 0.213));\n  snip(vec2f(-0.5052, 0.213), vec2f(-0.4951, 0.2725));\n  snip(vec2f(-0.4951, 0.2725), vec2f(-0.4767, 0.3047));\n  snip(vec2f(-0.4767, 0.3047), vec2f(-0.4586, 0.3283));\n  snip(vec2f(-0.4586, 0.3283), vec2f(-0.4268, 0.3589));\n  snip(vec2f(-0.4268, 0.3589), vec2f(-0.3573, 0.4291));\n  snip(vec2f(-0.3573, 0.4291), vec2f(-0.3429, 0.4545));\n  snip(vec2f(-0.3429, 0.4545), vec2f(-0.3288, 0.5186));\n  snip(vec2f(-0.3288, 0.5186), vec2f(-0.3317, 0.5587));\n  snip(vec2f(-0.3317, 0.5587), vec2f(-0.3343, 0.5692));\n  snip(vec2f(-0.3343, 0.5692), vec2f(-0.3574, 0.6439));\n  snip(vec2f(-0.3574, 0.6439), vec2f(-0.3795, 0.7173));\n  snip(vec2f(-0.3795, 0.7173), vec2f(-0.3864, 0.7567));\n  snip(vec2f(-0.3864, 0.7567), vec2f(-0.3644, 0.8233));\n  snip(vec2f(-0.3644, 0.8233), vec2f(-0.3079, 0.8941));\n  snip(vec2f(-0.3079, 0.8941), vec2f(-0.2903, 0.9082));\n  snip(vec2f(-0.2903, 0.9082), vec2f(-0.2237, 0.953));\n  snip(vec2f(-0.2237, 0.953), vec2f(-0.174, 0.9788));\n  snip(vec2f(-0.174, 0.9788), vec2f(-0.1069, 0.996));\n  snip(vec2f(-0.1069, 0.996), vec2f(-0.0441, 0.9956));\n  snip(vec2f(-0.0441, 0.9956), vec2f(0.0049, 0.9783));\n  snip(vec2f(0.0049, 0.9783), vec2f(0.0747, 0.9426));\n  snip(vec2f(0.0747, 0.9426), vec2f(0.1127, 0.9177));\n  snip(vec2f(0.1127, 0.9177), vec2f(0.1392, 0.8974));\n  snip(vec2f(0.1392, 0.8974), vec2f(0.1679, 0.867));\n  snip(vec2f(0.1679, 0.867), vec2f(0.2, 0.82));\n  snip(vec2f(0.2, 0.82), vec2f(0.2037, 0.8027));\n  snip(vec2f(0.2037, 0.8027), vec2f(0.2039, 0.7648));\n  snip(vec2f(0.2039, 0.7648), vec2f(0.1897, 0.6911));\n  snip(vec2f(0.1897, 0.6911), vec2f(0.1756, 0.6367));\n  snip(vec2f(0.1756, 0.6367), vec2f(0.1637, 0.5644));\n  snip(vec2f(0.1637, 0.5644), vec2f(0.1648, 0.5364));\n  snip(vec2f(0.1648, 0.5364), vec2f(0.1806, 0.5062));\n  snip(vec2f(0.1806, 0.5062), vec2f(0.2064, 0.4809));\n  snip(vec2f(0.2064, 0.4809), vec2f(0.2306, 0.4643));\n  snip(vec2f(0.2306, 0.4643), vec2f(0.2817, 0.4419));\n  snip(vec2f(0.2817, 0.4419), vec2f(0.3574, 0.4127));\n  snip(vec2f(0.3574, 0.4127), vec2f(0.3883, 0.3994));\n  snip(vec2f(0.3883, 0.3994), vec2f(0.3975, 0.3944));\n  snip(vec2f(0.3975, 0.3944), vec2f(0.4499, 0.3539));\n  snip(vec2f(0.4499, 0.3539), vec2f(0.46, 0.34));\n  snip(vec2f(0.46, 0.34), vec2f(0.468, 0.3156));\n  snip(vec2f(0.468, 0.3156), vec2f(0.4763, 0.2535));\n  snip(vec2f(0.4763, 0.2535), vec2f(0.4754, 0.2154));\n  snip(vec2f(0.4754, 0.2154), vec2f(0.4703, 0.1846));\n  snip(vec2f(0.4703, 0.1846), vec2f(0.4585, 0.1317));\n  snip(vec2f(0.4585, 0.1317), vec2f(0.4371, 0.0554));\n  snip(vec2f(0.4371, 0.0554), vec2f(0.4236, 0.0112));\n  snip(vec2f(0.4236, 0.0112), vec2f(0.42, 0.0));\n  snip(vec2f(0.42, 0.0), vec2f(0.36, 0.0));\n  snip(vec2f(0.36, 0.0), vec2f(0.32, 0.0));\n  snip(vec2f(0.32, 0.0), vec2f(0.28, 0.0));\n  snip(vec2f(0.28, 0.0), vec2f(0.24, 0.0));\n  snip(vec2f(0.24, 0.0), vec2f(0.2, 0.0));\n  snip(vec2f(0.2, 0.0), vec2f(0.17, 0.0));\n  snip(vec2f(0.17, 0.0), vec2f(0.1, 0.0));\n  snip(vec2f(0.1, 0.0), vec2f(0.07, 0.0));\n  snip(vec2f(0.07, 0.0), vec2f(0.05, 0.0));\n  snip(vec2f(0.05, 0.0), vec2f(-0.02, 0.0));\n  snip(vec2f(-0.02, 0.0), vec2f(-0.06, 0.0));\n  snip(vec2f(-0.06, 0.0), vec2f(-0.14, 0.0));\n  snip(vec2f(-0.14, 0.0), vec2f(-0.19, 0.0));\n  snip(vec2f(-0.19, 0.0), vec2f(-0.21, 0.0));\n  snip(vec2f(-0.21, 0.0), vec2f(-0.25, 0.0));\n  snip(vec2f(-0.25, 0.0), vec2f(-0.28, 0.0));\n  snip(vec2f(-0.28, 0.0), vec2f(-0.32, 0.0));\n}\nfn piece_5() {\n  snip(vec2f(-0.41, 0.0), vec2f(-0.5, 0.0));\n  snip(vec2f(-0.5, 0.0), vec2f(-0.507, 0.0532));\n  snip(vec2f(-0.507, 0.0532), vec2f(-0.511, 0.0851));\n  snip(vec2f(-0.511, 0.0851), vec2f(-0.5164, 0.1377));\n  snip(vec2f(-0.5164, 0.1377), vec2f(-0.5244, 0.272));\n  snip(vec2f(-0.5244, 0.272), vec2f(-0.5241, 0.2819));\n  snip(vec2f(-0.5241, 0.2819), vec2f(-0.5183, 0.3602));\n  snip(vec2f(-0.5183, 0.3602), vec2f(-0.5109, 0.4077));\n  snip(vec2f(-0.5109, 0.4077), vec2f(-0.5048, 0.4355));\n  snip(vec2f(-0.5048, 0.4355), vec2f(-0.4858, 0.4887));\n  snip(vec2f(-0.4858, 0.4887), vec2f(-0.4612, 0.542));\n  snip(vec2f(-0.4612, 0.542), vec2f(-0.4235, 0.6047));\n  snip(vec2f(-0.4235, 0.6047), vec2f(-0.3865, 0.6574));\n  snip(vec2f(-0.3865, 0.6574), vec2f(-0.3657, 0.6821));\n  snip(vec2f(-0.3657, 0.6821), vec2f(-0.3293, 0.7215));\n  snip(vec2f(-0.3293, 0.7215), vec2f(-0.2676, 0.7784));\n  snip(vec2f(-0.2676, 0.7784), vec2f(-0.2597, 0.7848));\n  snip(vec2f(-0.2597, 0.7848), vec2f(-0.1935, 0.8248));\n  snip(vec2f(-0.1935, 0.8248), vec2f(-0.1514, 0.8429));\n  snip(vec2f(-0.1514, 0.8429), vec2f(-0.0748, 0.8584));\n  snip(vec2f(-0.0748, 0.8584), vec2f(-0.0336, 0.8626));\n  snip(vec2f(-0.0336, 0.8626), vec2f(0.075, 0.8585));\n  snip(vec2f(0.075, 0.8585), vec2f(0.0967, 0.856));\n  snip(vec2f(0.0967, 0.856), vec2f(0.1598, 0.843));\n  snip(vec2f(0.1598, 0.843), vec2f(0.19, 0.8346));\n  snip(vec2f(0.19, 0.8346), vec2f(0.2089, 0.8278));\n  snip(vec2f(0.2089, 0.8278), vec2f(0.2778, 0.7953));\n  snip(vec2f(0.2778, 0.7953), vec2f(0.2855, 0.7899));\n  snip(vec2f(0.2855, 0.7899), vec2f(0.3791, 0.7016));\n  snip(vec2f(0.3791, 0.7016), vec2f(0.3858, 0.6936));\n  snip(vec2f(0.3858, 0.6936), vec2f(0.4342, 0.6226));\n  snip(vec2f(0.4342, 0.6226), vec2f(0.4946, 0.4967));\n  snip(vec2f(0.4946, 0.4967), vec2f(0.5058, 0.4675));\n  snip(vec2f(0.5058, 0.4675), vec2f(0.5217, 0.4108));\n  snip(vec2f(0.5217, 0.4108), vec2f(0.5309, 0.3638));\n  snip(vec2f(0.5309, 0.3638), vec2f(0.5357, 0.2861));\n  snip(vec2f(0.5357, 0.2861), vec2f(0.5285, 0.1756));\n  snip(vec2f(0.5285, 0.1756), vec2f(0.5244, 0.1449));\n  snip(vec2f(0.5244, 0.1449), vec2f(0.5166, 0.0934));\n  snip(vec2f(0.5166, 0.0934), vec2f(0.5113, 0.0623));\n  snip(vec2f(0.5113, 0.0623), vec2f(0.5019, 0.0104));\n  snip(vec2f(0.5019, 0.0104), vec2f(0.5, 0.0));\n  snip(vec2f(0.5, 0.0), vec2f(0.42, 0.0));\n  snip(vec2f(0.42, 0.0), vec2f(0.41, 0.0));\n  snip(vec2f(0.41, 0.0), vec2f(0.34, 0.0));\n  snip(vec2f(0.34, 0.0), vec2f(0.29, 0.0));\n  snip(vec2f(0.29, 0.0), vec2f(0.24, 0.0));\n  snip(vec2f(0.24, 0.0), vec2f(0.2439, 0.0441));\n  snip(vec2f(0.2439, 0.0441), vec2f(0.2492, 0.1311));\n  snip(vec2f(0.2492, 0.1311), vec2f(0.2478, 0.1829));\n  snip(vec2f(0.2478, 0.1829), vec2f(0.244, 0.2229));\n  snip(vec2f(0.244, 0.2229), vec2f(0.2317, 0.2689));\n  snip(vec2f(0.2317, 0.2689), vec2f(0.2133, 0.3116));\n  snip(vec2f(0.2133, 0.3116), vec2f(0.1933, 0.3444));\n  snip(vec2f(0.1933, 0.3444), vec2f(0.1653, 0.3775));\n  snip(vec2f(0.1653, 0.3775), vec2f(0.1254, 0.417));\n  snip(vec2f(0.1254, 0.417), vec2f(0.0459, 0.4609));\n  snip(vec2f(0.0459, 0.4609), vec2f(-0.0151, 0.4665));\n  snip(vec2f(-0.0151, 0.4665), vec2f(-0.0244, 0.4634));\n  snip(vec2f(-0.0244, 0.4634), vec2f(-0.0719, 0.4422));\n  snip(vec2f(-0.0719, 0.4422), vec2f(-0.1445, 0.3943));\n  snip(vec2f(-0.1445, 0.3943), vec2f(-0.1517, 0.3872));\n  snip(vec2f(-0.1517, 0.3872), vec2f(-0.1986, 0.3289));\n  snip(vec2f(-0.1986, 0.3289), vec2f(-0.2191, 0.2872));\n  snip(vec2f(-0.2191, 0.2872), vec2f(-0.2339, 0.2417));\n  snip(vec2f(-0.2339, 0.2417), vec2f(-0.2393, 0.2008));\n  snip(vec2f(-0.2393, 0.2008), vec2f(-0.2435, 0.092));\n  snip(vec2f(-0.2435, 0.092), vec2f(-0.2425, 0.0577));\n  snip(vec2f(-0.2425, 0.0577), vec2f(-0.24, 0.0));\n  snip(vec2f(-0.24, 0.0), vec2f(-0.28, 0.0));\n  snip(vec2f(-0.28, 0.0), vec2f(-0.33, 0.0));\n  snip(vec2f(-0.33, 0.0), vec2f(-0.41, 0.0));\n}\nfn piece_6() {\n  snip(vec2f(-0.29, 0.0), vec2f(-0.32, 0.0));\n  snip(vec2f(-0.32, 0.0), vec2f(-0.3065, 0.0268));\n  snip(vec2f(-0.3065, 0.0268), vec2f(-0.2839, 0.0714));\n  snip(vec2f(-0.2839, 0.0714), vec2f(-0.275, 0.0893));\n  snip(vec2f(-0.275, 0.0893), vec2f(-0.2616, 0.1162));\n  snip(vec2f(-0.2616, 0.1162), vec2f(-0.2308, 0.1789));\n  snip(vec2f(-0.2308, 0.1789), vec2f(-0.2177, 0.2059));\n  snip(vec2f(-0.2177, 0.2059), vec2f(-0.205, 0.2329));\n  snip(vec2f(-0.205, 0.2329), vec2f(-0.1882, 0.2691));\n  snip(vec2f(-0.1882, 0.2691), vec2f(-0.1636, 0.3235));\n  snip(vec2f(-0.1636, 0.3235), vec2f(-0.1555, 0.3417));\n  snip(vec2f(-0.1555, 0.3417), vec2f(-0.1478, 0.36));\n  snip(vec2f(-0.1478, 0.36), vec2f(-0.125, 0.4152));\n  snip(vec2f(-0.125, 0.4152), vec2f(-0.1105, 0.4521));\n  snip(vec2f(-0.1105, 0.4521), vec2f(-0.1035, 0.4707));\n  snip(vec2f(-0.1035, 0.4707), vec2f(-0.09, 0.5082));\n  snip(vec2f(-0.09, 0.5082), vec2f(-0.0706, 0.5649));\n  snip(vec2f(-0.0706, 0.5649), vec2f(-0.05, 0.6317));\n  snip(vec2f(-0.05, 0.6317), vec2f(-0.0387, 0.6701));\n  snip(vec2f(-0.0387, 0.6701), vec2f(-0.0279, 0.7086));\n  snip(vec2f(-0.0279, 0.7086), vec2f(-0.0227, 0.7279));\n  snip(vec2f(-0.0227, 0.7279), vec2f(-0.0125, 0.7667));\n  snip(vec2f(-0.0125, 0.7667), vec2f(-0.0075, 0.7861));\n  snip(vec2f(-0.0075, 0.7861), vec2f(0.0021, 0.8251));\n  snip(vec2f(0.0021, 0.8251), vec2f(0.0138, 0.8739));\n  snip(vec2f(0.0138, 0.8739), vec2f(0.0161, 0.8837));\n  snip(vec2f(0.0161, 0.8837), vec2f(0.0251, 0.9229));\n  snip(vec2f(0.0251, 0.9229), vec2f(0.0362, 0.9719));\n  snip(vec2f(0.0362, 0.9719), vec2f(0.0384, 0.9817));\n  snip(vec2f(0.0384, 0.9817), vec2f(0.06, 1.08));\n  snip(vec2f(0.06, 1.08), vec2f(0.0917, 1.0164));\n  snip(vec2f(0.0917, 1.0164), vec2f(0.1007, 0.9982));\n  snip(vec2f(0.1007, 0.9982), vec2f(0.1051, 0.9891));\n  snip(vec2f(0.1051, 0.9891), vec2f(0.1359, 0.9252));\n  snip(vec2f(0.1359, 0.9252), vec2f(0.1532, 0.8886));\n  snip(vec2f(0.1532, 0.8886), vec2f(0.1615, 0.8702));\n  snip(vec2f(0.1615, 0.8702), vec2f(0.1778, 0.8334));\n  snip(vec2f(0.1778, 0.8334), vec2f(0.2015, 0.7779));\n  snip(vec2f(0.2015, 0.7779), vec2f(0.2165, 0.7407));\n  snip(vec2f(0.2165, 0.7407), vec2f(0.2202, 0.7314));\n  snip(vec2f(0.2202, 0.7314), vec2f(0.2373, 0.6845));\n  snip(vec2f(0.2373, 0.6845), vec2f(0.2501, 0.6468));\n  snip(vec2f(0.2501, 0.6468), vec2f(0.2559, 0.6277));\n  snip(vec2f(0.2559, 0.6277), vec2f(0.2668, 0.5894));\n  snip(vec2f(0.2668, 0.5894), vec2f(0.2816, 0.5315));\n  snip(vec2f(0.2816, 0.5315), vec2f(0.2964, 0.4632));\n  snip(vec2f(0.2964, 0.4632), vec2f(0.3014, 0.4335));\n  snip(vec2f(0.3014, 0.4335), vec2f(0.3116, 0.364));\n  snip(vec2f(0.3116, 0.364), vec2f(0.3166, 0.324));\n  snip(vec2f(0.3166, 0.324), vec2f(0.3222, 0.2739));\n  snip(vec2f(0.3222, 0.2739), vec2f(0.3231, 0.2638));\n  snip(vec2f(0.3231, 0.2638), vec2f(0.3282, 0.2033));\n  snip(vec2f(0.3282, 0.2033), vec2f(0.3289, 0.1931));\n  snip(vec2f(0.3289, 0.1931), vec2f(0.331, 0.1627));\n  snip(vec2f(0.331, 0.1627), vec2f(0.3347, 0.1018));\n  snip(vec2f(0.3347, 0.1018), vec2f(0.3395, 0.0102));\n  snip(vec2f(0.3395, 0.0102), vec2f(0.34, 0.0));\n  snip(vec2f(0.34, 0.0), vec2f(0.28, 0.0));\n  snip(vec2f(0.28, 0.0), vec2f(0.24, 0.0));\n  snip(vec2f(0.24, 0.0), vec2f(0.17, 0.0));\n  snip(vec2f(0.17, 0.0), vec2f(0.12, 0.0));\n  snip(vec2f(0.12, 0.0), vec2f(0.11, 0.0));\n  snip(vec2f(0.11, 0.0), vec2f(0.07, 0.0));\n  snip(vec2f(0.07, 0.0), vec2f(0.01, 0.0));\n  snip(vec2f(0.01, 0.0), vec2f(-0.03, 0.0));\n  snip(vec2f(-0.03, 0.0), vec2f(-0.05, 0.0));\n  snip(vec2f(-0.05, 0.0), vec2f(-0.09, 0.0));\n  snip(vec2f(-0.09, 0.0), vec2f(-0.15, 0.0));\n  snip(vec2f(-0.15, 0.0), vec2f(-0.19, 0.0));\n  snip(vec2f(-0.19, 0.0), vec2f(-0.2, 0.0));\n  snip(vec2f(-0.2, 0.0), vec2f(-0.25, 0.0));\n  snip(vec2f(-0.25, 0.0), vec2f(-0.29, 0.0));\n}\nfn piece_7() {\n  snip(vec2f(-0.23, 0.0), vec2f(-0.25, 0.0));\n  snip(vec2f(-0.25, 0.0), vec2f(-0.2841, 0.027));\n  snip(vec2f(-0.2841, 0.027), vec2f(-0.3178, 0.0541));\n  snip(vec2f(-0.3178, 0.0541), vec2f(-0.3341, 0.0679));\n  snip(vec2f(-0.3341, 0.0679), vec2f(-0.3657, 0.0957));\n  snip(vec2f(-0.3657, 0.0957), vec2f(-0.4103, 0.1382));\n  snip(vec2f(-0.4103, 0.1382), vec2f(-0.4169, 0.1456));\n  snip(vec2f(-0.4169, 0.1456), vec2f(-0.4587, 0.1985));\n  snip(vec2f(-0.4587, 0.1985), vec2f(-0.4787, 0.23));\n  snip(vec2f(-0.4787, 0.23), vec2f(-0.4832, 0.238));\n  snip(vec2f(-0.4832, 0.238), vec2f(-0.4993, 0.2806));\n  snip(vec2f(-0.4993, 0.2806), vec2f(-0.5121, 0.3374));\n  snip(vec2f(-0.5121, 0.3374), vec2f(-0.5156, 0.3905));\n  snip(vec2f(-0.5156, 0.3905), vec2f(-0.514, 0.4563));\n  snip(vec2f(-0.514, 0.4563), vec2f(-0.5126, 0.4672));\n  snip(vec2f(-0.5126, 0.4672), vec2f(-0.5053, 0.5099));\n  snip(vec2f(-0.5053, 0.5099), vec2f(-0.489, 0.5706));\n  snip(vec2f(-0.489, 0.5706), vec2f(-0.4822, 0.5894));\n  snip(vec2f(-0.4822, 0.5894), vec2f(-0.4585, 0.629));\n  snip(vec2f(-0.4585, 0.629), vec2f(-0.4354, 0.6568));\n  snip(vec2f(-0.4354, 0.6568), vec2f(-0.3926, 0.6958));\n  snip(vec2f(-0.3926, 0.6958), vec2f(-0.3839, 0.7014));\n  snip(vec2f(-0.3839, 0.7014), vec2f(-0.2885, 0.7501));\n  snip(vec2f(-0.2885, 0.7501), vec2f(-0.2174, 0.7752));\n  snip(vec2f(-0.2174, 0.7752), vec2f(-0.1972, 0.7807));\n  snip(vec2f(-0.1972, 0.7807), vec2f(-0.1773, 0.7843));\n  snip(vec2f(-0.1773, 0.7843), vec2f(-0.12, 0.79));\n  snip(vec2f(-0.12, 0.79), vec2f(-0.1109, 0.7892));\n  snip(vec2f(-0.1109, 0.7892), vec2f(-0.0196, 0.7583));\n  snip(vec2f(-0.0196, 0.7583), vec2f(-0.0014, 0.7487));\n  snip(vec2f(-0.0014, 0.7487), vec2f(0.0443, 0.7195));\n  snip(vec2f(0.0443, 0.7195), vec2f(0.0809, 0.6956));\n  snip(vec2f(0.0809, 0.6956), vec2f(0.1455, 0.6598));\n  snip(vec2f(0.1455, 0.6598), vec2f(0.164, 0.6517));\n  snip(vec2f(0.164, 0.6517), vec2f(0.2013, 0.6436));\n  snip(vec2f(0.2013, 0.6436), vec2f(0.2385, 0.6421));\n  snip(vec2f(0.2385, 0.6421), vec2f(0.3036, 0.6488));\n  snip(vec2f(0.3036, 0.6488), vec2f(0.407, 0.6832));\n  snip(vec2f(0.407, 0.6832), vec2f(0.4447, 0.6991));\n  snip(vec2f(0.4447, 0.6991), vec2f(0.4637, 0.7079));\n  snip(vec2f(0.4637, 0.7079), vec2f(0.5016, 0.7261));\n  snip(vec2f(0.5016, 0.7261), vec2f(0.53, 0.74));\n  snip(vec2f(0.53, 0.74), vec2f(0.5237, 0.7001));\n  snip(vec2f(0.5237, 0.7001), vec2f(0.5123, 0.6303));\n  snip(vec2f(0.5123, 0.6303), vec2f(0.5053, 0.5906));\n  snip(vec2f(0.5053, 0.5906), vec2f(0.5017, 0.5708));\n  snip(vec2f(0.5017, 0.5708), vec2f(0.4936, 0.5315));\n  snip(vec2f(0.4936, 0.5315), vec2f(0.4825, 0.4828));\n  snip(vec2f(0.4825, 0.4828), vec2f(0.4677, 0.4249));\n  snip(vec2f(0.4677, 0.4249), vec2f(0.465, 0.4153));\n  snip(vec2f(0.465, 0.4153), vec2f(0.4465, 0.3587));\n  snip(vec2f(0.4465, 0.3587), vec2f(0.4327, 0.3213));\n  snip(vec2f(0.4327, 0.3213), vec2f(0.429, 0.312));\n  snip(vec2f(0.429, 0.312), vec2f(0.4088, 0.2659));\n  snip(vec2f(0.4088, 0.2659), vec2f(0.3916, 0.2295));\n  snip(vec2f(0.3916, 0.2295), vec2f(0.3584, 0.1669));\n  snip(vec2f(0.3584, 0.1669), vec2f(0.3233, 0.105));\n  snip(vec2f(0.3233, 0.105), vec2f(0.3078, 0.0786));\n  snip(vec2f(0.3078, 0.0786), vec2f(0.3025, 0.0699));\n  snip(vec2f(0.3025, 0.0699), vec2f(0.2653, 0.0087));\n  snip(vec2f(0.2653, 0.0087), vec2f(0.26, 0.0));\n  snip(vec2f(0.26, 0.0), vec2f(0.21, 0.0));\n  snip(vec2f(0.21, 0.0), vec2f(0.17, 0.0));\n  snip(vec2f(0.17, 0.0), vec2f(0.15, 0.0));\n  snip(vec2f(0.15, 0.0), vec2f(0.1, 0.0));\n  snip(vec2f(0.1, 0.0), vec2f(0.02, 0.0));\n  snip(vec2f(0.02, 0.0), vec2f(-0.01, 0.0));\n  snip(vec2f(-0.01, 0.0), vec2f(-0.07, 0.0));\n  snip(vec2f(-0.07, 0.0), vec2f(-0.11, 0.0));\n  snip(vec2f(-0.11, 0.0), vec2f(-0.14, 0.0));\n  snip(vec2f(-0.14, 0.0), vec2f(-0.18, 0.0));\n  snip(vec2f(-0.18, 0.0), vec2f(-0.23, 0.0));\n}\nfn color(uv: vec2f) -> vec4f {\n  let tile = floor(uv * vec2f(4.0, 2.0)); let which = i32(tile.x + 4.0 * tile.y); let f = fract(uv * vec2f(4.0, 2.0));\n  q = vec2f((f.x - 0.5) * 1.28, f.y * 1.28 - 0.09); near = 9.0; inside = false;\n  switch which { case 0: { piece_0(); } case 1: { piece_1(); } case 2: { piece_2(); } case 3: { piece_3(); } case 4: { piece_4(); } case 5: { piece_5(); } case 6: { piece_6(); } case 7: { piece_7(); } default: {} }\n  return vec4f(seen(PAPER[select(0, 1 + which % 5, inside)]), sqrt(near) * select(1.0, -1.0, inside));\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Cut pieces"
+  },
+  {
+   "id": 53,
+   "kind": "shader",
+   "x": 5320,
+   "y": 1396,
+   "settings": {
+    "code": "// Where each sheet is in this frame. Each has a column, and what is in it from the top is:\n// 0: a place on the line that it hangs on, and which way that line runs. 1: its size, how much of its width is seen (less than 0 when it is turned over), how much it narrows, its height.\n// 2: how much higher it is at its far end, its outline (0 to 7, 8 a strip, 9 a scrap, 10 the sheet, 11 a deep one), its color, whether it is there.\n// 3 and 4: the hole it leaves, as in 0, and its size (a strip's is its length), whether it is mirrored (for a strip, how slanted its end is), and its outline.\n// 5: a circle around all that it covers or shades, with nothing in it when it isn't there.\n// All of this is in the last rows of pixels. Above it are the cut pieces from b, in the colors that they have now, and pale when they aren't used.\n// a has the numbers from the music.\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nstruct Page { at: vec2f, out: f32, color: f32, deep: vec4f, row: vec4f, tones: vec4f, rest: vec2f }\nconst PAGES = array<Page, 6>(Page(vec2f(0.0, -0.1), 1.6406, 4.0, vec4f(1.0, -0.12, 2.0, -0.3), vec4f(-0.37, 0.058, 0.17, 0.0), vec4f(2.0, 3.0, 1.0, 0.0), vec2f(0.3, -0.25)), Page(vec2f(-0.03, 0.0), 0.1222, 1.0, vec4f(3.0, -0.3, 4.0, -0.62), vec4f(-0.43, 0.056, 0.17, 0.0), vec4f(1.0, 4.0, 5.0, 0.0), vec2f(-0.25, 0.06)), Page(vec2f(0.2, 0.0), 3.002, 3.0, vec4f(4.0, -0.1, 5.0, -0.42), vec4f(0.1, 0.056, 0.17, 0.0), vec4f(2.0, 2.0, 5.0, 0.0), vec2f(0.42, 0.1)), Page(vec2f(0.0, 0.16), -1.693, 2.0, vec4f(3.0, -0.05, 1.0, -0.24), vec4f(-0.12, 0.06, 0.17, 0.0), vec4f(5.0, 3.0, 2.0, 0.0), vec2f(-0.42, 0.34)), Page(vec2f(-0.14, -0.05), -0.5934, 5.0, vec4f(4.0, -0.16, 3.0, -0.46), vec4f(0.35, 0.052, 0.15, 0.0), vec4f(1.0, 3.0, 2.0, 0.0), vec2f(0.1, 0.36)), Page(vec2f(-0.22, 0.0), -0.1396, 0.0, vec4f(3.0, 2.6, 4.0, -0.28), vec4f(0.17, 0.054, 0.17, 0.0), vec4f(2.0, 0.0, 5.0, 0.0), vec2f(-0.4, -0.08)));\nconst LARGE = array<vec4f, 18>(vec4f(2.0, 0.4, 0.5, 5.0), vec4f(1.0, -0.62, 0.36, 1.0), vec4f(1.0, 1.7, 0.3, 2.0), vec4f(0.0, 0.14, 0.6, 2.0), vec4f(1.0, 0.54, 0.32, 3.0), vec4f(2.0, 1.7, 0.3, 5.0), vec4f(5.0, -0.14, 0.62, 1.0), vec4f(1.0, -0.62, 0.3, 5.0), vec4f(6.0, 1.7, 0.3, 2.0), vec4f(3.0, -0.5, 0.56, 1.0), vec4f(7.0, 0.62, 0.34, 4.0), vec4f(1.0, 1.7, 0.3, 5.0), vec4f(7.0, 0.05, 0.6, 4.0), vec4f(6.0, -0.44, 0.36, 2.0), vec4f(6.0, 1.7, 0.3, 1.0), vec4f(4.0, -0.1, -0.6, 1.0), vec4f(1.0, -0.6, 0.3, 2.0), vec4f(6.0, 1.7, 0.3, 5.0));\nconst SCRAPS = array<vec4f, 36>(vec4f(0.2, 0.36, 1.2, 0.6981), vec4f(0.27, 0.42, 0.8, 1.7453), vec4f(0.13, 0.41, 0.8, 4.3633), vec4f(-0.8, 0.4, 1.0, 0.1745), vec4f(0.8, -0.4, 1.1, 1.3963), vec4f(0.72, -0.43, 0.7, 2.7925), vec4f(0.7, 0.34, 1.1, 0.1745), vec4f(0.77, 0.28, 0.9, 1.2217), vec4f(0.74, 0.4, 0.9, 3.4907), vec4f(0.62, 0.41, 0.8, 2.2689), vec4f(-0.78, -0.38, 1.1, 0.5236), vec4f(-0.7, -0.41, 0.8, 1.7453), vec4f(-0.74, -0.38, 1.2, 0.6981), vec4f(-0.66, -0.41, 0.8, 1.7453), vec4f(-0.7, -0.31, 0.8, 4.3633), vec4f(-0.78, 0.41, 0.9, 0.1745), vec4f(0.79, 0.41, 1.1, 1.3963), vec4f(0.72, 0.44, 0.7, 2.7925), vec4f(0.16, -0.4, 1.2, 0.6981), vec4f(0.23, -0.34, 0.8, 1.7453), vec4f(0.24, -0.43, 0.8, 4.3633), vec4f(0.8, -0.41, 0.9, 0.1745), vec4f(-0.8, 0.4, 1.1, 1.3963), vec4f(-0.72, 0.43, 0.7, 2.7925), vec4f(-0.74, -0.4, 1.2, 0.6981), vec4f(-0.67, -0.33, 0.8, 1.7453), vec4f(-0.66, -0.43, 0.8, 4.3633), vec4f(0.8, -0.4, 0.9, 0.1745), vec4f(-0.8, 0.38, 1.1, 1.3963), vec4f(-0.73, 0.42, 0.7, 2.7925), vec4f(0.72, 0.36, 1.2, 0.6981), vec4f(0.79, 0.29, 0.8, 1.7453), vec4f(0.8, 0.41, 0.8, 4.3633), vec4f(0.66, -0.42, 0.9, 0.1745), vec4f(-0.8, 0.4, 1.1, 1.3963), vec4f(-0.73, 0.43, 0.7, 2.7925));\nconst TONES = array<vec2f, 36>(vec2f(2.0, 1.0), vec2f(3.0, 4.0), vec2f(1.0, 3.0), vec2f(3.0, 2.0), vec2f(0.0, 5.0), vec2f(5.0, 0.0), vec2f(1.0, 3.0), vec2f(4.0, 5.0), vec2f(5.0, 2.0), vec2f(3.0, 1.0), vec2f(0.0, 2.0), vec2f(3.0, 0.0), vec2f(1.0, 2.0), vec2f(4.0, 5.0), vec2f(3.0, 1.0), vec2f(2.0, 3.0), vec2f(0.0, 1.0), vec2f(2.0, 0.0), vec2f(3.0, 1.0), vec2f(2.0, 4.0), vec2f(1.0, 5.0), vec2f(4.0, 2.0), vec2f(0.0, 3.0), vec2f(1.0, 0.0), vec2f(2.0, 1.0), vec2f(1.0, 3.0), vec2f(3.0, 5.0), vec2f(1.0, 4.0), vec2f(0.0, 2.0), vec2f(3.0, 0.0), vec2f(5.0, 2.0), vec2f(2.0, 1.0), vec2f(1.0, 0.0), vec2f(2.0, 5.0), vec2f(2.0, 4.0), vec2f(1.0, 3.0));\nconst SHADE = vec2f(0.62, 0.78); const MANY = 6; const TALL = 0.085; const PI = 3.14159265;\nfn given_(row: i32, i: i32) -> f32 { return textureLoad(image_a, vec2i(i, row), 0).r; }\nfn chance(i: f32) -> f32 { return fract(sin(i * 91.7 + 3.1) * 4375.85); }\nfn part(t: f32, start: f32, long: f32) -> f32 { return clamp((t - start) / long, 0.0, 1.0); }\n/** Quick off the ground, a little too far, and back. */\nfn lands(t: f32) -> f32 { let u = t - 1.0; return 1.0 + 2.2 * u * u * u + 1.2 * u * u; }\nfn eases(t: f32) -> f32 { return t * t * (3.0 - 2.0 * t); }\nfn color(uv: vec2f) -> vec4f {\n  let cell = vec2i(uv * size); let i = cell.x; let r = i32(size.y) - 1 - cell.y;\n  if (i >= 32 || r > 5) {\n    let cut = textureLoad(image_b, cell, 0); if (cut.a > 0.0) { return cut; }\n    let tile = floor(uv * vec2f(4.0, 2.0)); let page = i32(given_(0, 0) + 0.5) % MANY; var tone = vec3f(0.70, 0.64, 0.54);\n    for (var k = 0; k < 3; k++) { let own = LARGE[page * 3 + k]; if (abs(own.y) < 1.0 && i32(own.x) == i32(tile.x + 4.0 * tile.y)) { tone = PAPER[i32(own.w)]; } }\n    return vec4f(seen(tone), cut.a);\n  }\n  let which = i32(given_(0, 0) + 0.5) % MANY; let come = given_(0, 1); let quiet = given_(0, 2); let bass = given_(0, 3);\n  let kick = given_(1, 0); let flips = given_(1, 1); let flip = given_(1, 2); let sway = given_(1, 3);\n  let hand = vec2f(given_(2, 0), given_(2, 1)); let touch = given_(2, 2);\n\n  if (i >= 26) {\n    // A scrap goes to its next place in a hop, and turns over with the hi-hats, every other one at a time.\n    let k = i - 26; let f = f32(k); let old = SCRAPS[((which + MANY - 1) % MANY) * 6 + k]; let new_ = SCRAPS[which * 6 + k];\n    let go = eases(part(come, 0.12 + 0.09 * f, 0.3)); var at = mix(old.xy, new_.xy, go); var high = 0.010 + 0.25 * sin(PI * go);\n    let turned = flips - f % 2.0; let whole = floor((turned + 1.0) / 2.0); let now = select(0.0, 1.0 - eases(flip), abs(turned - 2.0 * floor(turned / 2.0) - 1.0) < 0.5);\n    let angle = PI * (whole - now); high += 0.09 * abs(sin(angle)) + kick * (0.05 + 0.07 * chance(f));\n    let tones = TONES[select(which, (which + MANY - 1) % MANY, go < 0.5) * 6 + k];\n    at += quiet * select(normalize(at + vec2f(0.01)) * 1.3, vec2f(0.0), k < 2);\n    let away = at - hand; let near = touch * exp(-dot(away, away) / 0.02); at += normalize(away + 1e-4) * near * 0.12; high += near * 0.1;\n    let way = mix(old.w, new_.w, go) + 0.5 * kick * (chance(f + 4.0) - 0.5); let c = cos(angle);\n    if (r == 0) { return vec4f(at, cos(way), sin(way)); }\n    if (r == 1) { return vec4f(0.066 * mix(old.z, new_.z, go) * (1.0 + high * 0.8), select(-1.0, 1.0, c >= 0.0) * max(abs(c), 0.03), 0.0, high); }\n    if (r == 2) { return vec4f(0.6 * sin(angle), 9.0, select(tones.y, tones.x, c >= 0.0), 1.0); }\n    if (r == 5) { return vec4f(at + SHADE * high * 0.5, 0.066 * 2.0 + high * 2.05, 1.0); }\n    return vec4f(f, 0.0, 0.0, 0.0);\n  }\n\n  let comes = i >= 13; let k = i % 13; let f = f32(k); let index = select((which + MANY - 1) % MANY, which, comes); let page = PAGES[index];\n  // The old sheet closes its holes and slides out, and the new one slides in and opens.\n  let slide = select(eases(part(come, 0.26, 0.26)), 1.0 - lands(part(come, 0.22, 0.26)), comes);\n  let is_there = select(1.0 - step(0.999, come), 1.0, comes) * step(slide, 0.999);\n  let lean = page.out + 0.02 * sin(sway) + 0.05 * (bass - 0.3) * select(-1.0, 1.0, index % 2 == 0); let out = vec2f(cos(lean), sin(lean)); let along = vec2f(-out.y, out.x);\n  let edge = page.at - out * (slide * 1.75);\n  // What comes flies in above what goes, and lands.\n  let above = select(0.0, 0.1 * (1.0 - eases(part(come, 0.42, 0.14))), comes);\n  let high = TALL + kick * 0.11 + 0.05 * sin(PI * slide) + above;\n\n  if (k < 3) {\n    // The two deep sheets, and the one with the holes.\n    let late = f32(2 - k); let gone = select(slide, eases(part(come, 0.26 + 0.04 * late, 0.26)), !comes && k < 2);\n    var at = page.at - out * (1.75 * (gone * (1.0 + 0.1 * late)) + quiet * (1.75 + 0.3 * late));\n    if (k < 2) { at += out * (page.deep[2 * k + 1] + 0.04 * bass); }\n    if (r == 0) { return vec4f(at, along); }\n    if (r == 1) { return vec4f(1.0, 1.0, 0.0, select(0.022 + 0.026 * f + kick * 0.02 * f + above, high, k == 2)); }\n    if (r == 2) { return vec4f(0.0, select(11.0, 10.0, k == 2), select(page.deep[min(2 * k, 2)], page.color, k == 2), is_there * step(quiet, 0.97)); }\n    if (r == 5) { return vec4f(0.0, 0.0, is_there * step(quiet, 0.97) * 9.0, 0.0); }\n    return vec4f(f + 3.0 * f32(index), 0.0, 0.0, 0.0);\n  }\n\n  // A piece, which hangs on the edge.\n  let is_large = k < 6; let j = k - 3; let s = k - 6; let own = LARGE[index * 3 + min(j, 2)];\n  let turn_ = select(f32(3 + s), f32(j), is_large);\n  let open = select(1.0 - eases(part(come, 0.035 * (10.0 - turn_) * 0.5, 0.14)), lands(part(come, 0.43 + 0.038 * turn_, 0.20)), comes);\n  let note = given_(3 + s / 4, s % 4);\n  var place = own.y; var size_ = abs(own.z); var tone = own.w;\n  if (!is_large) { place = page.row.x + f32(s) * page.row.y; size_ = page.row.z * (0.45 + 1.75 * note); tone = page.tones[i32(chance(f32(s) + 7.0 * f32(index)) * 2.99)]; if (s % 2 == 0) { tone = page.tones.x; } }\n  var at = edge + along * place; var way = along;\n  if (r == 3) { return vec4f(at - out * quiet * 1.75, along); }\n  if (r == 4) { return vec4f(size_, select(1.8 * chance(f + 5.0 * f32(index)) - 0.9, sign(own.z), is_large), select(8.0, own.x, is_large), 0.0); }\n  // The bass swells the largest, and makes it lean.\n  if (j == 0) { size_ *= 1.0 + 0.17 * bass; let l = 0.13 * (bass - 0.25); way = way * cos(l) + vec2f(-way.y, way.x) * sin(l); }\n  let far = vec2f(way.y, -way.x);\n  // When it is quiet, the largest is alone, and all others have left.\n  var floor_ = high;\n  if (j == 0) { at = mix(at, page.rest - out * (slide * 1.75), quiet); floor_ = mix(high, 0.02 + kick * 0.05, quiet * quiet); } else { at += (out * (0.6 + 0.5 * chance(f)) + along * sign(place) * 1.0) * quiet * 1.5; }\n  // The hand lifts what it is under, and pushes it away.\n  let middle = at + far * size_ * 0.5; let away = middle - hand; let near = touch * exp(-dot(away, away) / (0.02 + size_ * size_ * 0.3));\n  at += normalize(away + 1e-4) * near * 0.09;\n  let lift = 0.05 + kick * (0.56 + 0.3 * chance(f + 2.0)) + near * 0.75 + 0.03 * sin(sway * 2.0 + f);\n  let angle = open * (PI - lift); let c = -cos(angle);\n  if (r == 0) { return vec4f(at, way); }\n  if (r == 1) { return vec4f(size_ * (1.0 + kick * 0.05), select(-1.0, 1.0, c >= 0.0) * max(abs(c), 0.02), 0.55 * sin(angle), floor_ + 0.004); }\n  if (r == 5) {\n    // With its shadow, which falls farther the higher the sheet is.\n    let top = floor_ + size_ * max(sin(angle), 0.0) * 1.05; let here = at + far * size_ * 0.5 * c;\n    return vec4f(here + SHADE * top * 0.5, (size_ * select(0.82, 0.52, !is_large) + 0.03 + top * 2.05) * is_there, 0.0);\n  }\n  return vec4f(sin(angle), select(8.0, own.x, is_large), select(page.color, tone, c >= 0.0), is_there * step(abs(at.x), 1.9) * step(abs(at.y), 1.6));\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 51,
+     "output": 0
+    },
+    "1": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where each one is"
+  },
+  {
+   "id": 54,
+   "kind": "shader",
+   "x": 5600,
+   "y": 1396,
+   "settings": {
+    "code": "// The large sheet with its holes, and the two that lie deep below it.\n// Each one first drops its shadow on what is there, farther away and softer the higher it is, and then covers it.\n// a is the picture so far, and its alpha says how high it lies. b has the cut pieces, and where each sheet is.\nconst LIGHT = vec2f(0.62, 0.78);\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn in_tile(q: vec2f) -> vec2f { return vec2f(q.x / 1.28 + 0.5, (q.y + 0.09) / 1.28); }\nfn row(i: i32, r: i32) -> vec4f { return textureLoad(image_b, vec2i(i, i32(size.y) - 1 - r), 0); }\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\n/** How far q is from the cut of a piece: along the edge, and out of it. */\nfn piece(kind: i32, q: vec2f) -> f32 {\n  let inside = clamp(q, vec2f(-0.63, -0.085), vec2f(0.63, 1.17)); let t = (in_tile(inside) + vec2f(f32(kind % 4), f32(kind / 4))) / vec2f(4.0, 2.0);\n  return b(t).a + length(q - inside);\n}\nconst THIN = 0.0185;\n/** The same in the picture, for a piece of this size. A strip is a tongue, which is as wide for each length. */\nfn sized(kind: i32, q: vec2f, size_: f32, across: f32) -> f32 {\n  if (kind == 8) { let t = clamp(q.y / size_, 0.0, 1.0); return max(max(abs(q.x) - THIN * (1.12 - 0.5 * abs(across) * t), q.y - size_ + 1.5 * across * q.x), -q.y); }\n  return piece(kind, vec2f(q.x * across, q.y) / size_) * size_;\n}\nstruct Sheet { place: vec4f, form: vec4f, look: vec4f }\nfn local(p: vec2f, place: vec4f) -> vec2f { let o = p - place.xy; return vec2f(dot(o, place.zw), dot(o, vec2f(place.w, -place.z))); }\n/** How far p is from the cut of a sheet. What is farther than reach doesn't matter. */\nfn far(i: i32, it: Sheet, p: vec2f, reach: f32) -> f32 {\n  let kind = i32(it.look.y + 0.5); var q = local(p, it.place);\n  if (kind == 9) {\n    // No two scraps are alike.\n    let n = f32(i % 6); let u = vec2f(q.x / abs(it.form.y), q.y) / it.form.x; let turn = 2.1 + 0.5 * sin(n * 2.3);\n    var d = dot(u, vec2f(0.0, 1.0)) - 0.5 - 0.15 * sin(n); d = max(d, dot(u, vec2f(cos(turn), -sin(turn))) - 0.42); d = max(d, dot(u, vec2f(-cos(turn + 0.3), -sin(turn + 0.3))) - 0.4 - 0.2 * sin(n * 5.0)); d = max(d, length(u) - 0.85 - 0.15 * cos(n * 3.0));\n    return d * it.form.x * max(abs(it.form.y), 0.35);\n  }\n  if (kind == 11) { let n = row(i, 3).x; return (q.y - 0.10 * sin(q.x * 4.3 + n * 2.1) - 0.045 * sin(q.x * 8.7 + n * 4.0)) * 0.85; }\n  if (kind == 10) {\n    var d = q.y + 0.0008 * sin(q.x * 31.0) + 0.0004 * sin(q.x * 73.0 + 1.0);\n    // Holes don't matter outside of the sheet, nor deep inside of it.\n    if (d > reach || q.y < -1.0) { return d; }\n    for (var k = 0; k < 10; k++) {\n      let line = row(i + 1 + k, 3); var h = local(p, line); if (k >= 3 && abs(h.x) > THIN + reach) { continue; }\n      let hole = row(i + 1 + k, 4); if (abs(h.x) > hole.x * 0.6 + THIN + reach || -h.y > hole.x * 1.1 + reach) { continue; }\n      h.y = max(-h.y, 0.012); d = max(d, -sized(i32(hole.z + 0.5), h, hole.x, hole.y));\n    }\n    return d;\n  }\n  let k = it.form.y; q.y = q.y / k; q.x = q.x / max(1.0 + it.form.z * q.y, 0.4);\n  // Turned all the way in, it lies in its hole, on the other side of the edge.\n  let d = sized(kind, q, it.form.x, row(i, 4).y);\n  return d * mix(max(abs(k), 0.12), 1.0, step(0.9, abs(k)));\n}\nvar<private> has_edge: bool;\n/** The paper at one place, as it is seen. An edge is as soft as wide says. */\nfn paper(before: vec4f, p: vec2f, wide: f32) -> vec4f {\n  var c = pow(before.rgb, vec3f(2.2)); var z = (before.a - 1.0) / 8.0; var on = p; var seed = 0.0;\n  for (var n = 0; n < 6; n++) {\n    let i = select(13 + n - 3, 0 + n, n < 3);\n    // Once a change is over, the old ones are gone.\n    if (n == 0 && row(2, 5).z < 0.01) { n = 2; continue; }\n    let round_it = row(i, 5); let off = p - round_it.xy; if (dot(off, off) >= round_it.z * round_it.z) { continue; }\n    let it = Sheet(row(i, 0), row(i, 1), row(i, 2)); let look = it.look; let kind = i32(look.y + 0.5);\n    let q = local(p, it.place); let u = clamp(q.y / it.form.y, select(0.0, -1.0, kind == 9) * it.form.x, it.form.x * 1.1);\n    let high = it.form.w + select(0.0, z, kind == 9) + max(select(u * look.x, 0.0, kind >= 10), -0.01);\n    // What goes is under what comes.\n    if (i < 13 && high + 0.012 < z) { continue; }\n    let gap = max(high - z, 0.0015);\n    // One soft shadow away from the lamp, and a softer one from the light of the room.\n    let soft = 0.0012 + gap * 0.62; let there = far(i, it, p - LIGHT * gap, soft);\n    let round_ = 0.004 + gap * 1.5; let here = far(i, it, p, round_);\n    let shade = 0.46 / (1.0 + 3.0 * max(gap - 0.09, 0.0)) * (1.0 - smoothstep(-soft, soft, there)) + 0.09 / (1.0 + 5.0 * max(gap - 0.09, 0.0)) * (1.0 - smoothstep(-round_, round_, here));\n    c *= 1.0 - shade * vec3f(0.84, 0.97, 0.95);\n    let covers = clamp(0.5 - here / wide, 0.0, 1.0); if (abs(here) < 2.5 / size.y) { has_edge = true; }\n    if (covers > 0.0) {\n      let tilt = 1.0 - 0.10 * abs(look.x) * step(f32(kind), 9.5);\n      c = mix(c, PAPER[i32(look.z + 0.5)] * tilt, covers); if (covers > 0.5) { z = high; on = q; seed = f32(i) * 7.3; }\n    }\n  }\n  // The grain goes along with the sheet.\n  if (seed > -0.5) {\n    let g = on * 1080.0 + seed * 31.0;\n    c *= 1.0 + 0.050 * (chance(floor(g)) - 0.5) + 0.055 * (cloud(g * 0.30) - 0.5) + 0.030 * (cloud(vec2f(g.x * 0.5 + g.y * 0.3, g.y * 0.12 - g.x * 0.07)) - 0.5) + 0.030 * (cloud(vec2f(g.x * 0.12 - g.y * 0.08, g.y * 0.45 + g.x * 0.2) + 40.0) - 0.5) + 0.040 * (cloud(g * 0.03) - 0.5);\n  }\n  return vec4f(seen(c), 1.0 + 8.0 * z);\n}\nfn color(uv: vec2f) -> vec4f {\n  let p = (uv - 0.5) * vec2f(aspect, 1.0); let pixel = 1.0 / size.y; let before = vec4f(seen(PAPER[0]), 1.0);\n  has_edge = false; let once = paper(before, p, pixel); if (!has_edge) { return once; }\n  // Where a cut runs through, eight places in the pixel make it smooth, and the shadows that end there too.\n  var sum = vec4f(0.0);\n  for (var i = 0; i < 8; i++) { sum += paper(before, p + (vec2f((f32(i) + 0.5) / 8.0, fract(f32(i) * 0.375 + 0.0625)) - 0.5) * pixel * 1.25, pixel * 0.4); }\n  return sum / 8.0;\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "1": {
+     "node": 53,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Sheets with holes"
+  },
+  {
+   "id": 55,
+   "kind": "shader",
+   "x": 5880,
+   "y": 1396,
+   "settings": {
+    "code": "// The large pieces, which hang on the edge of the sheet.\n// Each one first drops its shadow on what is there, farther away and softer the higher it is, and then covers it.\n// a is the picture so far, and its alpha says how high it lies. b has the cut pieces, and where each sheet is.\nconst LIGHT = vec2f(0.62, 0.78);\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn in_tile(q: vec2f) -> vec2f { return vec2f(q.x / 1.28 + 0.5, (q.y + 0.09) / 1.28); }\nfn row(i: i32, r: i32) -> vec4f { return textureLoad(image_b, vec2i(i, i32(size.y) - 1 - r), 0); }\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\n/** How far q is from the cut of a piece: along the edge, and out of it. */\nfn piece(kind: i32, q: vec2f) -> f32 {\n  let inside = clamp(q, vec2f(-0.63, -0.085), vec2f(0.63, 1.17)); let t = (in_tile(inside) + vec2f(f32(kind % 4), f32(kind / 4))) / vec2f(4.0, 2.0);\n  return b(t).a + length(q - inside);\n}\nconst THIN = 0.0185;\n/** The same in the picture, for a piece of this size. A strip is a tongue, which is as wide for each length. */\nfn sized(kind: i32, q: vec2f, size_: f32, across: f32) -> f32 {\n  if (kind == 8) { let t = clamp(q.y / size_, 0.0, 1.0); return max(max(abs(q.x) - THIN * (1.12 - 0.5 * abs(across) * t), q.y - size_ + 1.5 * across * q.x), -q.y); }\n  return piece(kind, vec2f(q.x * across, q.y) / size_) * size_;\n}\nstruct Sheet { place: vec4f, form: vec4f, look: vec4f }\nfn local(p: vec2f, place: vec4f) -> vec2f { let o = p - place.xy; return vec2f(dot(o, place.zw), dot(o, vec2f(place.w, -place.z))); }\n/** How far p is from the cut of a sheet. What is farther than reach doesn't matter. */\nfn far(i: i32, it: Sheet, p: vec2f, reach: f32) -> f32 {\n  let kind = i32(it.look.y + 0.5); var q = local(p, it.place);\n  if (kind == 9) {\n    // No two scraps are alike.\n    let n = f32(i % 6); let u = vec2f(q.x / abs(it.form.y), q.y) / it.form.x; let turn = 2.1 + 0.5 * sin(n * 2.3);\n    var d = dot(u, vec2f(0.0, 1.0)) - 0.5 - 0.15 * sin(n); d = max(d, dot(u, vec2f(cos(turn), -sin(turn))) - 0.42); d = max(d, dot(u, vec2f(-cos(turn + 0.3), -sin(turn + 0.3))) - 0.4 - 0.2 * sin(n * 5.0)); d = max(d, length(u) - 0.85 - 0.15 * cos(n * 3.0));\n    return d * it.form.x * max(abs(it.form.y), 0.35);\n  }\n  if (kind == 11) { let n = row(i, 3).x; return (q.y - 0.10 * sin(q.x * 4.3 + n * 2.1) - 0.045 * sin(q.x * 8.7 + n * 4.0)) * 0.85; }\n  if (kind == 10) {\n    var d = q.y + 0.0008 * sin(q.x * 31.0) + 0.0004 * sin(q.x * 73.0 + 1.0);\n    // Holes don't matter outside of the sheet, nor deep inside of it.\n    if (d > reach || q.y < -1.0) { return d; }\n    for (var k = 0; k < 10; k++) {\n      let line = row(i + 1 + k, 3); var h = local(p, line); if (k >= 3 && abs(h.x) > THIN + reach) { continue; }\n      let hole = row(i + 1 + k, 4); if (abs(h.x) > hole.x * 0.6 + THIN + reach || -h.y > hole.x * 1.1 + reach) { continue; }\n      h.y = max(-h.y, 0.012); d = max(d, -sized(i32(hole.z + 0.5), h, hole.x, hole.y));\n    }\n    return d;\n  }\n  let k = it.form.y; q.y = q.y / k; q.x = q.x / max(1.0 + it.form.z * q.y, 0.4);\n  // Turned all the way in, it lies in its hole, on the other side of the edge.\n  let d = sized(kind, q, it.form.x, row(i, 4).y);\n  return d * mix(max(abs(k), 0.12), 1.0, step(0.9, abs(k)));\n}\nvar<private> has_edge: bool;\n/** The paper at one place, as it is seen. An edge is as soft as wide says. */\nfn paper(before: vec4f, p: vec2f, wide: f32) -> vec4f {\n  var c = pow(before.rgb, vec3f(2.2)); var z = (before.a - 1.0) / 8.0; var on = p; var seed = -1.0;\n  for (var n = 0; n < 6; n++) {\n    let i = select(16 + n - 3, 3 + n, n < 3);\n    // Once a change is over, the old ones are gone.\n    if (n == 0 && row(2, 5).z < 0.01) { n = 2; continue; }\n    let round_it = row(i, 5); let off = p - round_it.xy; if (dot(off, off) >= round_it.z * round_it.z) { continue; }\n    let it = Sheet(row(i, 0), row(i, 1), row(i, 2)); let look = it.look; let kind = i32(look.y + 0.5);\n    let q = local(p, it.place); let u = clamp(q.y / it.form.y, select(0.0, -1.0, kind == 9) * it.form.x, it.form.x * 1.1);\n    let high = it.form.w + select(0.0, z, kind == 9) + max(select(u * look.x, 0.0, kind >= 10), -0.01);\n    // What goes is under what comes.\n    if (i < 13 && high + 0.012 < z) { continue; }\n    let gap = max(high - z, 0.0015);\n    // One soft shadow away from the lamp, and a softer one from the light of the room.\n    let soft = 0.0012 + gap * 0.62; let there = far(i, it, p - LIGHT * gap, soft);\n    let round_ = 0.004 + gap * 1.5; let here = far(i, it, p, round_);\n    let shade = 0.46 / (1.0 + 3.0 * max(gap - 0.09, 0.0)) * (1.0 - smoothstep(-soft, soft, there)) + 0.09 / (1.0 + 5.0 * max(gap - 0.09, 0.0)) * (1.0 - smoothstep(-round_, round_, here));\n    c *= 1.0 - shade * vec3f(0.84, 0.97, 0.95);\n    let covers = clamp(0.5 - here / wide, 0.0, 1.0); if (abs(here) < 2.5 / size.y) { has_edge = true; }\n    if (covers > 0.0) {\n      let tilt = 1.0 - 0.10 * abs(look.x) * step(f32(kind), 9.5);\n      c = mix(c, PAPER[i32(look.z + 0.5)] * tilt, covers); if (covers > 0.5) { z = high; on = q; seed = f32(i) * 7.3; }\n    }\n  }\n  // The grain goes along with the sheet.\n  if (seed > -0.5) {\n    let g = on * 1080.0 + seed * 31.0;\n    c *= 1.0 + 0.050 * (chance(floor(g)) - 0.5) + 0.055 * (cloud(g * 0.30) - 0.5) + 0.030 * (cloud(vec2f(g.x * 0.5 + g.y * 0.3, g.y * 0.12 - g.x * 0.07)) - 0.5) + 0.030 * (cloud(vec2f(g.x * 0.12 - g.y * 0.08, g.y * 0.45 + g.x * 0.2) + 40.0) - 0.5) + 0.040 * (cloud(g * 0.03) - 0.5);\n  }\n  return vec4f(seen(c), 1.0 + 8.0 * z);\n}\nfn color(uv: vec2f) -> vec4f {\n  let p = (uv - 0.5) * vec2f(aspect, 1.0); let pixel = 1.0 / size.y; let before = textureLoad(image_a, vec2i(uv * size), 0);\n  has_edge = false; let once = paper(before, p, pixel); if (!has_edge) { return once; }\n  // Where a cut runs through, eight places in the pixel make it smooth, and the shadows that end there too.\n  var sum = vec4f(0.0);\n  for (var i = 0; i < 8; i++) { sum += paper(before, p + (vec2f((f32(i) + 0.5) / 8.0, fract(f32(i) * 0.375 + 0.0625)) - 0.5) * pixel * 1.25, pixel * 0.4); }\n  return sum / 8.0;\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 54,
+     "output": 0
+    },
+    "1": {
+     "node": 53,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Large pieces"
+  },
+  {
+   "id": 56,
+   "kind": "shader",
+   "x": 6160,
+   "y": 1396,
+   "settings": {
+    "code": "// The strips that step out with the melody.\n// Each one first drops its shadow on what is there, farther away and softer the higher it is, and then covers it.\n// a is the picture so far, and its alpha says how high it lies. b has the cut pieces, and where each sheet is.\nconst LIGHT = vec2f(0.62, 0.78);\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn in_tile(q: vec2f) -> vec2f { return vec2f(q.x / 1.28 + 0.5, (q.y + 0.09) / 1.28); }\nfn row(i: i32, r: i32) -> vec4f { return textureLoad(image_b, vec2i(i, i32(size.y) - 1 - r), 0); }\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\n/** How far q is from the cut of a piece: along the edge, and out of it. */\nfn piece(kind: i32, q: vec2f) -> f32 {\n  let inside = clamp(q, vec2f(-0.63, -0.085), vec2f(0.63, 1.17)); let t = (in_tile(inside) + vec2f(f32(kind % 4), f32(kind / 4))) / vec2f(4.0, 2.0);\n  return b(t).a + length(q - inside);\n}\nconst THIN = 0.0185;\n/** The same in the picture, for a piece of this size. A strip is a tongue, which is as wide for each length. */\nfn sized(kind: i32, q: vec2f, size_: f32, across: f32) -> f32 {\n  if (kind == 8) { let t = clamp(q.y / size_, 0.0, 1.0); return max(max(abs(q.x) - THIN * (1.12 - 0.5 * abs(across) * t), q.y - size_ + 1.5 * across * q.x), -q.y); }\n  return piece(kind, vec2f(q.x * across, q.y) / size_) * size_;\n}\nstruct Sheet { place: vec4f, form: vec4f, look: vec4f }\nfn local(p: vec2f, place: vec4f) -> vec2f { let o = p - place.xy; return vec2f(dot(o, place.zw), dot(o, vec2f(place.w, -place.z))); }\n/** How far p is from the cut of a sheet. What is farther than reach doesn't matter. */\nfn far(i: i32, it: Sheet, p: vec2f, reach: f32) -> f32 {\n  let kind = i32(it.look.y + 0.5); var q = local(p, it.place);\n  if (kind == 9) {\n    // No two scraps are alike.\n    let n = f32(i % 6); let u = vec2f(q.x / abs(it.form.y), q.y) / it.form.x; let turn = 2.1 + 0.5 * sin(n * 2.3);\n    var d = dot(u, vec2f(0.0, 1.0)) - 0.5 - 0.15 * sin(n); d = max(d, dot(u, vec2f(cos(turn), -sin(turn))) - 0.42); d = max(d, dot(u, vec2f(-cos(turn + 0.3), -sin(turn + 0.3))) - 0.4 - 0.2 * sin(n * 5.0)); d = max(d, length(u) - 0.85 - 0.15 * cos(n * 3.0));\n    return d * it.form.x * max(abs(it.form.y), 0.35);\n  }\n  if (kind == 11) { let n = row(i, 3).x; return (q.y - 0.10 * sin(q.x * 4.3 + n * 2.1) - 0.045 * sin(q.x * 8.7 + n * 4.0)) * 0.85; }\n  if (kind == 10) {\n    var d = q.y + 0.0008 * sin(q.x * 31.0) + 0.0004 * sin(q.x * 73.0 + 1.0);\n    // Holes don't matter outside of the sheet, nor deep inside of it.\n    if (d > reach || q.y < -1.0) { return d; }\n    for (var k = 0; k < 10; k++) {\n      let line = row(i + 1 + k, 3); var h = local(p, line); if (k >= 3 && abs(h.x) > THIN + reach) { continue; }\n      let hole = row(i + 1 + k, 4); if (abs(h.x) > hole.x * 0.6 + THIN + reach || -h.y > hole.x * 1.1 + reach) { continue; }\n      h.y = max(-h.y, 0.012); d = max(d, -sized(i32(hole.z + 0.5), h, hole.x, hole.y));\n    }\n    return d;\n  }\n  let k = it.form.y; q.y = q.y / k; q.x = q.x / max(1.0 + it.form.z * q.y, 0.4);\n  // Turned all the way in, it lies in its hole, on the other side of the edge.\n  let d = sized(kind, q, it.form.x, row(i, 4).y);\n  return d * mix(max(abs(k), 0.12), 1.0, step(0.9, abs(k)));\n}\nvar<private> has_edge: bool;\n/** The paper at one place, as it is seen. An edge is as soft as wide says. */\nfn paper(before: vec4f, p: vec2f, wide: f32) -> vec4f {\n  var c = pow(before.rgb, vec3f(2.2)); var z = (before.a - 1.0) / 8.0; var on = p; var seed = -1.0;\n  for (var n = 0; n < 14; n++) {\n    let i = select(19 + n - 7, 6 + n, n < 7);\n    // Once a change is over, the old ones are gone.\n    if (n == 0 && row(2, 5).z < 0.01) { n = 6; continue; }\n    let round_it = row(i, 5); let off = p - round_it.xy; if (dot(off, off) >= round_it.z * round_it.z) { continue; }\n    let it = Sheet(row(i, 0), row(i, 1), row(i, 2)); let look = it.look; let kind = i32(look.y + 0.5);\n    let q = local(p, it.place); let u = clamp(q.y / it.form.y, select(0.0, -1.0, kind == 9) * it.form.x, it.form.x * 1.1);\n    let high = it.form.w + select(0.0, z, kind == 9) + max(select(u * look.x, 0.0, kind >= 10), -0.01);\n    // What goes is under what comes.\n    if (i < 13 && high + 0.012 < z) { continue; }\n    let gap = max(high - z, 0.0015);\n    // One soft shadow away from the lamp, and a softer one from the light of the room.\n    let soft = 0.0012 + gap * 0.62; let there = far(i, it, p - LIGHT * gap, soft);\n    let round_ = 0.004 + gap * 1.5; let here = far(i, it, p, round_);\n    let shade = 0.46 / (1.0 + 3.0 * max(gap - 0.09, 0.0)) * (1.0 - smoothstep(-soft, soft, there)) + 0.09 / (1.0 + 5.0 * max(gap - 0.09, 0.0)) * (1.0 - smoothstep(-round_, round_, here));\n    c *= 1.0 - shade * vec3f(0.84, 0.97, 0.95);\n    let covers = clamp(0.5 - here / wide, 0.0, 1.0); if (abs(here) < 2.5 / size.y) { has_edge = true; }\n    if (covers > 0.0) {\n      let tilt = 1.0 - 0.10 * abs(look.x) * step(f32(kind), 9.5);\n      c = mix(c, PAPER[i32(look.z + 0.5)] * tilt, covers); if (covers > 0.5) { z = high; on = q; seed = f32(i) * 7.3; }\n    }\n  }\n  // The grain goes along with the sheet.\n  if (seed > -0.5) {\n    let g = on * 1080.0 + seed * 31.0;\n    c *= 1.0 + 0.050 * (chance(floor(g)) - 0.5) + 0.055 * (cloud(g * 0.30) - 0.5) + 0.030 * (cloud(vec2f(g.x * 0.5 + g.y * 0.3, g.y * 0.12 - g.x * 0.07)) - 0.5) + 0.030 * (cloud(vec2f(g.x * 0.12 - g.y * 0.08, g.y * 0.45 + g.x * 0.2) + 40.0) - 0.5) + 0.040 * (cloud(g * 0.03) - 0.5);\n  }\n  return vec4f(seen(c), 1.0 + 8.0 * z);\n}\nfn color(uv: vec2f) -> vec4f {\n  let p = (uv - 0.5) * vec2f(aspect, 1.0); let pixel = 1.0 / size.y; let before = textureLoad(image_a, vec2i(uv * size), 0);\n  has_edge = false; let once = paper(before, p, pixel); if (!has_edge) { return once; }\n  // Where a cut runs through, eight places in the pixel make it smooth, and the shadows that end there too.\n  var sum = vec4f(0.0);\n  for (var i = 0; i < 8; i++) { sum += paper(before, p + (vec2f((f32(i) + 0.5) / 8.0, fract(f32(i) * 0.375 + 0.0625)) - 0.5) * pixel * 1.25, pixel * 0.4); }\n  return sum / 8.0;\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 55,
+     "output": 0
+    },
+    "1": {
+     "node": 53,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Strips for the melody"
+  },
+  {
+   "id": 57,
+   "kind": "shader",
+   "x": 6440,
+   "y": 1396,
+   "settings": {
+    "code": "// The scraps that turn over with the hi-hats.\n// Each one first drops its shadow on what is there, farther away and softer the higher it is, and then covers it.\n// a is the picture so far, and its alpha says how high it lies. b has the cut pieces, and where each sheet is.\nconst LIGHT = vec2f(0.62, 0.78);\nconst PAPER = array<vec3f, 6>(vec3f(0.922, 0.863, 0.745), vec3f(0.017, 0.058, 0.462), vec3f(0.807, 0.056, 0.024), vec3f(0.930, 0.485, 0.027), vec3f(0.905, 0.402, 0.503), vec3f(0.005, 0.145, 0.078));\nfn seen(c: vec3f) -> vec3f { return pow(clamp(c, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)); }\nfn in_tile(q: vec2f) -> vec2f { return vec2f(q.x / 1.28 + 0.5, (q.y + 0.09) / 1.28); }\nfn row(i: i32, r: i32) -> vec4f { return textureLoad(image_b, vec2i(i, i32(size.y) - 1 - r), 0); }\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\n/** How far q is from the cut of a piece: along the edge, and out of it. */\nfn piece(kind: i32, q: vec2f) -> f32 {\n  let inside = clamp(q, vec2f(-0.63, -0.085), vec2f(0.63, 1.17)); let t = (in_tile(inside) + vec2f(f32(kind % 4), f32(kind / 4))) / vec2f(4.0, 2.0);\n  return b(t).a + length(q - inside);\n}\nconst THIN = 0.0185;\n/** The same in the picture, for a piece of this size. A strip is a tongue, which is as wide for each length. */\nfn sized(kind: i32, q: vec2f, size_: f32, across: f32) -> f32 {\n  if (kind == 8) { let t = clamp(q.y / size_, 0.0, 1.0); return max(max(abs(q.x) - THIN * (1.12 - 0.5 * abs(across) * t), q.y - size_ + 1.5 * across * q.x), -q.y); }\n  return piece(kind, vec2f(q.x * across, q.y) / size_) * size_;\n}\nstruct Sheet { place: vec4f, form: vec4f, look: vec4f }\nfn local(p: vec2f, place: vec4f) -> vec2f { let o = p - place.xy; return vec2f(dot(o, place.zw), dot(o, vec2f(place.w, -place.z))); }\n/** How far p is from the cut of a sheet. What is farther than reach doesn't matter. */\nfn far(i: i32, it: Sheet, p: vec2f, reach: f32) -> f32 {\n  let kind = i32(it.look.y + 0.5); var q = local(p, it.place);\n  if (kind == 9) {\n    // No two scraps are alike.\n    let n = f32(i % 6); let u = vec2f(q.x / abs(it.form.y), q.y) / it.form.x; let turn = 2.1 + 0.5 * sin(n * 2.3);\n    var d = dot(u, vec2f(0.0, 1.0)) - 0.5 - 0.15 * sin(n); d = max(d, dot(u, vec2f(cos(turn), -sin(turn))) - 0.42); d = max(d, dot(u, vec2f(-cos(turn + 0.3), -sin(turn + 0.3))) - 0.4 - 0.2 * sin(n * 5.0)); d = max(d, length(u) - 0.85 - 0.15 * cos(n * 3.0));\n    return d * it.form.x * max(abs(it.form.y), 0.35);\n  }\n  if (kind == 11) { let n = row(i, 3).x; return (q.y - 0.10 * sin(q.x * 4.3 + n * 2.1) - 0.045 * sin(q.x * 8.7 + n * 4.0)) * 0.85; }\n  if (kind == 10) {\n    var d = q.y + 0.0008 * sin(q.x * 31.0) + 0.0004 * sin(q.x * 73.0 + 1.0);\n    // Holes don't matter outside of the sheet, nor deep inside of it.\n    if (d > reach || q.y < -1.0) { return d; }\n    for (var k = 0; k < 10; k++) {\n      let line = row(i + 1 + k, 3); var h = local(p, line); if (k >= 3 && abs(h.x) > THIN + reach) { continue; }\n      let hole = row(i + 1 + k, 4); if (abs(h.x) > hole.x * 0.6 + THIN + reach || -h.y > hole.x * 1.1 + reach) { continue; }\n      h.y = max(-h.y, 0.012); d = max(d, -sized(i32(hole.z + 0.5), h, hole.x, hole.y));\n    }\n    return d;\n  }\n  let k = it.form.y; q.y = q.y / k; q.x = q.x / max(1.0 + it.form.z * q.y, 0.4);\n  // Turned all the way in, it lies in its hole, on the other side of the edge.\n  let d = sized(kind, q, it.form.x, row(i, 4).y);\n  return d * mix(max(abs(k), 0.12), 1.0, step(0.9, abs(k)));\n}\nvar<private> has_edge: bool;\n/** The paper at one place, as it is seen. An edge is as soft as wide says. */\nfn paper(before: vec4f, p: vec2f, wide: f32) -> vec4f {\n  var c = pow(before.rgb, vec3f(2.2)); var z = (before.a - 1.0) / 8.0; var on = p; var seed = -1.0;\n  for (var n = 0; n < 6; n++) {\n    let i = select(26 + n - 6, 26 + n, n < 6);\n    let round_it = row(i, 5); let off = p - round_it.xy; if (dot(off, off) >= round_it.z * round_it.z) { continue; }\n    let it = Sheet(row(i, 0), row(i, 1), row(i, 2)); let look = it.look; let kind = i32(look.y + 0.5);\n    let q = local(p, it.place); let u = clamp(q.y / it.form.y, select(0.0, -1.0, kind == 9) * it.form.x, it.form.x * 1.1);\n    let high = it.form.w + select(0.0, z, kind == 9) + max(select(u * look.x, 0.0, kind >= 10), -0.01);\n    // What goes is under what comes.\n    if (i < 13 && high + 0.012 < z) { continue; }\n    let gap = max(high - z, 0.0015);\n    // One soft shadow away from the lamp, and a softer one from the light of the room.\n    let soft = 0.0012 + gap * 0.62; let there = far(i, it, p - LIGHT * gap, soft);\n    let round_ = 0.004 + gap * 1.5; let here = far(i, it, p, round_);\n    let shade = 0.46 / (1.0 + 3.0 * max(gap - 0.09, 0.0)) * (1.0 - smoothstep(-soft, soft, there)) + 0.09 / (1.0 + 5.0 * max(gap - 0.09, 0.0)) * (1.0 - smoothstep(-round_, round_, here));\n    c *= 1.0 - shade * vec3f(0.84, 0.97, 0.95);\n    let covers = clamp(0.5 - here / wide, 0.0, 1.0); if (abs(here) < 2.5 / size.y) { has_edge = true; }\n    if (covers > 0.0) {\n      let tilt = 1.0 - 0.10 * abs(look.x) * step(f32(kind), 9.5);\n      c = mix(c, PAPER[i32(look.z + 0.5)] * tilt, covers); if (covers > 0.5) { z = high; on = q; seed = f32(i) * 7.3; }\n    }\n  }\n  // The grain goes along with the sheet.\n  if (seed > -0.5) {\n    let g = on * 1080.0 + seed * 31.0;\n    c *= 1.0 + 0.050 * (chance(floor(g)) - 0.5) + 0.055 * (cloud(g * 0.30) - 0.5) + 0.030 * (cloud(vec2f(g.x * 0.5 + g.y * 0.3, g.y * 0.12 - g.x * 0.07)) - 0.5) + 0.030 * (cloud(vec2f(g.x * 0.12 - g.y * 0.08, g.y * 0.45 + g.x * 0.2) + 40.0) - 0.5) + 0.040 * (cloud(g * 0.03) - 0.5);\n  }\n  return vec4f(seen(c), 1.0 + 8.0 * z);\n}\nfn color(uv: vec2f) -> vec4f {\n  let p = (uv - 0.5) * vec2f(aspect, 1.0); let pixel = 1.0 / size.y; let before = textureLoad(image_a, vec2i(uv * size), 0);\n  has_edge = false; let once = paper(before, p, pixel); if (!has_edge) { return once; }\n  // Where a cut runs through, eight places in the pixel make it smooth, and the shadows that end there too.\n  var sum = vec4f(0.0);\n  for (var i = 0; i < 8; i++) { sum += paper(before, p + (vec2f((f32(i) + 0.5) / 8.0, fract(f32(i) * 0.375 + 0.0625)) - 0.5) * pixel * 1.25, pixel * 0.4); }\n  return sum / 8.0;\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 56,
+     "output": 0
+    },
+    "1": {
+     "node": 53,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Scraps for the hi-hats"
+  },
+  {
+   "id": 58,
+   "kind": "screen",
+   "x": 6720,
+   "y": 1306,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 57,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Screen"
+  },
+  {
+   "id": 59,
+   "kind": "speaker",
+   "x": 280,
+   "y": 1391,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Speaker"
+  },
+  {
+   "id": 60,
+   "kind": "record",
+   "x": 6720,
+   "y": 1544,
+   "settings": {
+    "fps": 2,
+    "quality": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 57,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Record"
+  }
+ ],
+ "files": {}
+}

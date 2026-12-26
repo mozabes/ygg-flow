@@ -1,0 +1,513 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Shape shift",
+ "width": 1280,
+ "height": 720,
+ "length": 12,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "time",
+   "x": 280,
+   "y": 952,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "ellipse",
+   "x": 280,
+   "y": 714,
+   "settings": {
+    "width": 0.94,
+    "height": 0.94,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Disc"
+  },
+  {
+   "id": 3,
+   "kind": "fill",
+   "x": 560,
+   "y": 714,
+   "settings": {
+    "color": [
+     0.8941176470588236,
+     0.3411764705882353,
+     0.23921568627450981
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Red"
+  },
+  {
+   "id": 4,
+   "kind": "ellipse",
+   "x": 280,
+   "y": 1218,
+   "settings": {
+    "width": 0.07,
+    "height": 0.07,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {
+    "width": [
+     {
+      "time": 0,
+      "value": 0.02,
+      "ease": "smooth"
+     },
+     {
+      "time": 3,
+      "value": 0.09,
+      "ease": "smooth"
+     },
+     {
+      "time": 7,
+      "value": 0.09,
+      "ease": "smooth"
+     },
+     {
+      "time": 10,
+      "value": 0.02,
+      "ease": "smooth"
+     }
+    ]
+   },
+   "name": "Hole"
+  },
+  {
+   "id": 5,
+   "kind": "shapeCopies",
+   "x": 560,
+   "y": 1085,
+   "settings": {
+    "how": 2,
+    "count": 28,
+    "rows": 3,
+    "across": 0.2,
+    "up": 0,
+    "radius": 0.42,
+    "part": 1,
+    "each": 0,
+    "grow": 1,
+    "fade": 1,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 1,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 6
+    }
+   ],
+   "keys": {},
+   "name": "Around the edge"
+  },
+  {
+   "id": 6,
+   "kind": "combine",
+   "x": 840,
+   "y": 900,
+   "settings": {
+    "how": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    },
+    "1": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Disc with holes"
+  },
+  {
+   "id": 7,
+   "kind": "words",
+   "x": 0,
+   "y": 295,
+   "settings": {
+    "text": "SHAPE",
+    "font": 2,
+    "file": "",
+    "size": 0.5,
+    "spacing": 0,
+    "align": 1,
+    "decimals": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "SHAPE"
+  },
+  {
+   "id": 8,
+   "kind": "fill",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "color": [
+     0.9647058823529412,
+     0.9176470588235294,
+     0.8392156862745098
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Cream"
+  },
+  {
+   "id": 9,
+   "kind": "words",
+   "x": 0,
+   "y": 533,
+   "settings": {
+    "text": "SHIFT",
+    "font": 2,
+    "file": "",
+    "size": 0.5,
+    "spacing": 0,
+    "align": 1,
+    "decimals": 0,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "SHIFT"
+  },
+  {
+   "id": 10,
+   "kind": "fill",
+   "x": 280,
+   "y": 476,
+   "settings": {
+    "color": [
+     1,
+     0.8196078431372549,
+     0.4
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Yellow"
+  },
+  {
+   "id": 11,
+   "kind": "morph",
+   "x": 560,
+   "y": 357,
+   "settings": {
+    "amount": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    },
+    "1": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "amount": [
+     {
+      "time": 1,
+      "value": 0,
+      "ease": "smooth"
+     },
+     {
+      "time": 3.5,
+      "value": 1,
+      "ease": "smooth"
+     },
+     {
+      "time": 6.5,
+      "value": 1,
+      "ease": "smooth"
+     },
+     {
+      "time": 9,
+      "value": 0,
+      "ease": "smooth"
+     }
+    ]
+   },
+   "name": "One into the other"
+  },
+  {
+   "id": 12,
+   "kind": "ellipse",
+   "x": 0,
+   "y": 57,
+   "settings": {
+    "width": 0.02,
+    "height": 0.02,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Dot"
+  },
+  {
+   "id": 13,
+   "kind": "fill",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "color": [
+     0.11372549019607843,
+     0.16470588235294117,
+     0.26666666666666666
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Navy"
+  },
+  {
+   "id": 14,
+   "kind": "shapeCopies",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "how": 1,
+    "count": 34,
+    "rows": 16,
+    "across": 0.038,
+    "up": 0.038,
+    "radius": 0.3,
+    "part": 1,
+    "each": 0,
+    "grow": 1,
+    "fade": 1,
+    "x": 0,
+    "y": 0,
+    "turn": 30
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "y": [
+     {
+      "time": 0,
+      "value": -0.75,
+      "ease": "smooth"
+     },
+     {
+      "time": 6,
+      "value": 0.05,
+      "ease": "smooth"
+     },
+     {
+      "time": 12,
+      "value": -0.75,
+      "ease": "smooth"
+     }
+    ]
+   },
+   "name": "Many dots"
+  },
+  {
+   "id": 15,
+   "kind": "shapeMask",
+   "x": 840,
+   "y": 179,
+   "settings": {
+    "invert": 0,
+    "soft": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    },
+    "1": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Dots in the word"
+  },
+  {
+   "id": 16,
+   "kind": "shapeLayers",
+   "x": 1120,
+   "y": 430,
+   "settings": {
+    "fourthBlend": 0,
+    "fourth": 1,
+    "thirdBlend": 0,
+    "third": 0.85,
+    "secondBlend": 0,
+    "second": 1,
+    "firstBlend": 0,
+    "first": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 11,
+     "output": 0
+    },
+    "2": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All of it"
+  },
+  {
+   "id": 17,
+   "kind": "gradient",
+   "x": 1120,
+   "y": 752,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.11372549019607843,
+     0.16470588235294117,
+     0.26666666666666666
+    ],
+    "middle": [
+     0.11372549019607843,
+     0.16470588235294117,
+     0.26666666666666666
+    ],
+    "to": [
+     0.0784313725490196,
+     0.11372549019607843,
+     0.19215686274509805
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Behind"
+  },
+  {
+   "id": 18,
+   "kind": "blend",
+   "x": 1400,
+   "y": 591,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    },
+    "1": {
+     "node": 16,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 19,
+   "kind": "screen",
+   "x": 1680,
+   "y": 591,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 18,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

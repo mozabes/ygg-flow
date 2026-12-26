@@ -1,0 +1,1630 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Whorl",
+ "width": 1920,
+ "height": 1080,
+ "length": 128,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 789,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 1027,
+   "settings": {
+    "bands": 1,
+    "low": 110,
+    "high": 200,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump"
+  },
+  {
+   "id": 3,
+   "kind": "overTime",
+   "x": 560,
+   "y": 1027,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump, 0 to 1"
+  },
+  {
+   "id": 4,
+   "kind": "beat",
+   "x": 840,
+   "y": 1027,
+   "settings": {
+    "jump": 1.05,
+    "gap": 0.2,
+    "floor": 0.75
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Kick"
+  },
+  {
+   "id": 5,
+   "kind": "envelope",
+   "x": 1680,
+   "y": 1264,
+   "settings": {
+    "rise": 0.03,
+    "stay": 0,
+    "fall": 0.4,
+    "curve": 2.2
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shove"
+  },
+  {
+   "id": 6,
+   "kind": "envelope",
+   "x": 2800,
+   "y": 1099,
+   "settings": {
+    "rise": 0.15,
+    "stay": 0,
+    "fall": 0.4,
+    "curve": 1.3
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Swell"
+  },
+  {
+   "id": 7,
+   "kind": "envelope",
+   "x": 1120,
+   "y": 1205,
+   "settings": {
+    "rise": 0.1,
+    "stay": 0.7,
+    "fall": 1.4,
+    "curve": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums go on"
+  },
+  {
+   "id": 8,
+   "kind": "smooth",
+   "x": 1400,
+   "y": 1205,
+   "settings": {
+    "rise": 0.15,
+    "fall": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums"
+  },
+  {
+   "id": 9,
+   "kind": "timer",
+   "x": 1960,
+   "y": 1108,
+   "settings": {
+    "seconds": 2.5,
+    "curve": 0,
+    "again": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums are out"
+  },
+  {
+   "id": 10,
+   "kind": "count",
+   "x": 2240,
+   "y": 1250,
+   "settings": {
+    "until": 0,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Breaks so far"
+  },
+  {
+   "id": 11,
+   "kind": "hold",
+   "x": 2520,
+   "y": 1204,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums are back"
+  },
+  {
+   "id": 12,
+   "kind": "spring",
+   "x": 2800,
+   "y": 1337,
+   "settings": {
+    "speed": 0.5,
+    "bounce": 0.12
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Inside out"
+  },
+  {
+   "id": 13,
+   "kind": "spectrum",
+   "x": 1120,
+   "y": 967,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 14,
+   "kind": "overTime",
+   "x": 1400,
+   "y": 967,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass, 0 to 1"
+  },
+  {
+   "id": 15,
+   "kind": "smooth",
+   "x": 1680,
+   "y": 1026,
+   "settings": {
+    "rise": 0.06,
+    "fall": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass, softer"
+  },
+  {
+   "id": 16,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 789,
+   "settings": {
+    "bands": 1,
+    "low": 7000,
+    "high": 15000,
+    "gain": 3,
+    "fall": 0.03
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats"
+  },
+  {
+   "id": 17,
+   "kind": "overTime",
+   "x": 560,
+   "y": 789,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 16,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats, 0 to 1"
+  },
+  {
+   "id": 18,
+   "kind": "smooth",
+   "x": 3360,
+   "y": 699,
+   "settings": {
+    "rise": 0.01,
+    "fall": 0.09
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shiver"
+  },
+  {
+   "id": 19,
+   "kind": "beat",
+   "x": 840,
+   "y": 789,
+   "settings": {
+    "jump": 1.2,
+    "gap": 0.1,
+    "floor": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "A hi-hat"
+  },
+  {
+   "id": 20,
+   "kind": "envelope",
+   "x": 1120,
+   "y": 491,
+   "settings": {
+    "rise": 0.05,
+    "stay": 1,
+    "fall": 1,
+    "curve": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 19,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats go on"
+  },
+  {
+   "id": 21,
+   "kind": "smooth",
+   "x": 1400,
+   "y": 491,
+   "settings": {
+    "rise": 0.35,
+    "fall": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 20,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lively"
+  },
+  {
+   "id": 22,
+   "kind": "spectrum",
+   "x": 1120,
+   "y": 729,
+   "settings": {
+    "bands": 24,
+    "low": 240,
+    "high": 1100,
+    "gain": 2,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches"
+  },
+  {
+   "id": 23,
+   "kind": "smooth",
+   "x": 2240,
+   "y": 508,
+   "settings": {
+    "rise": 0.3,
+    "fall": 0.6
+   },
+   "inputs": {
+    "0": {
+     "node": 22,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Chord"
+  },
+  {
+   "id": 24,
+   "kind": "overTime",
+   "x": 2520,
+   "y": 578,
+   "settings": {
+    "how": 3,
+    "seconds": 14
+   },
+   "inputs": {
+    "0": {
+     "node": 23,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches, 0 to 1"
+  },
+  {
+   "id": 25,
+   "kind": "formula",
+   "x": 2800,
+   "y": 474,
+   "settings": {
+    "code": "n1 = (a1 + a2 + a3) / 3\nn2 = (a4 + a5 + a6) / 3\nn3 = (a7 + a8 + a9) / 3\nn4 = (a10 + a11 + a12) / 3\nn5 = (a13 + a14 + a15) / 3\nn6 = (a16 + a17 + a18) / 3\nn7 = (a19 + a20 + a21) / 3\nn8 = (a22 + a23 + a24) / 3"
+   },
+   "inputs": {
+    "0": {
+     "node": 24,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Eight notes"
+  },
+  {
+   "id": 26,
+   "kind": "channels",
+   "x": 3080,
+   "y": 405,
+   "settings": {
+    "how": 2,
+    "first": 1,
+    "count": 8
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Strongest note"
+  },
+  {
+   "id": 27,
+   "kind": "formula",
+   "x": 3360,
+   "y": 350,
+   "settings": {
+    "code": "n1 = pow(a1 / max(b, 0.02), 4)\nn2 = pow(a2 / max(b, 0.02), 4)\nn3 = pow(a3 / max(b, 0.02), 4)\nn4 = pow(a4 / max(b, 0.02), 4)\nn5 = pow(a5 / max(b, 0.02), 4)\nn6 = pow(a6 / max(b, 0.02), 4)\nn7 = pow(a7 / max(b, 0.02), 4)\nn8 = pow(a8 / max(b, 0.02), 4)"
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    },
+    "1": {
+     "node": 26,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Notes"
+  },
+  {
+   "id": 28,
+   "kind": "formula",
+   "x": 3640,
+   "y": 433,
+   "settings": {
+    "code": "arch = clamp(((0.05 * a1 + 0.95 * a2 + 0.55 * a3 + 0.2 * a4 + 0.8 * a5 + 0.4 * a6 + 1 * a7 + 0 * a8 + 0.01) / (1 * a1 + 1 * a2 + 1 * a3 + 1 * a4 + 1 * a5 + 1 * a6 + 1 * a7 + 1 * a8 + 0.02) - 0.5) * 2 + 0.5, 0, 1)\nribs = clamp(((0.7 * a1 + 0.2 * a2 + 1 * a3 + 0.4 * a4 + 0 * a5 + 0.9 * a6 + 0.5 * a7 + 0.1 * a8 + 0.01) / (1 * a1 + 1 * a2 + 1 * a3 + 1 * a4 + 1 * a5 + 1 * a6 + 1 * a7 + 1 * a8 + 0.02) - 0.5) * 2 + 0.5, 0, 1)\ninner = clamp(((0 * a1 + 0.35 * a2 + 0.2 * a3 + 0.55 * a4 + 0.45 * a5 + 0.8 * a6 + 0.65 * a7 + 1 * a8 + 0.01) / (1 * a1 + 1 * a2 + 1 * a3 + 1 * a4 + 1 * a5 + 1 * a6 + 1 * a7 + 1 * a8 + 0.02) - 0.5) * 2 + 0.5, 0, 1)"
+   },
+   "inputs": {
+    "0": {
+     "node": 27,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "What they choose"
+  },
+  {
+   "id": 29,
+   "kind": "overTime",
+   "x": 1400,
+   "y": 729,
+   "settings": {
+    "how": 0,
+    "seconds": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 22,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The last second"
+  },
+  {
+   "id": 30,
+   "kind": "delay",
+   "x": 1680,
+   "y": 522,
+   "settings": {
+    "seconds": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 29,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The second before"
+  },
+  {
+   "id": 31,
+   "kind": "formula",
+   "x": 1960,
+   "y": 456,
+   "settings": {
+    "code": "d1 = abs(a1 - b1)\nd2 = abs(a2 - b2)\nd3 = abs(a3 - b3)\nd4 = abs(a4 - b4)\nd5 = abs(a5 - b5)\nd6 = abs(a6 - b6)\nd7 = abs(a7 - b7)\nd8 = abs(a8 - b8)\nd9 = abs(a9 - b9)\nd10 = abs(a10 - b10)\nd11 = abs(a11 - b11)\nd12 = abs(a12 - b12)\nd13 = abs(a13 - b13)\nd14 = abs(a14 - b14)\nd15 = abs(a15 - b15)\nd16 = abs(a16 - b16)\nd17 = abs(a17 - b17)\nd18 = abs(a18 - b18)\nd19 = abs(a19 - b19)\nd20 = abs(a20 - b20)\nd21 = abs(a21 - b21)\nd22 = abs(a22 - b22)\nd23 = abs(a23 - b23)\nd24 = abs(a24 - b24)"
+   },
+   "inputs": {
+    "0": {
+     "node": 29,
+     "output": 0
+    },
+    "1": {
+     "node": 30,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Difference"
+  },
+  {
+   "id": 32,
+   "kind": "channels",
+   "x": 2240,
+   "y": 234,
+   "settings": {
+    "how": 4,
+    "first": 1,
+    "count": 24
+   },
+   "inputs": {
+    "0": {
+     "node": 31,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All differences"
+  },
+  {
+   "id": 33,
+   "kind": "channels",
+   "x": 2240,
+   "y": 746,
+   "settings": {
+    "how": 4,
+    "first": 1,
+    "count": 24
+   },
+   "inputs": {
+    "0": {
+     "node": 29,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All pitches"
+  },
+  {
+   "id": 34,
+   "kind": "formula",
+   "x": 2520,
+   "y": 312,
+   "settings": {
+    "code": "x = a / max(b, 0.01)"
+   },
+   "inputs": {
+    "0": {
+     "node": 32,
+     "output": 0
+    },
+    "1": {
+     "node": 33,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How new it sounds"
+  },
+  {
+   "id": 35,
+   "kind": "beat",
+   "x": 2800,
+   "y": 208,
+   "settings": {
+    "jump": 1.3,
+    "gap": 2.2,
+    "floor": 0.17
+   },
+   "inputs": {
+    "0": {
+     "node": 34,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "New harmony"
+  },
+  {
+   "id": 36,
+   "kind": "hold",
+   "x": 3920,
+   "y": 266,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 28,
+     "output": 0
+    },
+    "1": {
+     "node": 35,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pattern"
+  },
+  {
+   "id": 37,
+   "kind": "count",
+   "x": 3640,
+   "y": 167,
+   "settings": {
+    "until": 2,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 35,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Harmonies so far"
+  },
+  {
+   "id": 38,
+   "kind": "formula",
+   "x": 3920,
+   "y": 0,
+   "settings": {
+    "code": "which = floor(t / 32) * 2 + a"
+   },
+   "inputs": {
+    "0": {
+     "node": 37,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Colors"
+  },
+  {
+   "id": 39,
+   "kind": "envelope",
+   "x": 3080,
+   "y": 139,
+   "settings": {
+    "rise": 0.9,
+    "stay": 0.1,
+    "fall": 0.6,
+    "curve": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 35,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Birth"
+  },
+  {
+   "id": 40,
+   "kind": "mix",
+   "x": 1680,
+   "y": 760,
+   "settings": {
+    "how": 2,
+    "amount": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    },
+    "1": {
+     "node": 21,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums and hi-hats"
+  },
+  {
+   "id": 41,
+   "kind": "formula",
+   "x": 1960,
+   "y": 842,
+   "settings": {
+    "code": "speed = 0.045 + b * (0.2 + 0.4 * b2) + (3 + 0.9 * b2) * a"
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    },
+    "1": {
+     "node": 40,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Falling"
+  },
+  {
+   "id": 42,
+   "kind": "smooth",
+   "x": 3360,
+   "y": 937,
+   "settings": {
+    "rise": 0.12,
+    "fall": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Falling, softer"
+  },
+  {
+   "id": 43,
+   "kind": "accumulate",
+   "x": 2240,
+   "y": 984,
+   "settings": {
+    "times": 1,
+    "wrap": 37.6991118
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Fallen"
+  },
+  {
+   "id": 44,
+   "kind": "formula",
+   "x": 1960,
+   "y": 1374,
+   "settings": {
+    "code": "speed = 0.01 + 0.22 * a * b"
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Turning"
+  },
+  {
+   "id": 45,
+   "kind": "accumulate",
+   "x": 2240,
+   "y": 1516,
+   "settings": {
+    "times": 1,
+    "wrap": 6.2831853
+   },
+   "inputs": {
+    "0": {
+     "node": 44,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Turned"
+  },
+  {
+   "id": 46,
+   "kind": "mix",
+   "x": 2520,
+   "y": 1470,
+   "settings": {
+    "how": 2,
+    "amount": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 43,
+     "output": 0
+    },
+    "1": {
+     "node": 45,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Fallen and turned"
+  },
+  {
+   "id": 47,
+   "kind": "formula",
+   "x": 2800,
+   "y": 1575,
+   "settings": {
+    "code": "fallen = floor(a * 32)\nrest = fract(a * 32)\nturned = floor(a2 * 32)\nmore = fract(a2 * 32)"
+   },
+   "inputs": {
+    "0": {
+     "node": 46,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In two parts"
+  },
+  {
+   "id": 48,
+   "kind": "mix",
+   "x": 2520,
+   "y": 938,
+   "settings": {
+    "how": 2,
+    "amount": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass and drums"
+  },
+  {
+   "id": 49,
+   "kind": "formula",
+   "x": 2800,
+   "y": 833,
+   "settings": {
+    "code": "twist = 0.12 + 0.35 * a\nbend = 0.05 + 0.16 * a"
+   },
+   "inputs": {
+    "0": {
+     "node": 48,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bend"
+  },
+  {
+   "id": 50,
+   "kind": "spring",
+   "x": 3080,
+   "y": 764,
+   "settings": {
+    "speed": 1.4,
+    "bounce": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 49,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bending"
+  },
+  {
+   "id": 51,
+   "kind": "formula",
+   "x": 3080,
+   "y": 1402,
+   "settings": {
+    "code": "turn = a - 2 * floor(a / 2)\nrelief = 0.85 + 0.35 * b"
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    },
+    "1": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Relief"
+  },
+  {
+   "id": 52,
+   "kind": "formula",
+   "x": 3080,
+   "y": 1136,
+   "settings": {
+    "code": "calm = 1 - a"
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Calm"
+  },
+  {
+   "id": 53,
+   "kind": "smooth",
+   "x": 3360,
+   "y": 1175,
+   "settings": {
+    "rise": 1.2,
+    "fall": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Calm, softer"
+  },
+  {
+   "id": 54,
+   "kind": "formula",
+   "x": 3360,
+   "y": 49,
+   "settings": {
+    "code": "place = -6.5 + 5 * (1 - (1 - a) * (1 - a))"
+   },
+   "inputs": {
+    "0": {
+     "node": 39,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How far the new one is"
+  },
+  {
+   "id": 55,
+   "kind": "formula",
+   "x": 3920,
+   "y": 1330,
+   "settings": {
+    "code": "ax = -0.40 + 0.13 * sin(t * 6.2831853 / 128 * 5) + 0.06 * sin(t * 6.2831853 / 128 * 11 + 1) - 0.36 * a\nay = 0.13 + 0.12 * cos(t * 6.2831853 / 128 * 7) + 0.05 * sin(t * 6.2831853 / 128 * 13) + 0.12 * a\nbx = 0.42 + 0.12 * sin(t * 6.2831853 / 128 * 6 + 2) + 0.05 * sin(t * 6.2831853 / 128 * 13) + 0.38 * a\nby = -0.15 + 0.13 * sin(t * 6.2831853 / 128 * 8 + 1) + 0.04 * cos(t * 6.2831853 / 128 * 11) - 0.14 * a"
+   },
+   "inputs": {
+    "0": {
+     "node": 53,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where the points go"
+  },
+  {
+   "id": 56,
+   "kind": "mouse",
+   "x": 3920,
+   "y": 1064,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Mouse"
+  },
+  {
+   "id": 57,
+   "kind": "formula",
+   "x": 4200,
+   "y": 1197,
+   "settings": {
+    "code": "ax = mix(b, a * 0.8889, min(1, (abs(a) + abs(a2)) * 1000))\nay = mix(b2, 0 - a2 * 0.5, min(1, (abs(a) + abs(a2)) * 1000))\nbx = b3\nby = b4"
+   },
+   "inputs": {
+    "0": {
+     "node": 56,
+     "output": 0
+    },
+    "1": {
+     "node": 55,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The mouse takes one"
+  },
+  {
+   "id": 58,
+   "kind": "spring",
+   "x": 4480,
+   "y": 1197,
+   "settings": {
+    "speed": 0.9,
+    "bounce": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 57,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Two points"
+  },
+  {
+   "id": 59,
+   "kind": "shader",
+   "x": 3080,
+   "y": 1668,
+   "settings": {
+    "code": "// Puts four numbers into column 1 of 4, beside those that came in, for Memory and Carving to read.\nfn color(uv: vec2f) -> vec4f { if (i32(uv.x * 4.0) == 0) { return vec4f(x, y, z, w); } return a(uv); }",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 47,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 47,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 47,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 47,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Numbers 1"
+  },
+  {
+   "id": 60,
+   "kind": "shader",
+   "x": 3360,
+   "y": 1413,
+   "settings": {
+    "code": "// Puts four numbers into column 2 of 4, beside those that came in, for Memory and Carving to read.\nfn color(uv: vec2f) -> vec4f { if (i32(uv.x * 4.0) == 1) { return vec4f(x, y, z, w); } return a(uv); }",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 59,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 50,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 50,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 51,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 51,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Numbers 2"
+  },
+  {
+   "id": 61,
+   "kind": "shader",
+   "x": 3640,
+   "y": 813,
+   "settings": {
+    "code": "// Puts four numbers into column 3 of 4, beside those that came in, for Memory and Carving to read.\nfn color(uv: vec2f) -> vec4f { if (i32(uv.x * 4.0) == 2) { return vec4f(x, y, z, w); } return a(uv); }",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 60,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 18,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 53,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 42,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 54,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Numbers 3"
+  },
+  {
+   "id": 62,
+   "kind": "shader",
+   "x": 3920,
+   "y": 532,
+   "settings": {
+    "code": "// Puts four numbers into column 4 of 4, beside those that came in, for Memory and Carving to read.\nfn color(uv: vec2f) -> vec4f { if (i32(uv.x * 4.0) == 3) { return vec4f(x, y, z, w); } return a(uv); }",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 61,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 21,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Numbers 4"
+  },
+  {
+   "id": 63,
+   "kind": "feedback",
+   "x": 3920,
+   "y": 798,
+   "settings": {
+    "keep": 1,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 64,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Memory before"
+  },
+  {
+   "id": 64,
+   "kind": "shader",
+   "x": 4200,
+   "y": 399,
+   "settings": {
+    "code": "// What the stream is made of. Across is a place in the stream, and what is written there travels with it.\n// The rows are the pattern, and then its three colors. a is the memory before, and b the numbers.\n// x, y and z are the pattern that the notes chose, and w is which colors are next.\nfn number(i: i32) -> f32 { return b(vec2f((f32(i / 4) + 0.5) / 4.0, 0.5))[i % 4]; }\nconst TURN = 6.2831853; const LOOP = 37.6991118;\n\nconst COLORS = array<vec3f, 24>(vec3f(0.0097, 0.0189, 0.1573), vec3f(0.5860, 0.0564, 0.0189), vec3f(0.6187, 0.4878, 0.2549), vec3f(0.1275, 0.0066, 0.0210), vec3f(0.0097, 0.2801, 0.2590), vec3f(0.7227, 0.3297, 0.0278), vec3f(0.0078, 0.1480, 0.0963), vec3f(0.7667, 0.1390, 0.2590), vec3f(0.7227, 0.5054, 0.1062), vec3f(0.5605, 0.2888, 0.0189), vec3f(0.0528, 0.0170, 0.1139), vec3f(0.3392, 0.5605, 0.4313), vec3f(0.2047, 0.0135, 0.0546), vec3f(0.0658, 0.1701, 0.4878), vec3f(0.7519, 0.3686, 0.2310), vec3f(0.0078, 0.0869, 0.1905), vec3f(0.6320, 0.1636, 0.0152), vec3f(0.4313, 0.5295, 0.3889), vec3f(0.0461, 0.0135, 0.0963), vec3f(0.2977, 0.3838, 0.0385), vec3f(0.7299, 0.1975, 0.1113), vec3f(0.4423, 0.0658, 0.0210), vec3f(0.0078, 0.1062, 0.1220), vec3f(0.6941, 0.4762, 0.2047));\nfn chance(i: f32) -> f32 { return fract(sin(i * 91.17 + 3.1) * 43758.5453); }\nfn made(row: i32, pattern: vec3f, which: f32) -> vec4f {\n  if (row == 0) { return vec4f(pattern, 1.0); }\n  return vec4f(COLORS[(i32(round(which)) % 8) * 3 + row - 1], 1.0);\n}\nfn color(uv: vec2f) -> vec4f {\n  let row = i32(uv.y * 4.0); let before = a(uv);\n  // Feedback takes this little away each time, and here it has to stay.\n  let kept = before + 0.0008;\n  // Before the first note, it is as if some harmonies had passed.\n  if (before.a < 0.5) { let part = floor(uv.x * 9.0); return made(row, vec3f(chance(part), chance(part + 7.0), chance(part + 13.0)), part % 2.0); }\n  let fallen = (number(0) + number(1)) / 32.0; var place = uv.x * LOOP + fallen; place -= LOOP * floor(place / LOOP + 0.5);\n  if (place < number(11)) { return made(row, vec3f(x, y, z), w); }\n  return kept;\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 63,
+     "output": 0
+    },
+    "1": {
+     "node": 62,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 36,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 36,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 36,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 38,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Memory"
+  },
+  {
+   "id": 65,
+   "kind": "shader",
+   "x": 4480,
+   "y": 399,
+   "settings": {
+    "code": "// The same, but one pattern becomes the other over a stretch of the stream, as an arch can't have a step in it. The colors change from one petal to the next.\nfn color(uv: vec2f) -> vec4f {\n  if (uv.y > 0.25) { return a(uv); }\n  var sum = vec4f(0.0); var all = 0.0; let texel = floor(uv.x * size.x);\n  // Each look-up lies between two pixels.\n  for (var i = -20; i <= 20; i++) { let o = f32(i) * max(2.0, round(size.x * 0.0012)); let part = 1.0 + cos(f32(i) * 0.1495); sum += a(vec2f(fract((texel + 1.0 + o) / size.x), 0.125)) * part; all += part; }\n  return sum / all;\n}",
+    "x": 0.5,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 64,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Memory, softer"
+  },
+  {
+   "id": 66,
+   "kind": "shader",
+   "x": 4760,
+   "y": 709,
+   "settings": {
+    "code": "// For each pixel: where in the stream it is, how the stream is carved there, and how light falls on that.\n// a is the memory, with the pattern and the colors of each part of the stream. b is the numbers.\n// x and y are one of the two points, and z and w are the other one.\nfn number(i: i32) -> f32 { return b(vec2f((f32(i / 4) + 0.5) / 4.0, 0.5))[i % 4]; }\nconst TURN = 6.2831853; const LOOP = 37.6991118;\n\nfn times(p: vec2f, q: vec2f) -> vec2f { return vec2f(p.x * q.x - p.y * q.y, p.x * q.y + p.y * q.x); }\nfn over(p: vec2f, q: vec2f) -> vec2f { return vec2f(p.x * q.x + p.y * q.y, p.y * q.x - p.x * q.y) / max(dot(q, q), 1e-12); }\nfn chance(i: f32) -> f32 { return fract(sin(i * 57.31 + 1.7) * 43758.5453); }\nvar<private> fallen: f32; var<private> turned: f32; var<private> twist: f32; var<private> bend: f32; var<private> hats: f32; var<private> calm: f32;\nvar<private> pattern: vec3f; var<private> fine: vec4f;\n\n// How high it is, how far behind its own rim and before the next one, how far to the side, and which petal it is.\nstruct Cut { high: f32, lip: f32, ahead: f32, side: f32, key: f32 }\n// One layer of petals that lie over each other. The rim of each is an arch with mouldings that step down into a hollow, and flutes fan out from its root.\nfn cut(q: vec2f, arch: f32, flutes: f32) -> Cut {\n  var best = Cut(-1.0, 0.0, 0.0, 0.0, 0.0); let first = floor(q.x); var ahead = 9.0;\n  for (var k = 2.0; k > -1.5; k -= 1.0) {\n    let row = first + k; let across = q.y + 0.5 * row; let column = floor(across + 0.5); let side = across - column; let far = abs(2.0 * side);\n    let lip = q.x - row + arch * (1.0 - far * mix(far, 1.0, 0.35));\n    if (lip <= 0.0) { ahead = min(ahead, -lip); continue; }\n    let step_ = lip * 6.0; let part = fract(step_); let mould = (floor(step_) + smoothstep(0.5, 0.95, part)) / 6.0;\n    let deep = mix(max(lip - 0.1, 0.0), mould, (1.0 - smoothstep(0.45, 0.8, lip)) * (1.0 - flutes));\n    let fan = abs(sin(side * 3.0 * TURN)) * smoothstep(0.05, 0.4, lip) * (1.0 - 0.5 * far);\n    let high = smoothstep(0.0, 0.05, lip) * (0.12 + 0.88 * exp(-1.9 * deep) * (1.0 - 0.45 * far * far) + 0.26 * flutes * fan * exp(-0.8 * lip));\n    if (best.high >= 0.0) { ahead = 0.0; } // a petal above it reaches over this place\n    if (high > best.high) { best = Cut(high, lip, ahead, side, 4.0 * row + 2.0 * column + (row - 2.0 * floor(row * 0.5))); }\n  }\n  return best;\n}\n// From a place in w to the grid of petals. Whole numbers of them go around, and rows shift by whole pairs, so it closes.\nfn grid(at: vec2f) -> vec2f {\n  var p = vec2f(at.x - fallen, at.y + turned + twist * at.x);\n  p += bend * vec2f(sin(p.y + p.x), cos(p.y - p.x + 2.0) + 0.4 * sin(2.0 * p.x + p.y));\n  return vec2f(5.0 * p.x - 2.0 * p.y, 5.0 * p.y + 2.0 * p.x) / TURN;\n}\n// Three small petals lie along each large one, and each finer layer lies across the one above it.\nfn smaller(q: vec2f, one: Cut) -> vec2f { return 3.0 * q + vec2f(0.9 * one.high, 0.0); }\nfn finer(q: vec2f, way: f32, it: Cut) -> vec2f { return vec2f(q.x - 2.0 * way * q.y + 0.6 * it.high, q.y + 2.0 * way * q.x); }\n// The rims stay smooth, and the hollows are carved again.\nfn inside(it: Cut) -> f32 { return smoothstep(0.13, 0.5, it.lip) * smoothstep(0.02, 0.4, it.ahead); }\n// The two large layers are enough for what hides what. The second one only counts where it could reach this level.\nfn rough(at: vec2f, level: f32) -> f32 {\n  let q = grid(at); let one = cut(q, pattern.x, pattern.y); if (one.high + 0.44 < level) { return one.high; }\n  let two = cut(smaller(q, one), pattern.z, 1.0 - pattern.y);\n  return one.high * fine.x + 0.44 * two.high * fine.y * inside(one);\n}\nstruct Place { high: f32, one: Cut, two: Cut, three: Cut }\nfn whole(at: vec2f) -> Place {\n  let q = grid(at); let one = cut(q, pattern.x, pattern.y); let q2 = smaller(q, one);\n  let two = cut(q2, pattern.z, 1.0 - pattern.y); let q3 = finer(q2, 1.0, two);\n  let three = cut(q3 + hats * vec2f(0.35 * sin(TURN * q2.y), 0.35 * sin(TURN * q2.x)), pattern.x, pattern.y);\n  let four = cut(finer(q3, -1.0, three) + hats * vec2f(0.6 * sin(TURN * q3.y), 0.0), pattern.z, 0.5);\n  let within = inside(one); let more = within * inside(two);\n  return Place(one.high * fine.x + 0.44 * two.high * fine.y * within + 0.12 * three.high * fine.z * more + 0.04 * four.high * fine.w * more, one, two, three);\n}\nfn color(uv: vec2f) -> vec4f {\n  let wide = vec2f(aspect, 1.0); let screen = (uv - 0.5) * wide; let A = vec2f(x, y); let B = vec2f(z, w);\n  fallen = (number(0) + number(1)) / 32.0; turned = (number(2) + number(3)) / 32.0;\n  twist = number(4); bend = number(5); let relief = number(7); hats = number(8); calm = number(9); let speed = number(10);\n\n  // The points lie on a ball, seen flat. Turning the ball by half a turn about another axis makes them trade places, and near and far as well.\n  let angle = number(6) * TURN * 0.5; let e = vec2f(cos(angle), sin(angle)); let half = (A - B) * 0.5;\n  let place = over(screen - (A + B) * 0.5, half); const H = 1.35; let c = vec2f(0.0, H); let d = vec2f(0.0, -1.0 / H);\n  let m11 = c - times(d, e); let m12 = e - vec2f(1.0, 0.0); let m21 = vec2f(1.0, 0.0) - e; let m22 = times(c, e) - d;\n  let up1 = m11 - m21; let low1 = m11 + m21; let up = times(up1, place) + m12 - m22; let low = times(low1, place) + m12 + m22;\n  let ratio = over(up, low); let at = vec2f(0.5 * log(max(dot(ratio, ratio), 1e-20)), atan2(ratio.y, ratio.x));\n  let grow = over(over(up1, up) - over(low1, low), half); let scale = length(grow); let way = grow / max(scale, 1e-6);\n\n  // What is too small for the pixels, or passes too fast, fades out.\n  let pixel = scale / size.y; let small = max(pixel, speed / 60.0 * 0.45) * 0.857;\n  fine = 1.0 - smoothstep(vec4f(0.16), vec4f(0.42), small * vec4f(1.0, 3.0, 6.7, 15.0));\n  let lively = number(12) * (1.0 - 0.7 * calm); fine *= vec4f(1.0, 0.45 + 0.55 * lively, 0.12 + 0.88 * lively, lively);\n  let stream = at.x - fallen;\n  pattern = a(vec2f(fract(stream / LOOP), 0.125)).xyz;\n  pattern = vec3f(mix(0.25, 1.0, pattern.x), pattern.y, mix(0.3, 1.0, pattern.z));\n\n  // We look into the stream at an angle, so what is high hides what is behind it.\n  let lean = vec2f(0.5, 0.12) * relief; var over_it = 1.12; var under = 0.0;\n  for (var i = 1; i <= 40; i++) {\n    under = 1.12 - 0.028 * f32(i);\n    if (rough(at + lean * (under - 0.5), under) >= under) { break; }\n    over_it = under;\n  }\n  for (var i = 0; i < 8; i++) { let middle = 0.5 * (over_it + under); if (rough(at + lean * (middle - 0.5), middle) >= middle) { under = middle; } else { over_it = middle; } }\n  let hit = at + lean * (0.5 * (over_it + under) - 0.5);\n  let it = whole(hit); let step_ = max(pixel * 0.8, 0.004); const HIGH = 0.62;\n  var slope = vec2f(whole(hit + vec2f(step_, 0.0)).high - it.high, whole(hit + vec2f(0.0, step_)).high - it.high) / step_ * HIGH * relief;\n  slope *= min(1.0, 2.6 / max(length(slope), 1e-4)); // a cliff is no steeper than this, or its edge would sparkle\n  let across = vec2f(way.x * slope.x + way.y * slope.y, way.x * slope.y - way.y * slope.x);\n  let normal = normalize(vec3f(-across, 1.0));\n\n  let sun = normalize(vec3f(-0.62, -0.55, 0.62)); let toward = times(way, sun.xy) ; var shade = 1.0;\n  for (var i = 0; i < 7; i++) {\n    let far = 0.06 + 0.10 * f32(i) * (1.0 + 0.12 * f32(i)); let ray = it.high * 0.97 + far / (HIGH * relief); if (ray > 1.12) { break; } let above = rough(hit + toward * far, ray) - ray;\n    shade = min(shade, 1.0 - clamp(above * 7.0 / (1.0 + 4.0 * far), 0.0, 1.0));\n  }\n\n  // Each petal has the colors from where it is in the stream, so a new harmony comes in petal by petal.\n  let own = (stream + hit.x - at.x - it.one.lip * 1.0) / LOOP; let first = a(vec2f(fract(own), 0.375)).rgb; let second = a(vec2f(fract(own), 0.625)).rgb; let inlay = a(vec2f(fract(own), 0.875)).rgb;\n  let luck = chance(it.one.key - 174.0 * floor(it.one.key / 174.0));\n  let swap = step(0.7, luck); let face = mix(first, second, swap); let hollow = mix(second, first, swap);\n  var paint = mix(face, hollow, smoothstep(0.35, 0.75, it.one.lip) * 0.9);\n  paint = mix(paint, mix(face, inlay, 0.35), smoothstep(0.10, 0.02, it.two.lip) * fine.y * inside(it.one) * 0.8);\n  // The rim is a thin inlay, and where paint lies deep it is darker and richer.\n  let rim = max(smoothstep(0.105, 0.09, it.one.lip), smoothstep(0.02, 0.0, it.one.ahead)); paint = mix(paint, inlay, rim * fine.x);\n  let deep = smoothstep(0.12, 0.85, it.high) * mix(1.0, 0.35, smoothstep(0.03, 0.0, it.one.lip)) * mix(0.3, 1.0, smoothstep(0.0, 0.45, it.one.ahead)); // it is dark below a rim paint = pow(paint, vec3f(mix(1.5, 1.0, deep)));\n  let lit = max(dot(normal, sun), 0.0) * mix(0.06, 1.0, shade); let sky = 0.20 - 0.14 * normal.y;\n  let shine = pow(max(dot(reflect(-sun, normal), vec3f(0.0, 0.0, 1.0)), 0.0), 14.0) * shade * 0.16;\n  var light = (paint * (lit * 1.9 * vec3f(1.0, 0.94, 0.84) + sky * vec3f(0.72, 0.84, 1.15)) + shine * vec3f(1.0, 0.95, 0.88)) * mix(0.07, 1.0, deep);\n  // Both ends are dark.\n  light = mix(light, first * 0.06, smoothstep(2.6, 5.0, abs(at.x)));\n  // Bright paint gets paler, not harsher.\n  let bright = dot(light, vec3f(0.25, 0.6, 0.15)); light = mix(light, vec3f(bright), 0.10 + 0.25 * smoothstep(0.2, 1.0, max(light.r, max(light.g, light.b)))); light = light / (1.0 + 0.35 * light);\n  return vec4f(pow(clamp(light * 1.25 * mix(0.45, 1.0, smoothstep(0.5, 2.6, scale)), vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 65,
+     "output": 0
+    },
+    "1": {
+     "node": 62,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 58,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 58,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 58,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 58,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Carving"
+  },
+  {
+   "id": 67,
+   "kind": "shader",
+   "x": 5040,
+   "y": 709,
+   "settings": {
+    "code": "// Takes the teeth off hard edges and single stray pixels away, and leaves the rest as it is.\nfn bright(it: vec3f) -> f32 { return dot(it, vec3f(0.3, 0.59, 0.11)); }\nfn color(uv: vec2f) -> vec4f {\n  let e = 1.0 / size; let l0 = a(uv - vec2f(e.x, 0.0)).rgb; let r0 = a(uv + vec2f(e.x, 0.0)).rgb; let u0 = a(uv - vec2f(0.0, e.y)).rgb; let d0 = a(uv + vec2f(0.0, e.y)).rgb;\n  // No pixel is brighter or darker than all of its neighbors.\n  let m = clamp(a(uv).rgb, min(min(l0, r0), min(u0, d0)), max(max(l0, r0), max(u0, d0)));\n  let nw = bright(a(uv + vec2f(-e.x, -e.y) * 0.5).rgb); let ne = bright(a(uv + vec2f(e.x, -e.y) * 0.5).rgb); let sw = bright(a(uv + vec2f(-e.x, e.y) * 0.5).rgb); let se = bright(a(uv + vec2f(e.x, e.y) * 0.5).rgb); let here = bright(m);\n  let least = min(here, min(min(nw, ne), min(sw, se))); let most = max(here, max(max(nw, ne), max(sw, se)));\n  if (most - least < 0.04) { return vec4f(m, 1.0); }\n  var way = vec2f(-((nw + ne) - (sw + se)), (nw + sw) - (ne + se));\n  way = clamp(way / (min(abs(way.x), abs(way.y)) + 0.02), vec2f(-8.0), vec2f(8.0)) * e;\n  let one = 0.5 * (a(uv - way / 6.0).rgb + a(uv + way / 6.0).rgb); let two = 0.5 * one + 0.25 * (a(uv - way * 0.5).rgb + a(uv + way * 0.5).rgb); let l = bright(two);\n  return vec4f(select(two, one, l < least || l > most), 1.0);\n}",
+    "x": 0.5,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 66,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Clean edges"
+  },
+  {
+   "id": 68,
+   "kind": "screen",
+   "x": 5320,
+   "y": 610,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 67,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Screen"
+  },
+  {
+   "id": 69,
+   "kind": "speaker",
+   "x": 280,
+   "y": 551,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Speaker"
+  },
+  {
+   "id": 70,
+   "kind": "record",
+   "x": 5320,
+   "y": 848,
+   "settings": {
+    "fps": 2,
+    "quality": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 67,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Record"
+  }
+ ],
+ "files": {}
+}

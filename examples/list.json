@@ -1,0 +1,239 @@
+[
+ {
+  "file": "night-city.yggf",
+  "name": "Night city",
+  "about": "Music as a skyline that moves away from you.",
+  "picture": "night-city.webp"
+ },
+ {
+  "file": "swarm.yggf",
+  "name": "Swarm",
+  "about": "60,000 points that jump with the beat. Move the mouse over the output.",
+  "picture": "swarm.webp"
+ },
+ {
+  "file": "kaleidoscope.yggf",
+  "name": "Kaleidoscope",
+  "about": "Two loops of paint: feedback, then mirrors.",
+  "picture": "kaleidoscope.webp"
+ },
+ {
+  "file": "earthquakes.yggf",
+  "name": "Earthquakes today",
+  "about": "Live data from the USGS: how strong, how deep and where.",
+  "picture": "earthquakes.webp"
+ },
+ {
+  "file": "animation.yggf",
+  "name": "Animation in a loop",
+  "about": "A ygga file that leaves a trail.",
+  "picture": "animation.webp"
+ },
+ {
+  "file": "stars.yggf",
+  "name": "Stars on springs",
+  "about": "Shapes that spring to a new place each beat. One follows your mouse.",
+  "picture": "stars.webp"
+ },
+ {
+  "file": "beat-machine.yggf",
+  "name": "Beat machine",
+  "about": "Drums, bass and melody, all made of nodes. Click the steps to change them.",
+  "picture": "beat-machine.webp"
+ },
+ {
+  "file": "coral.yggf",
+  "name": "Coral",
+  "about": "Two liquids that react and grow. It grows where your mouse is.",
+  "picture": "coral.webp"
+ },
+ {
+  "file": "butterfly.yggf",
+  "name": "Butterfly",
+  "about": "40,000 points on a path that never repeats.",
+  "picture": "butterfly.webp"
+ },
+ {
+  "file": "ribbons.yggf",
+  "name": "Ribbons",
+  "about": "A flock of 140, and a tube along each path. Press the button to scare them.",
+  "picture": "ribbons.webp"
+ },
+ {
+  "file": "constellation.yggf",
+  "name": "Constellation",
+  "about": "Lines between points that come near, around a wire ball.",
+  "picture": "constellation.webp"
+ },
+ {
+  "file": "stained-glass.yggf",
+  "name": "Stained glass",
+  "about": "A pad, sliders and a button to play it by hand.",
+  "picture": "stained-glass.webp"
+ },
+ {
+  "file": "camera.yggf",
+  "name": "Your camera",
+  "about": "Four looks at you, one after the other. It asks for your camera."
+ },
+ {
+  "file": "living-room.yggf",
+  "name": "Living room",
+  "about": "A ygga file with a graph inside: its television shows the music, and its speaker moves.",
+  "picture": "living-room.webp"
+ },
+ {
+  "file": "charts.yggf",
+  "name": "Charts",
+  "about": "Three charts from ygg-charts: two follow the music, and one shows a table.",
+  "picture": "charts.webp"
+ },
+ {
+  "file": "mountain-badge.yggf",
+  "name": "Mountain badge",
+  "about": "Drawn from shapes: outlines that draw themselves, a sun that rises, and layers that blend.",
+  "picture": "mountain-badge.webp"
+ },
+ {
+  "file": "shape-shift.yggf",
+  "name": "Shape shift",
+  "about": "One word turns into another. Made of words, a cut out disc, copies and a mask.",
+  "picture": "shape-shift.webp"
+ },
+ {
+  "file": "paper-flower.yggf",
+  "name": "Paper flower",
+  "about": "One petal, 30 times. A Repeat gives each its own place and color, and starts it a little later.",
+  "picture": "paper-flower.webp"
+ },
+ {
+  "file": "hands.yggf",
+  "name": "Ink on your hands",
+  "about": "Ink that comes from your hands. It asks for your camera."
+ },
+ {
+  "file": "echoes.yggf",
+  "name": "Echoes of you",
+  "about": "You, cut out, with your last second in colors behind you. It asks for your camera."
+ },
+ {
+  "file": "gold.yggf",
+  "name": "Gold",
+  "about": "A word in gold, with two lamps that go around it.",
+  "picture": "gold.webp"
+ },
+ {
+  "file": "lanterns.yggf",
+  "name": "Lanterns",
+  "about": "Eight lamps over dark water, under an evening sky that the stones mirror.",
+  "picture": "lanterns.webp"
+ },
+ {
+  "file": "set-list.yggf",
+  "name": "Set list",
+  "about": "Four looks and one song. Every 8th beat goes to the next, and so do the keys 1 to 4.",
+  "picture": "set-list.webp"
+ },
+ {
+  "file": "tab-music.yggf",
+  "name": "Tab music",
+  "about": "Rings that move to whatever another tab plays. You choose the tab.",
+  "picture": "tab-music.webp"
+ },
+ {
+  "file": "ink.yggf",
+  "name": "Ink",
+  "about": "Two inks in water. Stir them with your mouse.",
+  "picture": "ink.webp"
+ },
+ {
+  "file": "fireworks.yggf",
+  "name": "Fireworks",
+  "about": "Sparks that are born on the beat, or when you press the button.",
+  "picture": "fireworks.webp"
+ },
+ {
+  "file": "planet.yggf",
+  "name": "Planet",
+  "about": "A map made of noise, wrapped on a ball.",
+  "picture": "planet.webp"
+ },
+ {
+  "file": "meadow.yggf",
+  "name": "Meadow",
+  "about": "Grass on soft hills, and wind that goes over it.",
+  "picture": "meadow.webp"
+ },
+ {
+  "file": "seedhead.yggf",
+  "name": "Seedhead",
+  "about": "The spiral of a sunflower, which one small number in its formula lays out anew.",
+  "picture": "seedhead.webp"
+ },
+ {
+  "file": "sand-garden.yggf",
+  "name": "Sand garden",
+  "about": "White sand, raked around three black stones, while the light goes around.",
+  "picture": "sand-garden.webp"
+ },
+ {
+  "file": "opal.yggf",
+  "name": "Opal",
+  "about": "Thick paint that folds over itself. Stir it with your mouse.",
+  "picture": "opal.webp"
+ },
+ {
+  "file": "veil.yggf",
+  "name": "Veil",
+  "about": "Thin sheets of light that fold in the dark. Draw your mouse through them.",
+  "picture": "veil.webp"
+ },
+ {
+  "file": "tremor.yggf",
+  "name": "Tremor",
+  "about": "Dark sand on a pale plate that the music shakes. Your mouse is a finger that holds it still.",
+  "picture": "tremor.webp"
+ },
+ {
+  "file": "whorl.yggf",
+  "name": "Whorl",
+  "about": "An endless fall through a carved space that turns inside out. Your mouse takes hold of one end.",
+  "picture": "whorl.webp"
+ },
+ {
+  "file": "moss.yggf",
+  "name": "Moss",
+  "about": "Coiled ferns unroll where you stand, and sway when you move.",
+  "picture": "moss.webp"
+ },
+ {
+  "file": "loom.yggf",
+  "name": "Loom",
+  "about": "A cloth that weaves the song while you listen.",
+  "picture": "loom.webp"
+ },
+ {
+  "file": "poster.yggf",
+  "name": "Poster",
+  "about": "The word LOOP in two inks, laid out anew by each chord.",
+  "picture": "poster.webp"
+ },
+ {
+  "file": "paper.yggf",
+  "name": "Paper",
+  "about": "Cut paper that jumps and turns over to the music.",
+  "picture": "paper.webp"
+ },
+ {
+  "file": "slow-glass.yggf",
+  "name": "Slow glass",
+  "about": "You in sheets of colored glass, each from another moment.",
+  "picture": "slow-glass.webp"
+ },
+ {
+  "file": "slipstream.yggf",
+  "name": "Slipstream",
+  "about": "Follow a bird down a canyon, while the music changes the colors.",
+  "picture": "slipstream.webp"
+ }
+]

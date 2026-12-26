@@ -1,0 +1,353 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Paper flower",
+ "width": 1280,
+ "height": 720,
+ "length": 16,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "whichCopy",
+   "x": 0,
+   "y": 238,
+   "settings": {
+    "seed": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "within": 7
+  },
+  {
+   "id": 2,
+   "kind": "wave",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "shape": 0,
+    "speed": 0.25,
+    "low": 0,
+    "high": 1,
+    "phase": 0,
+    "channels": 1,
+    "spread": 0.1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Breath",
+   "within": 7
+  },
+  {
+   "id": 3,
+   "kind": "formula",
+   "x": 280,
+   "y": 119,
+   "settings": {
+    "code": "# a3 goes around the circle\nr = 0.17 + b * 0.13\nx = cos(a3 * 6.2832) * r * 1.125\ny = sin(a3 * 6.2832) * r * 2"
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    },
+    "1": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Place in the ring",
+   "within": 7
+  },
+  {
+   "id": 4,
+   "kind": "ellipse",
+   "x": 560,
+   "y": 60,
+   "settings": {
+    "width": 0.36,
+    "height": 0.12,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 1,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": -360
+    },
+    {
+     "key": "width",
+     "part": 0,
+     "from": {
+      "node": 2,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.22
+    }
+   ],
+   "keys": {},
+   "name": "Petal",
+   "within": 7
+  },
+  {
+   "id": 5,
+   "kind": "fill",
+   "x": 840,
+   "y": 179,
+   "settings": {
+    "color": [
+     1,
+     0.5607843137254902,
+     0.4196078431372549
+    ],
+    "opacity": 0.85
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "color",
+     "part": 1,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "color",
+     "part": 2,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Paper",
+   "within": 7
+  },
+  {
+   "id": 6,
+   "kind": "formula",
+   "x": 560,
+   "y": 298,
+   "settings": {
+    "code": "r = 0\ng = 0.28 * cos(a3 * 6.2832)\nb = 0.35 * sin(a3 * 6.2832) + 0.2"
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tint",
+   "within": 7
+  },
+  {
+   "id": 7,
+   "kind": "repeat",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "count": 30,
+    "later": 0.27,
+    "blend": 3,
+    "signals": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "30 petals",
+   "shows": {
+    "inputs": [],
+    "outputs": [
+     {
+      "node": 5,
+      "output": 0
+     }
+    ],
+    "settings": []
+   }
+  },
+  {
+   "id": 8,
+   "kind": "ellipse",
+   "x": 0,
+   "y": 53,
+   "settings": {
+    "width": 0.09,
+    "height": 0.09,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Middle"
+  },
+  {
+   "id": 9,
+   "kind": "fill",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "color": [
+     0.23921568627450981,
+     0.16862745098039217,
+     0.33725490196078434
+    ],
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Plum"
+  },
+  {
+   "id": 10,
+   "kind": "shapeLayers",
+   "x": 560,
+   "y": 37,
+   "settings": {
+    "fourthBlend": 0,
+    "fourth": 1,
+    "thirdBlend": 0,
+    "third": 1,
+    "secondBlend": 0,
+    "second": 1,
+    "firstBlend": 0,
+    "first": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    },
+    "1": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Flower"
+  },
+  {
+   "id": 11,
+   "kind": "gradient",
+   "x": 560,
+   "y": 359,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.9921568627450981,
+     0.9647058823529412,
+     0.9176470588235294
+    ],
+    "middle": [
+     0.984313725490196,
+     0.9411764705882353,
+     0.8745098039215686
+    ],
+    "to": [
+     0.9529411764705882,
+     0.8901960784313725,
+     0.8
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Table"
+  },
+  {
+   "id": 12,
+   "kind": "blend",
+   "x": 840,
+   "y": 198,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    },
+    "1": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 13,
+   "kind": "screen",
+   "x": 1120,
+   "y": 198,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

@@ -1,0 +1,248 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Ink",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "note",
+   "x": 0,
+   "y": 480,
+   "settings": {
+    "text": "Move the mouse over the output to stir it."
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "time",
+   "x": 0,
+   "y": 119,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "formula",
+   "x": 280,
+   "y": 119,
+   "settings": {
+    "code": "x = sin(t * 0.7) * 0.9\ny = sin(t * 1.1) * 0.45\nx2 = sin(t * 0.5 + 2) * 1.1\ny2 = cos(t * 0.9) * 0.4"
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where the ink falls"
+  },
+  {
+   "id": 4,
+   "kind": "flat",
+   "x": 560,
+   "y": 238,
+   "settings": {
+    "shape": 0,
+    "size": 0.07,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0.4,
+    "x": 0,
+    "y": 0,
+    "color": [
+     1,
+     0.30196078431372547,
+     0.42745098039215684
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Red ink"
+  },
+  {
+   "id": 5,
+   "kind": "flat",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "shape": 0,
+    "size": 0.07,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0.4,
+    "x": 0,
+    "y": 0,
+    "color": [
+     0.1843137254901961,
+     0.7215686274509804,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Blue ink"
+  },
+  {
+   "id": 6,
+   "kind": "blend",
+   "x": 840,
+   "y": 53,
+   "settings": {
+    "mode": 2,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    },
+    "1": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 7,
+   "kind": "mouse",
+   "x": 840,
+   "y": 319,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 8,
+   "kind": "fluid",
+   "x": 1120,
+   "y": 186,
+   "settings": {
+    "ink": 0.6,
+    "stays": 0.997,
+    "rise": 0.9,
+    "swirl": 0.55,
+    "calm": 0.25,
+    "stir": 1,
+    "reach": 0.1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "color",
+   "x": 1400,
+   "y": 186,
+   "settings": {
+    "brightness": 1.25,
+    "contrast": 1.15,
+    "saturation": 1.25,
+    "hue": 0,
+    "gamma": 1,
+    "tint": [
+     1,
+     1,
+     1
+    ],
+    "invert": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 10,
+   "kind": "screen",
+   "x": 1680,
+   "y": 186,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

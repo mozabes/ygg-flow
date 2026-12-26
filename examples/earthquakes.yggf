@@ -1,0 +1,431 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Earthquakes today",
+ "width": 1280,
+ "height": 720,
+ "length": 40,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "table",
+   "x": 0,
+   "y": 252,
+   "settings": {
+    "from": 2,
+    "rows": "name,value\nMon,3\nTue,7\nWed,5\nThu,9\nFri,6",
+    "file": "",
+    "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.csv",
+    "refresh": 300
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "USGS, last day"
+  },
+  {
+   "id": 2,
+   "kind": "filter",
+   "x": 280,
+   "y": 252,
+   "settings": {
+    "column": "mag",
+    "test": 3,
+    "value": "1"
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Above 1"
+  },
+  {
+   "id": 3,
+   "kind": "sort",
+   "x": 560,
+   "y": 50,
+   "settings": {
+    "column": "mag",
+    "down": 1,
+    "limit": 5
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The largest five"
+  },
+  {
+   "id": 4,
+   "kind": "pointsFromTable",
+   "x": 560,
+   "y": 288,
+   "settings": {
+    "x": "longitude",
+    "y": "mag",
+    "z": "latitude",
+    "sizeBy": "mag",
+    "colorBy": "depth",
+    "width": 5.4,
+    "height": 1.3,
+    "depth": 2.7,
+    "size": 5,
+    "low": [
+     1,
+     0.8196078431372549,
+     0.4
+    ],
+    "high": [
+     1,
+     0.23921568627450981,
+     0.43137254901960786
+    ],
+    "range": 1,
+    "xFrom": -180,
+    "xTo": 180,
+    "yFrom": 0,
+    "yTo": 7,
+    "zFrom": 90,
+    "zTo": -90
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "shapes",
+   "x": 560,
+   "y": 526,
+   "settings": {
+    "shape": 3,
+    "width": 0.5,
+    "height": 1,
+    "depth": 0.5,
+    "thick": 0.3,
+    "detail": 12
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "copies",
+   "x": 840,
+   "y": 357,
+   "settings": {
+    "size": 0.011,
+    "stand": 1,
+    "spin": 0,
+    "vary": 0,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bars"
+  },
+  {
+   "id": 7,
+   "kind": "table",
+   "x": 280,
+   "y": 994,
+   "settings": {
+    "from": 1,
+    "rows": "name,value\nMon,3\nTue,7\nWed,5\nThu,9\nFri,6",
+    "file": "./examples/land.csv",
+    "url": "",
+    "refresh": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Land"
+  },
+  {
+   "id": 8,
+   "kind": "pointsFromTable",
+   "x": 560,
+   "y": 1002,
+   "settings": {
+    "x": "longitude",
+    "y": "none",
+    "z": "latitude",
+    "sizeBy": "",
+    "colorBy": "",
+    "width": 5.4,
+    "height": 0,
+    "depth": 2.7,
+    "size": 1,
+    "low": [
+     0.22745098039215686,
+     0.2901960784313726,
+     0.5019607843137255
+    ],
+    "high": [
+     0.22745098039215686,
+     0.2901960784313726,
+     0.5019607843137255
+    ],
+    "range": 1,
+    "xFrom": -180,
+    "xTo": 180,
+    "yFrom": 0,
+    "yTo": 1,
+    "zFrom": 90,
+    "zTo": -90
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Places"
+  },
+  {
+   "id": 9,
+   "kind": "shapes",
+   "x": 560,
+   "y": 764,
+   "settings": {
+    "shape": 3,
+    "width": 1,
+    "height": 0.2,
+    "depth": 1,
+    "thick": 0.3,
+    "detail": 6
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Tile"
+  },
+  {
+   "id": 10,
+   "kind": "copies",
+   "x": 840,
+   "y": 861,
+   "settings": {
+    "size": 0.022,
+    "stand": 0,
+    "spin": 0,
+    "vary": 0,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Map"
+  },
+  {
+   "id": 11,
+   "kind": "wave",
+   "x": 840,
+   "y": 623,
+   "settings": {
+    "shape": 0,
+    "speed": 0.025,
+    "low": -32,
+    "high": 32,
+    "phase": 0,
+    "channels": 1,
+    "spread": 0.1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Turn"
+  },
+  {
+   "id": 12,
+   "kind": "render",
+   "x": 1120,
+   "y": 532,
+   "settings": {
+    "around": 0,
+    "above": 38,
+    "distance": 4.3,
+    "lens": 45,
+    "lookUp": 0.1,
+    "light": 40,
+    "shade": 0.5,
+    "shine": 0.4,
+    "color": [
+     1,
+     1,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.0392156862745098,
+     0.058823529411764705,
+     0.12156862745098039
+    ],
+    "opacity": 1,
+    "power": 1,
+    "shadows": 0,
+    "mirrors": 1,
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 10,
+     "output": 0
+    },
+    "2": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "around",
+     "part": 0,
+     "from": {
+      "node": 11,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 13,
+   "kind": "sample",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "column": "mag",
+    "row": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Strongest"
+  },
+  {
+   "id": 14,
+   "kind": "text",
+   "x": 1120,
+   "y": 0,
+   "settings": {
+    "text": "Strongest in the last day: {1}",
+    "size": 0.05,
+    "weight": 700,
+    "font": "sans-serif",
+    "color": [
+     0.9098039215686274,
+     0.9254901960784314,
+     1
+    ],
+    "x": 0,
+    "y": -0.82,
+    "align": 1,
+    "decimals": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 15,
+   "kind": "blend",
+   "x": 1400,
+   "y": 266,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    },
+    "1": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 16,
+   "kind": "screen",
+   "x": 1680,
+   "y": 266,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

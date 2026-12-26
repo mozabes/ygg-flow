@@ -1,0 +1,214 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Butterfly",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "slider",
+   "x": 0,
+   "y": 214,
+   "settings": {
+    "value": 0.6,
+    "low": 0,
+    "high": 3
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Speed"
+  },
+  {
+   "id": 2,
+   "kind": "attractor",
+   "x": 280,
+   "y": 266,
+   "settings": {
+    "which": 0,
+    "count": 40000,
+    "speed": 0,
+    "width": 3,
+    "size": 0.45,
+    "low": [
+     0.18823529411764706,
+     0.33725490196078434,
+     1
+    ],
+    "high": [
+     1,
+     0.47843137254901963,
+     0.30196078431372547
+    ],
+    "seed": 1
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "speed",
+     "part": 0,
+     "from": {
+      "node": 1,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "time",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "render",
+   "x": 560,
+   "y": 19,
+   "settings": {
+    "around": 20,
+    "above": 8,
+    "distance": 3.6,
+    "lens": 45,
+    "lookUp": 0,
+    "light": 40,
+    "shade": 0.25,
+    "shine": 0.4,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 0.9,
+    "glow": 1,
+    "back": [
+     0.01568627450980392,
+     0.0196078431372549,
+     0.047058823529411764
+    ],
+    "opacity": 1,
+    "power": 1,
+    "shadows": 0,
+    "mirrors": 1,
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "2": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "around",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 8
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "feedback",
+   "x": 560,
+   "y": 341,
+   "settings": {
+    "keep": 0.86,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "blend",
+   "x": 840,
+   "y": 180,
+   "settings": {
+    "mode": 5,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "With trails"
+  },
+  {
+   "id": 7,
+   "kind": "blur",
+   "x": 1120,
+   "y": 180,
+   "settings": {
+    "size": 0.03,
+    "glow": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 8,
+   "kind": "screen",
+   "x": 1400,
+   "y": 180,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

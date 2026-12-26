@@ -1,0 +1,270 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Coral",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "note",
+   "x": 0,
+   "y": 547,
+   "settings": {
+    "text": "Move the mouse over the output: it grows where you are."
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "mouse",
+   "x": 0,
+   "y": 53,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "smooth",
+   "x": 280,
+   "y": 53,
+   "settings": {
+    "rise": 0.15,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "flat",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "shape": 0,
+    "size": 0.05,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0,
+    "soft": 0.3,
+    "x": 0,
+    "y": 0,
+    "color": [
+     0.5490196078431373,
+     0.5490196078431373,
+     0.5490196078431373
+    ]
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1.78
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Where you are"
+  },
+  {
+   "id": 5,
+   "kind": "button",
+   "x": 560,
+   "y": 238,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Start again"
+  },
+  {
+   "id": 6,
+   "kind": "grow",
+   "x": 840,
+   "y": 119,
+   "settings": {
+    "kind": 0,
+    "speed": 12,
+    "scale": 1,
+    "feed": 0.3,
+    "low": [
+     0,
+     0,
+     0
+    ],
+    "high": [
+     1,
+     1,
+     1
+    ],
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    },
+    "1": {
+     "node": 5,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 7,
+   "kind": "blur",
+   "x": 1120,
+   "y": 79,
+   "settings": {
+    "size": 0.012,
+    "glow": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Depth"
+  },
+  {
+   "id": 8,
+   "kind": "recolor",
+   "x": 1400,
+   "y": 198,
+   "settings": {
+    "one": [
+     0.0196078431372549,
+     0.0392156862745098,
+     0.11764705882352941
+    ],
+    "two": [
+     0.058823529411764705,
+     0.2980392156862745,
+     0.5058823529411764
+    ],
+    "three": [
+     1,
+     0.43529411764705883,
+     0.3803921568627451
+    ],
+    "four": [
+     1,
+     0.9098039215686274,
+     0.7607843137254902
+    ],
+    "offset": 0,
+    "repeat": 1,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "offset",
+     "part": 0,
+     "from": {
+      "node": 9,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "wave",
+   "x": 1120,
+   "y": 317,
+   "settings": {
+    "shape": 0,
+    "speed": 0.04,
+    "low": -0.25,
+    "high": 0.25,
+    "phase": 0,
+    "channels": 1,
+    "spread": 0.1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 10,
+   "kind": "edges",
+   "x": 1680,
+   "y": 198,
+   "settings": {
+    "strength": 1.5,
+    "width": 1,
+    "over": 1,
+    "color": [
+     1,
+     0.9529411764705882,
+     0.8627450980392157
+    ]
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 11,
+   "kind": "screen",
+   "x": 1960,
+   "y": 198,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

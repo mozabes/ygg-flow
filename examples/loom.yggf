@@ -1,0 +1,1301 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Loom",
+ "width": 1920,
+ "height": 1080,
+ "length": 128,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 1796,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "loudness",
+   "x": 1960,
+   "y": 1714,
+   "settings": {
+    "gain": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Loudness"
+  },
+  {
+   "id": 3,
+   "kind": "overTime",
+   "x": 2240,
+   "y": 1577,
+   "settings": {
+    "how": 1,
+    "seconds": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Loudest lately"
+  },
+  {
+   "id": 4,
+   "kind": "formula",
+   "x": 2520,
+   "y": 1593,
+   "settings": {
+    "code": "x = step(a, 0.01)"
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Silence"
+  },
+  {
+   "id": 5,
+   "kind": "spectrum",
+   "x": 1680,
+   "y": 1845,
+   "settings": {
+    "bands": 1,
+    "low": 110,
+    "high": 200,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump"
+  },
+  {
+   "id": 6,
+   "kind": "overTime",
+   "x": 1960,
+   "y": 1952,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump, 0 to 1"
+  },
+  {
+   "id": 7,
+   "kind": "beat",
+   "x": 2240,
+   "y": 2053,
+   "settings": {
+    "jump": 1.05,
+    "gap": 0.2,
+    "floor": 0.75
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Kick"
+  },
+  {
+   "id": 8,
+   "kind": "envelope",
+   "x": 3080,
+   "y": 1970,
+   "settings": {
+    "rise": 0.02,
+    "stay": 0,
+    "fall": 0.2,
+    "curve": 1.6
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Push"
+  },
+  {
+   "id": 9,
+   "kind": "envelope",
+   "x": 2520,
+   "y": 2097,
+   "settings": {
+    "rise": 0.05,
+    "stay": 0.7,
+    "fall": 1.2,
+    "curve": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums go on"
+  },
+  {
+   "id": 10,
+   "kind": "spectrum",
+   "x": 2800,
+   "y": 1620,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 11,
+   "kind": "overTime",
+   "x": 3080,
+   "y": 1494,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass, 0 to 1"
+  },
+  {
+   "id": 12,
+   "kind": "smooth",
+   "x": 3360,
+   "y": 1430,
+   "settings": {
+    "rise": 0.05,
+    "fall": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass, softer"
+  },
+  {
+   "id": 13,
+   "kind": "formula",
+   "x": 2800,
+   "y": 2124,
+   "settings": {
+    "code": "x = (1 - a) * (1 - b)"
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Slack"
+  },
+  {
+   "id": 14,
+   "kind": "smooth",
+   "x": 3080,
+   "y": 2208,
+   "settings": {
+    "rise": 1.4,
+    "fall": 0.12
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Loose"
+  },
+  {
+   "id": 15,
+   "kind": "formula",
+   "x": 3360,
+   "y": 2172,
+   "settings": {
+    "code": "x = 14 + 8 * b + 150 * a"
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    },
+    "1": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Rows a second"
+  },
+  {
+   "id": 16,
+   "kind": "accumulate",
+   "x": 3640,
+   "y": 2239,
+   "settings": {
+    "times": 1,
+    "wrap": 1024
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Row"
+  },
+  {
+   "id": 17,
+   "kind": "spectrum",
+   "x": 2240,
+   "y": 1815,
+   "settings": {
+    "bands": 1,
+    "low": 7000,
+    "high": 15000,
+    "gain": 3,
+    "fall": 0.03
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats"
+  },
+  {
+   "id": 18,
+   "kind": "overTime",
+   "x": 2520,
+   "y": 1859,
+   "settings": {
+    "how": 1,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Loudest hi-hat"
+  },
+  {
+   "id": 19,
+   "kind": "formula",
+   "x": 2800,
+   "y": 1858,
+   "settings": {
+    "code": "x = a / max(b, 0.1)"
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    },
+    "1": {
+     "node": 18,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats, 0 to 1"
+  },
+  {
+   "id": 20,
+   "kind": "beat",
+   "x": 3080,
+   "y": 1732,
+   "settings": {
+    "jump": 1.15,
+    "gap": 0.1,
+    "floor": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 19,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Each hi-hat"
+  },
+  {
+   "id": 21,
+   "kind": "envelope",
+   "x": 3360,
+   "y": 1668,
+   "settings": {
+    "rise": 0.01,
+    "stay": 0,
+    "fall": 0.4,
+    "curve": 1.8
+   },
+   "inputs": {
+    "0": {
+     "node": 20,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pluck"
+  },
+  {
+   "id": 22,
+   "kind": "count",
+   "x": 3360,
+   "y": 1906,
+   "settings": {
+    "until": 16,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 20,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which threads"
+  },
+  {
+   "id": 23,
+   "kind": "formula",
+   "x": 3640,
+   "y": 1973,
+   "settings": {
+    "code": "x = b + 0.98 * a"
+   },
+   "inputs": {
+    "0": {
+     "node": 21,
+     "output": 0
+    },
+    "1": {
+     "node": 22,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shiver"
+  },
+  {
+   "id": 24,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 1915,
+   "settings": {
+    "bands": 24,
+    "low": 240,
+    "high": 640,
+    "gain": 2,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches"
+  },
+  {
+   "id": 25,
+   "kind": "smooth",
+   "x": 560,
+   "y": 1915,
+   "settings": {
+    "rise": 0.3,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 24,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Chord"
+  },
+  {
+   "id": 26,
+   "kind": "channels",
+   "x": 840,
+   "y": 1915,
+   "settings": {
+    "how": 4,
+    "first": 1,
+    "count": 24
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "All pitches"
+  },
+  {
+   "id": 27,
+   "kind": "formula",
+   "x": 1120,
+   "y": 1975,
+   "settings": {
+    "code": "n1 = a1 / max(b, 0.05)\nn2 = a2 / max(b, 0.05)\nn3 = a3 / max(b, 0.05)\nn4 = a4 / max(b, 0.05)\nn5 = a5 / max(b, 0.05)\nn6 = a6 / max(b, 0.05)\nn7 = a7 / max(b, 0.05)\nn8 = a8 / max(b, 0.05)\nn9 = a9 / max(b, 0.05)\nn10 = a10 / max(b, 0.05)\nn11 = a11 / max(b, 0.05)\nn12 = a12 / max(b, 0.05)\nn13 = a13 / max(b, 0.05)\nn14 = a14 / max(b, 0.05)\nn15 = a15 / max(b, 0.05)\nn16 = a16 / max(b, 0.05)\nn17 = a17 / max(b, 0.05)\nn18 = a18 / max(b, 0.05)\nn19 = a19 / max(b, 0.05)\nn20 = a20 / max(b, 0.05)\nn21 = a21 / max(b, 0.05)\nn22 = a22 / max(b, 0.05)\nn23 = a23 / max(b, 0.05)\nn24 = a24 / max(b, 0.05)"
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    },
+    "1": {
+     "node": 26,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Share of each"
+  },
+  {
+   "id": 28,
+   "kind": "smooth",
+   "x": 1400,
+   "y": 1975,
+   "settings": {
+    "rise": 1.5,
+    "fall": 1.5
+   },
+   "inputs": {
+    "0": {
+     "node": 27,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lately"
+  },
+  {
+   "id": 29,
+   "kind": "formula",
+   "x": 1680,
+   "y": 2083,
+   "settings": {
+    "code": "x = abs(a1 - b1) + abs(a2 - b2) + abs(a3 - b3) + abs(a4 - b4) + abs(a5 - b5) + abs(a6 - b6) + abs(a7 - b7) + abs(a8 - b8) + abs(a9 - b9) + abs(a10 - b10) + abs(a11 - b11) + abs(a12 - b12) + abs(a13 - b13) + abs(a14 - b14) + abs(a15 - b15) + abs(a16 - b16) + abs(a17 - b17) + abs(a18 - b18) + abs(a19 - b19) + abs(a20 - b20) + abs(a21 - b21) + abs(a22 - b22) + abs(a23 - b23) + abs(a24 - b24)"
+   },
+   "inputs": {
+    "0": {
+     "node": 27,
+     "output": 0
+    },
+    "1": {
+     "node": 28,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How different"
+  },
+  {
+   "id": 30,
+   "kind": "overTime",
+   "x": 1960,
+   "y": 2190,
+   "settings": {
+    "how": 1,
+    "seconds": 4
+   },
+   "inputs": {
+    "0": {
+     "node": 29,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Most lately"
+  },
+  {
+   "id": 31,
+   "kind": "formula",
+   "x": 2240,
+   "y": 2291,
+   "settings": {
+    "code": "x = step(max(0.12, 0.7 * b), a)"
+   },
+   "inputs": {
+    "0": {
+     "node": 29,
+     "output": 0
+    },
+    "1": {
+     "node": 30,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Is it new?"
+  },
+  {
+   "id": 32,
+   "kind": "logic",
+   "x": 2520,
+   "y": 2335,
+   "settings": {
+    "test": 0,
+    "b": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 31,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "It is new"
+  },
+  {
+   "id": 33,
+   "kind": "someEvents",
+   "x": 2800,
+   "y": 2390,
+   "settings": {
+    "every": 1,
+    "chance": 1,
+    "gap": 3.2,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 32,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "New harmony"
+  },
+  {
+   "id": 34,
+   "kind": "count",
+   "x": 3080,
+   "y": 2712,
+   "settings": {
+    "until": 4,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 33,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Harmonies"
+  },
+  {
+   "id": 35,
+   "kind": "timer",
+   "x": 3080,
+   "y": 2446,
+   "settings": {
+    "seconds": 2.5,
+    "curve": 0,
+    "again": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 33,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Taking over"
+  },
+  {
+   "id": 36,
+   "kind": "formula",
+   "x": 3360,
+   "y": 2515,
+   "settings": {
+    "code": "x = b + 3 + min(a, 0.999)"
+   },
+   "inputs": {
+    "0": {
+     "node": 35,
+     "output": 0
+    },
+    "1": {
+     "node": 34,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Harmony"
+  },
+  {
+   "id": 37,
+   "kind": "spectrum",
+   "x": 1120,
+   "y": 1737,
+   "settings": {
+    "bands": 16,
+    "low": 480,
+    "high": 1400,
+    "gain": 3,
+    "fall": 0.06
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tune"
+  },
+  {
+   "id": 38,
+   "kind": "channels",
+   "x": 1400,
+   "y": 1737,
+   "settings": {
+    "how": 2,
+    "first": 1,
+    "count": 16
+   },
+   "inputs": {
+    "0": {
+     "node": 37,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Loudest note"
+  },
+  {
+   "id": 39,
+   "kind": "formula",
+   "x": 1680,
+   "y": 1579,
+   "settings": {
+    "code": "up = 0.031 * pow(a1 / max(b, 0.001), 5) + 0.094 * pow(a2 / max(b, 0.001), 5) + 0.156 * pow(a3 / max(b, 0.001), 5) + 0.219 * pow(a4 / max(b, 0.001), 5) + 0.281 * pow(a5 / max(b, 0.001), 5) + 0.344 * pow(a6 / max(b, 0.001), 5) + 0.406 * pow(a7 / max(b, 0.001), 5) + 0.469 * pow(a8 / max(b, 0.001), 5) + 0.531 * pow(a9 / max(b, 0.001), 5) + 0.594 * pow(a10 / max(b, 0.001), 5) + 0.656 * pow(a11 / max(b, 0.001), 5) + 0.719 * pow(a12 / max(b, 0.001), 5) + 0.781 * pow(a13 / max(b, 0.001), 5) + 0.844 * pow(a14 / max(b, 0.001), 5) + 0.906 * pow(a15 / max(b, 0.001), 5) + 0.969 * pow(a16 / max(b, 0.001), 5)\nall = pow(a1 / max(b, 0.001), 5) + pow(a2 / max(b, 0.001), 5) + pow(a3 / max(b, 0.001), 5) + pow(a4 / max(b, 0.001), 5) + pow(a5 / max(b, 0.001), 5) + pow(a6 / max(b, 0.001), 5) + pow(a7 / max(b, 0.001), 5) + pow(a8 / max(b, 0.001), 5) + pow(a9 / max(b, 0.001), 5) + pow(a10 / max(b, 0.001), 5) + pow(a11 / max(b, 0.001), 5) + pow(a12 / max(b, 0.001), 5) + pow(a13 / max(b, 0.001), 5) + pow(a14 / max(b, 0.001), 5) + pow(a15 / max(b, 0.001), 5) + pow(a16 / max(b, 0.001), 5)"
+   },
+   "inputs": {
+    "0": {
+     "node": 37,
+     "output": 0
+    },
+    "1": {
+     "node": 38,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which note"
+  },
+  {
+   "id": 40,
+   "kind": "formula",
+   "x": 1960,
+   "y": 1448,
+   "settings": {
+    "code": "x = (a + 0.05) / (a2 + 0.1)"
+   },
+   "inputs": {
+    "0": {
+     "node": 39,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Note, 0 to 1"
+  },
+  {
+   "id": 41,
+   "kind": "smooth",
+   "x": 2240,
+   "y": 1311,
+   "settings": {
+    "rise": 0.5,
+    "fall": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 40,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which way it goes"
+  },
+  {
+   "id": 42,
+   "kind": "overTime",
+   "x": 2520,
+   "y": 1117,
+   "settings": {
+    "how": 1,
+    "seconds": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Highest note"
+  },
+  {
+   "id": 43,
+   "kind": "overTime",
+   "x": 2520,
+   "y": 1355,
+   "settings": {
+    "how": 2,
+    "seconds": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lowest note"
+  },
+  {
+   "id": 44,
+   "kind": "mix",
+   "x": 2800,
+   "y": 1060,
+   "settings": {
+    "how": 2,
+    "amount": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 42,
+     "output": 0
+    },
+    "1": {
+     "node": 43,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Highest and lowest"
+  },
+  {
+   "id": 45,
+   "kind": "formula",
+   "x": 3080,
+   "y": 1059,
+   "settings": {
+    "code": "x = 0.08 + 0.84 * (a - b2) / max(b - b2, 0.2)"
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    },
+    "1": {
+     "node": 44,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "As wide as it goes"
+  },
+  {
+   "id": 46,
+   "kind": "smooth",
+   "x": 3360,
+   "y": 995,
+   "settings": {
+    "rise": 0.12,
+    "fall": 0.12
+   },
+   "inputs": {
+    "0": {
+     "node": 45,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Melody"
+  },
+  {
+   "id": 47,
+   "kind": "mouse",
+   "x": 3640,
+   "y": 643,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Mouse"
+  },
+  {
+   "id": 48,
+   "kind": "formula",
+   "x": 3920,
+   "y": 576,
+   "settings": {
+    "code": "x = a * 0.5 + 0.5\ny = 0.5 - a2 * 0.5\ntouch = min(1, (abs(a) + abs(a2)) * 1000)"
+   },
+   "inputs": {
+    "0": {
+     "node": 47,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Finger"
+  },
+  {
+   "id": 49,
+   "kind": "formula",
+   "x": 3920,
+   "y": 1132,
+   "settings": {
+    "code": "x = 0.9 * sin(t * 6.2831853 / 128 * 3)"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Folds"
+  },
+  {
+   "id": 50,
+   "kind": "shader",
+   "x": 3640,
+   "y": 1707,
+   "settings": {
+    "code": "// What the rows will remember: how heavy the bass is, the harmony, the melody, and how silent it is.\nfn color(uv: vec2f) -> vec4f { return vec4f(x, y, z, w); }",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 12,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 36,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 46,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "What is heard"
+  },
+  {
+   "id": 51,
+   "kind": "feedback",
+   "x": 3640,
+   "y": 1441,
+   "settings": {
+    "keep": 1,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Rows before"
+  },
+  {
+   "id": 52,
+   "kind": "shader",
+   "x": 3920,
+   "y": 1856,
+   "settings": {
+    "code": "// Remembers what was heard when each row was woven. a is this image in the frame before, and b is what is heard now.\n// x is the row that is woven now, y is the kick, z is the hi-hats with the number of the last one, and w is how loose the cloth is.\nconst FINE = 62.0; const MANY = 1024.0; const FRONT = -0.5; const TURN = 6.2831853;\nconst CORNER = vec2f(-2.6, -1.4); const PER = 64.0; const MAP = vec2f(912.0, 832.0);\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\n\nfn color(uv: vec2f) -> vec4f {\n  let at = vec2i(uv * size); if (at.y > 2) { return vec4f(0.0); }\n  let was = textureLoad(image_a, at, 0) + 0.0008; let last = textureLoad(image_a, vec2i(0, 2), 0) + 0.0008; let begun = textureLoad(image_a, vec2i(1, 2), 0).r > 0.5;\n  if (at.y == 2) {\n    if (at.x == 0) { return vec4f(floor(x) / MANY, fract(x), floor(time) / 256.0, fract(time)); }\n    if (at.x == 1) { return vec4f(1.0, w, z, 0.0); }\n    return vec4f(0.0);\n  }\n  if (at.y == 1) {\n    if (at.x > 511) { return vec4f(0.0); }\n    let before = floor((round(last.b * 256.0) + last.a) * 60.0 + 0.02); let now = floor(time * 60.0 + 0.02); let new_ = now - before;\n    let mine = (f32(at.x) - before - 1.0) - 512.0 * floor((f32(at.x) - before - 1.0) / 512.0);\n    if (!begun) { return vec4f(0.0); }\n    if (new_ > 0.0 && new_ < 60.0 && mine < new_) { return vec4f(y, 0.0, 0.0, 1.0); }\n    return round(was * 1024.0) / 1024.0;\n  }\n  let id = f32(at.x); if (id >= MANY) { return vec4f(0.0); }\n  let before = round(last.r * MANY); let new_ = floor(x) - before - MANY * floor((floor(x) - before) / MANY);\n  let mine = (id - before - 1.0) - MANY * floor((id - before - 1.0) / MANY);\n  let isNew = begun && new_ < 200.0 && mine < new_;\n  if (begun && !isNew) { return round(was * 1024.0) / 1024.0; }\n  let heard = b(uv);\n  // Without music the loom goes on, and makes up a song.\n  let k = id / MANY * TURN; let part = floor(id / 128.0); let share = smoothstep(0.0, 0.5, fract(id / 128.0));\n  let own = vec4f(0.42 + 0.36 * sin(k * 5.0 + 1.0) * sin(k * 3.0), fract((part + share) / 4.0), 0.5 + 0.28 * sin(k * 9.0) + 0.17 * sin(k * 22.0 + 1.0), step(fract(id / 32.0), 0.3));\n  let song = vec4f(heard.r, fract(heard.g / 4.0), heard.b, step(0.12, y));\n  let it = select(song, own, !begun || heard.a > 0.5);\n  return round(clamp(it, vec4f(0.0), vec4f(0.999)) * 1024.0) / 1024.0;\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 51,
+     "output": 0
+    },
+    "1": {
+     "node": 50,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 16,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 8,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 23,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 14,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Rows"
+  },
+  {
+   "id": 53,
+   "kind": "feedback",
+   "x": 3920,
+   "y": 1398,
+   "settings": {
+    "keep": 1,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 54,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hills before"
+  },
+  {
+   "id": 54,
+   "kind": "shader",
+   "x": 4200,
+   "y": 1241,
+   "settings": {
+    "code": "// The cloth from above: how high it lies, how far it is pulled, and how much light reaches it. a is this image in the frame before, and b is Rows.\n// x and y are the finger on the picture, z is whether it touches, and w is how far the folds have moved by themselves.\nconst FINE = 62.0; const MANY = 1024.0; const FRONT = -0.5; const TURN = 6.2831853;\nconst CORNER = vec2f(-2.6, -1.4); const PER = 64.0; const MAP = vec2f(912.0, 832.0);\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\n\nconst EYE = vec3f(0.3, 2.35, -2.3);\nfn line(i: i32) -> vec4f { return textureLoad(image_b, vec2i(i, 2), 0) + 0.0008; }\nfn kick_at(ago: f32) -> f32 {\n  let clock = line(0); let i = (round(clock.b * 256.0) + clock.a - ago) * 60.0 - 0.5 + 512.0; let k = floor(i);\n  return mix(textureLoad(image_b, vec2i(i32(k) % 512, 1), 0).r, textureLoad(image_b, vec2i((i32(k) + 1) % 512, 1), 0).r, i - k);\n}\nfn bass_of(row: f32) -> f32 { return textureLoad(image_b, vec2i(i32(row - MANY * floor(row / MANY)), 0), 0).r; }\nfn high(p: vec2f, head: f32, loose: f32) -> f32 {\n  // The folds are in the cloth and go along with it. Each goes around a whole number of times in 1024 rows.\n  let k = TURN / (MANY / FINE); let v = p.y - FRONT - head / FINE;\n  let q = vec2f(p.x + 0.35 * sin(v * 2.0 * k + 1.0 + w), 0.35 * sin(p.x * 0.7)); let slow = 0.5 * sin(w + p.x * 0.3);\n  let one = sin(q.x * 1.25 + (v + q.y) * 2.0 * k + 0.5 + slow); let two = sin((v + q.y) * 5.0 * k - q.x * 0.6 + 1.9 * sin(q.x * 0.35 + w));\n  let ripple = sin(q.x * 5.1 + (v + q.y) * 6.0 * k + 2.0 * sin(v * 3.0 * k));\n  // Slack cloth lies in deeper folds, and tight cloth is flatter.\n  let deep = 0.80 + 0.42 * loose;\n  var h = (0.40 * one * abs(one) + 0.28 * (1.0 - sqrt(two * two + 0.012)) * (0.6 + 0.4 * sin(q.x * 0.8 + w)) + 0.05 * ripple) * deep;\n  // Near the loom it is held straight.\n  h = mix(-0.02, h, smoothstep(-0.3, 1.5, p.y - FRONT));\n  // The wave of each kick goes from the loom to the far end, slower at the sides.\n  let far = max(p.y - FRONT + 0.10 * (p.x - 1.5) * (p.x - 1.5) * 0.4 + 0.12 * sin(p.x * 2.1), 0.0); let ago = far / 6.5;\n  // Rows with much bass in them are thick, so the cloth swells there.\n  let row = head - (p.y - FRONT) * FINE - 0.5; var heavy = 0.0;\n  for (var i = -2.0; i < 2.5; i += 1.0) { let r = floor(row + i * 1.5); let it = row + i * 1.5 - r; heavy += mix(bass_of(r), bass_of(r + 1.0), it) * 0.2; }\n  h += 0.045 * smoothstep(0.15, 0.9, heavy) * smoothstep(0.0, 0.25, p.y - FRONT) * (1.0 - 0.7 * loose);\n  return h + 0.10 * kick_at(ago) * smoothstep(0.0, 0.5, p.y - FRONT) * exp(-far * 0.07);\n}\nfn before(p: vec2f) -> vec4f { return a(clamp((p - CORNER) * PER, vec2f(1.0), MAP - 1.0) / size); }\nfn color(uv: vec2f) -> vec4f {\n  let at = floor(uv * size); let clock = line(0); let head = round(clock.r * MANY) + clock.g; let loose = line(1).g;\n  let memory = vec2i(920, 0); let hit = textureLoad(image_a, memory, 0) + 0.0008; let old = textureLoad(image_a, memory + vec2i(1, 0), 0) + 0.0008;\n  if (at.y < 1.0 && at.x >= 920.0) {\n    if (at.x > 922.0) { return vec4f(0.0); }\n    if (at.x == 921.0) { return hit; }\n    if (at.x == 922.0) { return vec4f(clock.r, clock.g, 0.0, 1.0); }\n    // Where the finger is on the cloth.\n    let s = (vec2f(x, y) - 0.5) * vec2f(aspect, -1.0); let ahead = normalize(vec3f(0.35, -0.72, 1.0)); let right = normalize(cross(vec3f(0.12, 1.0, 0.0), ahead));\n    let ray = normalize(ahead * 1.45 + right * s.x + cross(ahead, right) * s.y); var t = 1.3 / max(-ray.y, 0.05);\n    for (var i = 0; i < 60; i++) { let p = EYE + ray * t; let gap = p.y - before(p.xz).r + 1.0; if (gap < 0.004) { break; } t += gap * 0.5; }\n    let p = (EYE + ray * t).xz; return vec4f((p + 4.0) / 16.0, z, 1.0);\n  }\n  if (any(at >= MAP)) { return vec4f(0.0); }\n  let p = CORNER + (at + 0.5) / PER; let press = length(p - hit.rg * 16.0 + 4.0);\n  // The finger also presses the cloth down.\n  let h = high(p, head, loose) - 0.13 * exp(-press * press / 0.10) * hit.b;\n  // What is pulled goes along with the cloth, spreads a little and goes back.\n  let last = textureLoad(image_a, memory + vec2i(2, 0), 0) + 0.0008; var moved = head - round(last.r * MANY) - last.g; moved -= MANY * round(moved / MANY);\n  if (last.a < 0.5 || abs(moved) > 60.0) { return vec4f(h + 1.0, 0.75, 0.75, 1.0); }\n  let o = p - vec2f(0.0, moved / FINE); let e = 1.6 / PER;\n  let center = round((before(o).gb + 0.0008) * 2048.0) / 2048.0;\n  let around = 0.25 * (before(o + vec2f(e, 0.0)).gb + before(o - vec2f(e, 0.0)).gb + before(o + vec2f(0.0, e)).gb + before(o - vec2f(0.0, e)).gb) + 0.0008;\n  var pull = (mix(center, around, 0.10) - 0.75) * 2.0; pull *= 0.986; pull -= sign(pull) * min(abs(pull), vec2f(0.0012));\n  let finger = hit.rg * 16.0 - 4.0; let from_ = old.rg * 16.0 - 4.0; let touch = min(hit.b, old.b);\n  if (touch > 0.02) {\n    let way = finger - from_; let away = p - finger; let far = length(away);\n    pull += clamp(way, vec2f(-0.3), vec2f(0.3)) * 0.9 * exp(-far * far / 0.16) * touch;\n    // The threads part around it.\n    // The long threads are pushed aside, and the rows stretch over the gap.\n    let slit = length(away * vec2f(1.0, 0.62)) / (0.21 + 0.05 * sin(p.x * 31.0 + p.y * 17.0)); let part = away * vec2f(0.93, 0.35) * exp(-pow(slit, 4.0)); pull += (part - pull) * 0.13 * exp(-pow(slit, 4.0)) * touch;\n  }\n  pull = clamp(pull, vec2f(-0.48), vec2f(0.48));\n  // The shadows of the hills, by the heights of the frame before.\n  let sun = normalize(vec3f(-0.75, 0.62, 0.35)); var shade = 1.0;\n  for (var i = 0; i < 22; i++) { let far = 0.05 + 0.075 * f32(i); let q = vec3f(p.x, h, p.y) + sun * far; if (q.y > 1.1) { break; } shade = min(shade, clamp(0.5 + (q.y + 1.0 - before(q.xz).r) / (0.18 * far + 0.01), 0.0, 1.0)); }\n  return vec4f(h + 1.0, pull * 0.5 + 0.75, shade);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 53,
+     "output": 0
+    },
+    "1": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 48,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 48,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 48,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 49,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Hills"
+  },
+  {
+   "id": 55,
+   "kind": "shader",
+   "x": 4480,
+   "y": 1548,
+   "settings": {
+    "code": "// The picture. For each pixel: where it hits the cloth, and which threads lie there. a is Hills, and b is Rows.\nconst FINE = 62.0; const MANY = 1024.0; const FRONT = -0.5; const TURN = 6.2831853;\nconst CORNER = vec2f(-2.6, -1.4); const PER = 64.0; const MAP = vec2f(912.0, 832.0);\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\n\nconst EYE = vec3f(0.3, 2.35, -2.3); const SUN = vec3f(-0.7252, 0.5995, 0.3384);\nconst YELLOW = vec3f(0.92, 0.36, 0.004); const INK = vec3f(0.018, 0.012, 0.060); const FIRE = vec3f(0.70, 0.050, 0.010); const WINE = vec3f(0.20, 0.006, 0.055); const LILAC = vec3f(0.50, 0.24, 0.90);\nvar<private> head: f32; var<private> loose: f32; var<private> plucked: f32; var<private> which: f32;\nfn land(p: vec2f) -> vec4f { return a(clamp((p - CORNER) * PER, vec2f(1.0), MAP - 1.0) / size); }\nfn high(p: vec2f) -> f32 { return land(p).r - 1.0; }\nfn row_of(r: f32) -> vec4f { return textureLoad(image_b, vec2i(i32(r - MANY * floor(r / MANY)), 0), 0) + 0.0008; }\nfn again(r: f32) -> f32 { return r - MANY * floor(r / MANY); }\n// Which way threads go over each other. Each harmony has a weave of its own: diamonds, long floats, ribs and steps.\nfn over(row: f32, warp: f32, kind: f32) -> f32 {\n  var it = 0.0;\n  // What the kick pushes in lies on top, as a band of one color.\n  if (kind > 3.5) { it = step(fract((row * 3.0 + warp) * 0.125 + 0.01), 0.87); }\n  else if (kind < 0.5) { it = step(fract((row + abs(warp - 24.0 * round(warp / 24.0))) * 0.125), 0.5); }\n  else if (kind < 1.5) { it = step(fract((row * 3.0 + warp) * 0.125 + 0.01), 0.75); }\n  else if (kind < 2.5) { it = step(fract((abs(row - 16.0 * round(row / 16.0)) + abs(warp - 16.0 * round(warp / 16.0))) * 0.125), 0.5); }\n  else { it = step(fract((row + warp) * 0.25), 0.5); }\n  return it * 2.0 - 1.0;\n}\nfn middle(k: f32, s: f32) -> f32 { return 0.5 + 0.34 * (chance(vec2f(k, s)) - 0.5); }\nfn thick(k: f32, s: f32) -> f32 { let c = chance(vec2f(k, s + 9.0)); return 0.84 + 0.30 * c + 0.22 * step(0.94, c); }\nfn row_dye(row: f32, it: vec4f, kind: f32) -> vec3f {\n  let main = array<vec3f, 4>(YELLOW, FIRE, YELLOW, WINE)[i32(kind) % 4]; let beat = array<vec3f, 4>(INK, YELLOW, FIRE, YELLOW)[i32(kind) % 4];\n  return select(main, beat, it.a > 0.5) * (0.72 + 0.56 * chance(vec2f(row, 8.0)));\n}\nfn warp_dye(warp: f32, row: f32, kind: f32) -> vec3f {\n  let edge = sin(warp * 0.021 + 0.9) + 0.6 * sin(warp * 0.052 + row * TURN / MANY * 3.0) + 0.35 * (chance(vec2f(warp, 6.0)) - 0.5);\n  let one = array<vec3f, 4>(INK, INK, WINE, INK)[i32(kind) % 4]; let two = array<vec3f, 4>(YELLOW, YELLOW, INK, FIRE)[i32(kind) % 4];\n  return select(one, two, edge > 0.1) * (0.72 + 0.56 * chance(vec2f(warp, 18.0)));\n}\nfn weave(row: f32) -> f32 { let it = row_of(row); return select(0.0, 4.0, it.a > 0.5) + floor(fract(it.g + chance(vec2f(again(row), 71.0)) * 0.2499) * 4.0); }\nstruct Hit { z: f32, d: f32, along: f32, kind: f32, id: f32, dye: vec3f }\n// The threads at a place, in threads across and rows along. grow is how far they are pulled apart there.\nfn threads(c: vec2f, grow: vec2f) -> Hit {\n  var best = Hit(-2.0, 0.0, 0.0, 0.0, 0.0, vec3f(0.0)); let row = floor(c.y); let warp = floor(c.x); let woven = row < head;\n  let mine = row_of(row); let kind = select(0.0, 4.0, mine.a > 0.5) + floor(fract(mine.g + chance(vec2f(again(row), 71.0)) * 0.2499) * 4.0);\n  // Slack threads are thin and lie anywhere. The bass makes them thick.\n  let slack = loose * smoothstep(0.1, 0.7, cloud(c * 0.045 + vec2f(0.0, 0.0)) * 0.8 + loose * 0.55);\n  let size_ = mix(0.22 + 0.44 * smoothstep(0.2, 0.85, mine.r), 0.20, slack);\n  let sway = slack * 0.26;\n  if (woven) {\n    let l = c.x - 0.5; let j = floor(l); let up = mix(over(row, j, kind), over(row, j + 1.0, kind), smoothstep(0.1, 0.9, l - j));\n    let half = size_ * thick(again(row), 1.0) * min(grow.y, 1.0) * (1.0 + 0.3 * (cloud(vec2f(c.x * 0.23, again(row) * 3.7)) - 0.5));\n    let d = (c.y - row - middle(again(row), 1.0) - sway * sin(c.x * 0.31 + again(row) * 2.4)) / half;\n    if (abs(d) < 1.0) { let z = 0.34 * up + 1.2 * half * sqrt(1.0 - d * d); best = Hit(z, d, c.x, 1.0, again(row), row_dye(again(row), mine, kind)); }\n  }\n  let l = c.y - 0.5; let j = floor(l); let f = smoothstep(0.1, 0.9, l - j);\n  var up = 0.55 * (2.0 * step(fract(warp * 0.5), 0.25) - 1.0); \n  if (woven) { up = -mix(over(j, warp, weave(j)), over(j + 1.0, warp, weave(j + 1.0)), f); }\n  let near = floor(fract(mine.g + chance(vec2f(warp, 72.0)) * 0.2499) * 4.0);\n  let half = select(0.30, size_, woven) * thick(warp, 2.0) * min(grow.x, 1.0) * (1.0 + 0.3 * (cloud(vec2f(again(row) * 0.0 + c.y * 0.23, warp * 3.7)) - 0.5));\n  let d = (c.x - warp - middle(warp, 2.0) - sway * sin(c.y * 0.29 + warp * 2.1)) / half;\n  if (abs(d) < 1.0) { let z = 0.34 * up + 1.2 * half * sqrt(1.0 - d * d); if (z > best.z) { best = Hit(z, d, c.y, 0.0, warp, warp_dye(warp, again(row), select(floor(row_of(floor(head)).g * 4.0), near, woven))); } }\n  best.z += 0.09 * sin((best.along * 0.9 + best.d * 0.62 + chance(vec2f(best.id, 2.0))) * TURN * 1.0) * step(-1.0, best.z);\n  return best;\n}\n// How far the melody is from here, on which side, and how far along.\nfn melody(c: vec2f) -> vec3f {\n  var best = vec3f(99.0, 0.0, 0.0); let first = floor(c.y - 0.5) - 4.0; var from_ = vec2f(row_of(first).b * 104.0 - 8.0, first + 0.5);\n  for (var i = 1.0; i < 11.0; i += 1.0) {\n    if (first + i + 1.0 > head) { break; }\n    let to = vec2f(row_of(first + i).b * 104.0 - 8.0, first + i + 0.5); let way = to - from_; let o = c - from_;\n    let near = o - way * clamp(dot(o, way) / dot(way, way), 0.0, 1.0); let far = length(near);\n    if (far < abs(best.x)) { let turn = normalize(vec2f(way.y, -way.x)); best = vec3f(far, near / max(far, 0.001)); }\n    from_ = to;\n  }\n  return best;\n}\nstruct Yarn { dye: vec3f, normal: vec3f, dark: f32, clear: f32 }\nfn yarn(c: vec2f, grow: vec2f, clear: f32) -> Yarn {\n  let hit = threads(c, grow); let e = 0.07;\n  var bump = vec2f(threads(c + vec2f(e, 0.0), grow).z - hit.z, threads(c + vec2f(0.0, e), grow).z - hit.z) / e; bump = clamp(bump, vec2f(-2.2), vec2f(2.2)) * 0.62 * clear;\n  var it = Yarn(hit.dye, vec3f(-bump.x, 1.0, bump.y), 1.0, step(-1.5, hit.z));\n  // Fibers go around the thread, and the edges of a thread are darker.\n  let fiber = cloud(vec2f(hit.along * 2.2 + hit.d * 1.5, hit.d * 5.0 + hit.id * 7.0)); it.dye *= mix(1.0, 0.74 + 0.52 * fiber, clear);\n  it.dark = mix(1.0, (0.35 + 0.65 * smoothstep(-0.45, 0.6, hit.z)) * (0.6 + 0.4 * smoothstep(1.0, 0.5, abs(hit.d))), clear);\n  // The shadow of a higher thread beside it.\n  for (var i = 1; i < 3; i++) { let far = 0.36 * f32(i); it.dark *= 1.0 - 0.45 * clamp(threads(c + vec2f(-0.9, -0.42) * far, grow).z - hit.z - far * 0.55, 0.0, 1.0) * clear; }\n  let top = max(hit.z, -0.6);\n  // A few loose threads lie on the cloth, and the hi-hats pluck them.\n  if (c.y < head) { for (var k = 0; k < 5; k++) {\n    let n_ = f32(k);\n    let mine = step(0.36, chance(vec2f(n_, floor(which) + 13.0))); let hum = plucked * mine * 9.0 * sin((head - c.y) * 0.085 * (1.0 + 0.2 * n_)) * sin(time * TURN * (11.0 + n_) + n_);\n    let u = -36.0 + 78.0 * n_ + 9.0 * sin(c.y * TURN / MANY * (5.0 + n_) + n_ * 2.0) + hum; let d = (c.x - u) / 0.62;\n    let lift = 1.0 * sin((c.y + n_ * 19.0) * TURN / 64.0) + 1.25 + 1.5 * plucked * mine;\n    if (abs(d) < 1.0 && lift + 0.6 * sqrt(1.0 - d * d) > top) { it.dye = mix(FIRE, vec3f(1.0, 0.80, 0.55), sqrt(plucked) * mine); it.normal = vec3f(d * 0.9, 1.0, 0.3 * sin((c.y * 0.7 + d * 0.6) * TURN) * clear); it.dark = 1.0; it.clear = 1.0; }\n    else if (abs(d - 1.1) < 1.0 && lift > top) { it.dark *= 0.55; }\n  } }\n  // The melody.\n  if (c.y < head) {\n    let line = melody(c); let d = line.x / 1.15; let lift = 1.1 * sin(c.y * TURN / 32.0) + 1.5;\n    if (d < 1.0 && lift + 0.9 * sqrt(1.0 - d * d) > top) {\n      let ply = sin((dot(c, vec2f(0.33, 0.36)) + dot(line.yz, vec2f(0.4, -0.4)) * d) * TURN);\n      it.dye = LILAC * (1.0 - 0.40 * smoothstep(0.2, -0.9, ply)) * (0.8 + 0.4 * fiber); it.normal = vec3f(line.y * d * 1.2, 1.0, -line.z * d * 1.2) + vec3f(0.2, 0.0, -0.2) * ply; it.dark = 0.5 + 0.5 * smoothstep(1.0, 0.5, d); it.clear = 1.0;\n    } else if (d < 2.0 && line.y > -0.3) { it.dark *= mix(0.45, 1.0, smoothstep(0.9, 2.0, d)); }\n  }\n  return it;\n}\nfn seen(uv: vec2f) -> vec3f {\n  let s = (uv - 0.5) * vec2f(aspect, -1.0); let ahead = normalize(vec3f(0.35, -0.72, 1.0)); let right = normalize(cross(vec3f(0.12, 1.0, 0.0), ahead)); let up = cross(ahead, right);\n  let ray = normalize(ahead * 1.45 + right * s.x + up * s.y);\n  var t = (EYE.y - 1.0) / max(-ray.y, 0.05); var last = t;\n  for (var i = 0; i < 70; i++) { let p = EYE + ray * t; let gap = p.y - high(p.xz); if (gap < 0.0008 * t) { break; } last = t; t += gap * 0.5; }\n  let p = EYE + ray * t; let e = 1.5 / PER; let here = land(p.xz);\n  let r = land(p.xz + vec2f(e, 0.0)); let l = land(p.xz - vec2f(e, 0.0)); let f = land(p.xz + vec2f(0.0, e)); let n_ = land(p.xz - vec2f(0.0, e));\n  let slope = vec2f(r.r - l.r, f.r - n_.r) / (2.0 * e); let big = normalize(vec3f(-slope.x, 1.0, -slope.y));\n  let grow = clamp(1.0 - vec2f(r.g - l.g, f.b - n_.b) / e, vec2f(0.02), vec2f(3.0));\n  // Four places in the pixel, on the plane that the cloth is in there.\n  let from_eye = dot(p - EYE, big);\n  let px = normalize(ahead * 1.45 + right * (s.x + 1.0 / size.y) + up * s.y); let py = normalize(ahead * 1.45 + right * s.x + up * (s.y + 1.0 / size.y));\n  let dx = clamp((px * from_eye / min(dot(px, big), -0.02) - ray * t).xz * FINE, vec2f(-6.0), vec2f(6.0)); let dy = clamp((py * from_eye / min(dot(py, big), -0.02) - ray * t).xz * FINE, vec2f(-6.0), vec2f(6.0));\n  let foot = max(length(dx), length(dy)); let clear = 1.0 - smoothstep(0.7, 2.6, foot);\n  let z_ = p.z - (here.b - 0.75) * 2.0 - FRONT; let k = TURN / (MANY / FINE); let v = z_ - head / FINE;\n  let bend = 0.035 * vec2f(sin(v * 6.0 * k + p.x * 1.7), sin(p.x * 2.3 + v * 4.0 * k)) * smoothstep(0.0, 0.6, z_);\n  let c = vec2f(p.x - (here.g - 0.75) * 2.0 + 0.13 * slope.x + bend.x, z_ + (0.13 * slope.y + bend.y) * smoothstep(0.0, 0.5, z_)) * FINE;\n  var sum = vec3f(0.0);\n  for (var i = 0; i < 3; i++) {\n    let o = array<vec2f, 3>(vec2f(-0.18, 0.36), vec2f(0.18, 0.0), vec2f(-0.05, -0.38))[i]; let q = c + dx * o.x + dy * o.y;\n    let it = yarn(vec2f(q.x, head - q.y), grow, clear);\n    let n = normalize(vec3f(-slope.x, 1.0, -slope.y) + vec3f(it.normal.x, 0.0, it.normal.z));\n    let lit = max(dot(n, SUN), 0.0); let hollow = 0.4 + 0.6 * smoothstep(-0.5, 0.45, here.r - 1.0);\n    let light = vec3f(1.0, 0.95, 0.86) * lit * here.a * 1.4 + vec3f(0.62, 0.66, 0.92) * (0.18 * hollow + 0.10 * n.y);\n    let shine = pow(max(dot(n, normalize(SUN - ray)), 0.0), 22.0) * 0.06 * here.a;\n    // Where there is no thread, light comes through from below.\n    let below = mix(vec3f(0.010, 0.006, 0.020), mix(vec3f(1.0, 0.26, 0.03), vec3f(1.0, 0.70, 0.24), cloud(c * vec2f(0.016, 0.02) + 3.0) * 0.8 + 0.25 * cloud(c * 0.05)) * 1.1, smoothstep(0.05, 0.55, max(loose, 1.0 - min(grow.x, grow.y))));\n    let glow = it.dye * vec3f(1.0, 0.75, 0.5) * 0.35 * loose;\n    let one = mix(below, (it.dye * light + shine) * it.dark + glow, it.clear);\n    sum += pow(clamp(one, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2));\n  }\n  return sum / 3.0;\n}\nfn color(uv: vec2f) -> vec4f {\n  let clock = textureLoad(image_b, vec2i(0, 2), 0) + 0.0008; let now = textureLoad(image_b, vec2i(1, 2), 0) + 0.0008;\n  head = round(clock.r * MANY) + clock.g + MANY; loose = now.g; which = floor(now.b); plucked = fract(now.b) / 0.98; time = given.time;\n  return vec4f(0.5 * (seen(uv + vec2f(-0.25, 0.12) / size) + seen(uv + vec2f(0.25, -0.12) / size)), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 54,
+     "output": 0
+    },
+    "1": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Cloth"
+  },
+  {
+   "id": 56,
+   "kind": "screen",
+   "x": 4760,
+   "y": 1491,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 55,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Screen"
+  },
+  {
+   "id": 57,
+   "kind": "speaker",
+   "x": 280,
+   "y": 1677,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Speaker"
+  },
+  {
+   "id": 58,
+   "kind": "record",
+   "x": 4760,
+   "y": 1729,
+   "settings": {
+    "fps": 2,
+    "quality": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 55,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Record"
+  }
+ ],
+ "files": {}
+}

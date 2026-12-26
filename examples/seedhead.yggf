@@ -1,0 +1,183 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Seedhead",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "formulaPoints",
+   "x": 0,
+   "y": 238,
+   "settings": {
+    "count": 1400,
+    "code": "turn = n * (2.39996 + sin(t * 0.1047) * 0.0016)\nfar = sqrt(i)\nx = cos(turn) * far * 1.6\nz = sin(turn) * far * 1.6\ny = 0.7 * (1 - i) + sin(far * 9 - t * 1.2) * 0.05\nsize = 0.8 + far * 0.35\nr = mix(0.10, 1.0, smoothstep(0.15, 0.6, far))\ng = mix(0.16, 0.6 + far * 0.2 + pow(far, 6) * 0.17, smoothstep(0.15, 0.6, far))\nb = mix(0.03, 0.02 + pow(far, 6) * 0.55, smoothstep(0.15, 0.6, far))"
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Spiral"
+  },
+  {
+   "id": 2,
+   "kind": "shapes",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "shape": 1,
+    "width": 1,
+    "height": 1.6,
+    "depth": 1,
+    "thick": 0.3,
+    "detail": 14
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Seed"
+  },
+  {
+   "id": 3,
+   "kind": "copies",
+   "x": 280,
+   "y": 119,
+   "settings": {
+    "size": 0.092,
+    "stand": 0,
+    "spin": 0,
+    "vary": 0,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "A seed at each"
+  },
+  {
+   "id": 4,
+   "kind": "material",
+   "x": 560,
+   "y": 53,
+   "settings": {
+    "color": [
+     0.9098039215686274,
+     0.6901960784313725,
+     0.2901960784313726
+    ],
+    "own": 0,
+    "rough": 0.25,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shiny"
+  },
+  {
+   "id": 5,
+   "kind": "render",
+   "x": 840,
+   "y": 172,
+   "settings": {
+    "around": 30,
+    "above": 56,
+    "distance": 4.5,
+    "lens": 45,
+    "lookUp": -0.06,
+    "light": 40,
+    "shade": 0.12,
+    "shine": 0.4,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.0392156862745098,
+     0.043137254901960784,
+     0.027450980392156862
+    ],
+    "opacity": 1,
+    "power": 0.6,
+    "shadows": 0.9,
+    "mirrors": 1,
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "around",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 3
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 6,
+   "kind": "time",
+   "x": 560,
+   "y": 291,
+   "settings": {
+    "tempo": 120
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 7,
+   "kind": "screen",
+   "x": 1120,
+   "y": 172,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

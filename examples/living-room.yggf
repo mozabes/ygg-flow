@@ -1,0 +1,485 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Living room",
+ "width": 1280,
+ "height": 720,
+ "length": 32,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "note",
+   "x": 0,
+   "y": 357,
+   "settings": {
+    "text": "The room is one ygga file. The graph makes the picture on the television, and moves the speaker."
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "audio",
+   "x": 0,
+   "y": 119,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 3,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 238,
+   "settings": {
+    "bands": 20,
+    "low": 45,
+    "high": 9000,
+    "gain": 1.5,
+    "fall": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 4,
+   "kind": "smooth",
+   "x": 560,
+   "y": 168,
+   "settings": {
+    "rise": 0.03,
+    "fall": 0.25
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "chart",
+   "x": 1120,
+   "y": 30,
+   "settings": {
+    "type": 0,
+    "x": "",
+    "y": "",
+    "series": "",
+    "sideways": 0,
+    "seconds": 6,
+    "range": 0,
+    "low": 0,
+    "high": 1,
+    "colors": 1,
+    "one": [
+     0.2196078431372549,
+     0.8392156862745098,
+     1
+    ],
+    "two": [
+     1,
+     0.30980392156862746,
+     0.5450980392156862
+    ],
+    "ink": [
+     0.8745098039215686,
+     0.9019607843137255,
+     0.9607843137254902
+    ],
+    "text": 0.05,
+    "words": 0,
+    "share": 1,
+    "turn": -35,
+    "tilt": 30
+   },
+   "inputs": {
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Now"
+  },
+  {
+   "id": 6,
+   "kind": "chart",
+   "x": 840,
+   "y": 214,
+   "settings": {
+    "type": 21,
+    "x": "",
+    "y": "",
+    "series": "",
+    "sideways": 0,
+    "seconds": 4,
+    "range": 0,
+    "low": 0,
+    "high": 1,
+    "colors": 0,
+    "one": [
+     0.22745098039215686,
+     0.4196078431372549,
+     1
+    ],
+    "two": [
+     1,
+     0.8196078431372549,
+     0.4
+    ],
+    "ink": [
+     0.8745098039215686,
+     0.9019607843137255,
+     0.9607843137254902
+    ],
+    "text": 0.03,
+    "words": 0,
+    "share": 1,
+    "turn": -35,
+    "tilt": 28
+   },
+   "inputs": {
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "turn",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 9
+    }
+   ],
+   "keys": {},
+   "name": "The last seconds"
+  },
+  {
+   "id": 7,
+   "kind": "time",
+   "x": 560,
+   "y": 406,
+   "settings": {
+    "tempo": 90
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 8,
+   "kind": "transform",
+   "x": 1120,
+   "y": 296,
+   "settings": {
+    "x": 0,
+    "y": 0,
+    "scale": 1.7,
+    "turn": 0,
+    "edges": 0,
+    "opacity": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Closer"
+  },
+  {
+   "id": 9,
+   "kind": "someEvents",
+   "x": 840,
+   "y": 480,
+   "settings": {
+    "every": 12,
+    "chance": 1,
+    "gap": 0,
+    "seed": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Every 12 beats"
+  },
+  {
+   "id": 10,
+   "kind": "count",
+   "x": 1120,
+   "y": 534,
+   "settings": {
+    "until": 2,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 11,
+   "kind": "switch",
+   "x": 1400,
+   "y": 167,
+   "settings": {
+    "which": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "which",
+     "part": 0,
+     "from": {
+      "node": 10,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Channel"
+  },
+  {
+   "id": 12,
+   "kind": "gradient",
+   "x": 1400,
+   "y": 489,
+   "settings": {
+    "shape": 0,
+    "from": [
+     0.043137254901960784,
+     0.06274509803921569,
+     0.18823529411764706
+    ],
+    "middle": [
+     0.10588235294117647,
+     0.0784313725490196,
+     0.25098039215686274
+    ],
+    "to": [
+     0.16470588235294117,
+     0.06274509803921569,
+     0.2196078431372549
+    ],
+    "angle": 90,
+    "offset": 0,
+    "repeat": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 13,
+   "kind": "blend",
+   "x": 1680,
+   "y": 343,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    },
+    "1": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 14,
+   "kind": "style",
+   "x": 1960,
+   "y": 343,
+   "settings": {
+    "how": 2,
+    "size": 9,
+    "steps": 4,
+    "amount": 0.35
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Old screen"
+  },
+  {
+   "id": 15,
+   "kind": "spectrum",
+   "x": 1680,
+   "y": 105,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 16,
+   "kind": "remap",
+   "x": 1960,
+   "y": 105,
+   "settings": {
+    "fromLow": 0,
+    "fromHigh": 1,
+    "toLow": 94,
+    "toHigh": 124,
+    "curve": 1,
+    "clamp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Push"
+  },
+  {
+   "id": 17,
+   "kind": "animation",
+   "x": 2240,
+   "y": 224,
+   "settings": {
+    "file": "./examples/living-room.yggab",
+    "speed": 1,
+    "loop": 1,
+    "fit": 0,
+    "layer": "woofer",
+    "property": "transform.scale"
+   },
+   "inputs": {
+    "0": {
+     "node": 16,
+     "output": 0
+    },
+    "1": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Room"
+  },
+  {
+   "id": 18,
+   "kind": "blur",
+   "x": 2520,
+   "y": 224,
+   "settings": {
+    "size": 0.02,
+    "glow": 0.22
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glow"
+  },
+  {
+   "id": 19,
+   "kind": "screen",
+   "x": 2800,
+   "y": 224,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 18,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 20,
+   "kind": "speaker",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

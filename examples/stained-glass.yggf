@@ -1,0 +1,346 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Stained glass",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "note",
+   "x": 0,
+   "y": 200,
+   "settings": {
+    "text": "Drag the pad and the sliders, and press the button. With nothing selected, the settings show them all together."
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "pad",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "x": 0.3,
+    "y": 0.4
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Where the sun is"
+  },
+  {
+   "id": 3,
+   "kind": "slider",
+   "x": 0,
+   "y": 562,
+   "settings": {
+    "value": 6,
+    "low": 2,
+    "high": 20
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Size of the glass"
+  },
+  {
+   "id": 4,
+   "kind": "slider",
+   "x": 1120,
+   "y": 253,
+   "settings": {
+    "value": 1.4,
+    "low": 0,
+    "high": 4
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Sunlight"
+  },
+  {
+   "id": 5,
+   "kind": "button",
+   "x": 560,
+   "y": 386,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Shake"
+  },
+  {
+   "id": 6,
+   "kind": "spring",
+   "x": 1120,
+   "y": 0,
+   "settings": {
+    "speed": 1,
+    "bounce": 0.5
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Slowly there"
+  },
+  {
+   "id": 7,
+   "kind": "envelope",
+   "x": 840,
+   "y": 371,
+   "settings": {
+    "rise": 0.02,
+    "stay": 0,
+    "fall": 1.2,
+    "curve": 2
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 8,
+   "kind": "cells",
+   "x": 280,
+   "y": 508,
+   "settings": {
+    "how": 0,
+    "scale": 0.5,
+    "speed": 0.25,
+    "even": 1,
+    "width": 0.045,
+    "low": [
+     0.050980392156862744,
+     0.23137254901960785,
+     0.5490196078431373
+    ],
+    "high": [
+     1,
+     0.3607843137254902,
+     0.47843137254901963
+    ],
+    "line": [
+     0.0196078431372549,
+     0.027450980392156862,
+     0.050980392156862744
+    ],
+    "seed": 1
+   },
+   "inputs": {},
+   "drives": [
+    {
+     "key": "scale",
+     "part": 0,
+     "from": {
+      "node": 3,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 9,
+   "kind": "noise",
+   "x": 280,
+   "y": 746,
+   "settings": {
+    "scale": 1.2,
+    "speed": 0.15,
+    "detail": 3,
+    "contrast": 1.6,
+    "low": 0,
+    "high": 1,
+    "channels": 1,
+    "seed": 1,
+    "color": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "More colors"
+  },
+  {
+   "id": 10,
+   "kind": "blend",
+   "x": 560,
+   "y": 652,
+   "settings": {
+    "mode": 3,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Only in the glass"
+  },
+  {
+   "id": 11,
+   "kind": "blend",
+   "x": 840,
+   "y": 609,
+   "settings": {
+    "mode": 2,
+    "amount": 0.45
+   },
+   "inputs": {
+    "0": {
+     "node": 8,
+     "output": 0
+    },
+    "1": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 12,
+   "kind": "warp",
+   "x": 1120,
+   "y": 491,
+   "settings": {
+    "how": 1,
+    "amount": 0,
+    "scale": 5,
+    "speed": 3
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "amount",
+     "part": 0,
+     "from": {
+      "node": 7,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 0.25
+    }
+   ],
+   "keys": {},
+   "name": "Shaken"
+  },
+  {
+   "id": 13,
+   "kind": "rays",
+   "x": 1400,
+   "y": 248,
+   "settings": {
+    "length": 0.75,
+    "strength": 0,
+    "cut": 0.35,
+    "x": 0,
+    "y": 0,
+    "keep": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "strength",
+     "part": 0,
+     "from": {
+      "node": 4,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1.78
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 6,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    }
+   ],
+   "keys": {}
+  },
+  {
+   "id": 14,
+   "kind": "style",
+   "x": 1680,
+   "y": 248,
+   "settings": {
+    "how": 6,
+    "size": 14,
+    "steps": 4,
+    "amount": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 13,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 15,
+   "kind": "screen",
+   "x": 1960,
+   "y": 248,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

@@ -1,0 +1,178 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Echoes of you",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "note",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "text": "It asks for your camera. Nothing leaves this computer. Dance, and what you did a moment ago dances behind you."
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 2,
+   "kind": "camera",
+   "x": 0,
+   "y": 431,
+   "settings": {
+    "fit": 1,
+    "mirror": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "people",
+   "x": 280,
+   "y": 564,
+   "settings": {
+    "keep": 0,
+    "soft": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "You"
+  },
+  {
+   "id": 4,
+   "kind": "movement",
+   "x": 280,
+   "y": 298,
+   "settings": {
+    "least": 0.08,
+    "seconds": 0.15,
+    "smooth": 0.1,
+    "show": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "frames",
+   "x": 560,
+   "y": 564,
+   "settings": {
+    "how": 1,
+    "back": 1.2,
+    "echoes": 6,
+    "fade": 0.8,
+    "mix": 0,
+    "angle": 270,
+    "seconds": 1.5,
+    "rate": 2,
+    "size": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "You a moment ago"
+  },
+  {
+   "id": 6,
+   "kind": "recolor",
+   "x": 840,
+   "y": 564,
+   "settings": {
+    "one": [
+     0.027450980392156862,
+     0.023529411764705882,
+     0.10196078431372549
+    ],
+    "two": [
+     0.3568627450980392,
+     0.10196078431372549,
+     0.5411764705882353
+    ],
+    "three": [
+     1,
+     0.30980392156862746,
+     0.42745098039215684
+    ],
+    "four": [
+     1,
+     0.9137254901960784,
+     0.6588235294117647
+    ],
+    "offset": 0,
+    "repeat": 1,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In colors"
+  },
+  {
+   "id": 7,
+   "kind": "blend",
+   "x": 1120,
+   "y": 564,
+   "settings": {
+    "mode": 0,
+    "amount": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 8,
+   "kind": "screen",
+   "x": 1400,
+   "y": 564,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}
