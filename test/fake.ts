@@ -45,7 +45,11 @@ export async function openFake(given: (node: number, time: number, dt: number) =
   host.attach(memory);
   const app = p.start(), names = new Map<string, number>();
   let out = spread(emptyFlow(), names);
-  const give = (data: Uint8Array) => new Uint8Array(memory.buffer, p.room(app, data.length), data.length).set(data);
+  const give = (data: Uint8Array) => {
+    // Making room can give the memory another buffer.
+    const room = p.room(app, data.length);
+    new Uint8Array(memory.buffer, room, data.length).set(data);
+  };
   return {
     live, calls, problems, buffers, spoken, words, shapes, program: p, app, give,
     /** Tells what each Render says about its view and lights, and what each of its meshes is made of. */

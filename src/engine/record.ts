@@ -29,10 +29,13 @@ export async function record(engine: Engine, flow: Flow, node: FlowNode, onShare
   sources.isRecording = true;
   try {
     await output.start();
-    // A first run starts what has to load.
+    // A first run starts what has to load. What has a clip wouldn't run before that, and miss its first frame.
+    const hasClips = flow.nodes.some((it) => it.clip);
+    if (hasClips) engine.setFlow({ ...flow, nodes: flow.nodes.map((it) => ({ ...it, clip: undefined })) });
     engine.run([node.id], 0, 0);
     gpu.submit();
-    await sources.loaded();
+    await Promise.all([sources.loaded(), gpu.compiled()]);
+    if (hasClips) engine.setFlow(flow);
     await gpu.device.queue.onSubmittedWorkDone();
     engine.restart();
     const frames = Math.max(1, Math.round(flow.length * fps));
@@ -68,6 +71,8 @@ export async function record(engine: Engine, flow: Flow, node: FlowNode, onShare
   } finally {
     sound.captured = null;
     sources.isRecording = false;
+    // It may have stopped while the clips were gone.
+    engine.setFlow(flow);
     engine.restart();
   }
 }

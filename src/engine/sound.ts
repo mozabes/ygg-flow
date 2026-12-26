@@ -103,7 +103,8 @@ export class Sound {
   private isReady = false;
   private ready: Promise<unknown> = Promise.resolve();
   private microphone: Ear | null = null;
-  private asked = false;
+  /** Set while there is, or may be, a microphone: what the browser was last asked. */
+  private asked: object | null = null;
   /** While recording, sound goes here in place of the speakers. */
   captured: { left: Float32Array[]; right: Float32Array[] } | null = null;
 
@@ -172,12 +173,14 @@ export class Sound {
   listen(node: number, count: number, gain: number, isMoving: boolean): Float32Array {
     if (!this.microphone) {
       if (!this.asked) {
-        this.asked = true;
+        const request = (this.asked = {});
         const plain = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
         navigator.mediaDevices.getUserMedia({ audio: plain }).then((stream) => {
+          // The last Microphone node went while the browser was asking.
+          if (this.asked !== request) return stream.getTracks().forEach((it) => it.stop());
           this.microphone = this.ear(stream);
           this.onProblem(node, '');
-        }, (error) => this.onProblem(node, `No microphone: ${error.message}`));
+        }, (error) => { if (this.asked === request) this.onProblem(node, `No microphone: ${error.message}`); });
       }
       return new Float32Array(count);
     }
@@ -211,6 +214,6 @@ export class Sound {
   deafen() {
     this.microphone?.stream.getTracks().forEach((it) => it.stop());
     this.microphone = null;
-    this.asked = false;
+    this.asked = null;
   }
 }

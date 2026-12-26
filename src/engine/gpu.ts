@@ -295,6 +295,8 @@ export class Gpu {
   private scenes: Record<'mesh' | 'clearBacks' | 'clear' | 'glow' | 'ball' | 'around', GPURenderPipeline>;
   private surfaces = new Map<string, { color: GPUTextureView; depth: GPUTextureView }>();
   private reads = new Map<number, Promise<void>>();
+  /** Code of nodes that the browser is still checking. */
+  private checks = new Set<Promise<void>>();
   /** Goes up with each project that is opened. */
   private project = 0;
   private afterSubmit: (() => void)[] = [];
@@ -528,7 +530,8 @@ export class Gpu {
   viewOf(number: number) {
     return this.kept[number]!.view!;
   }
-  drop(number: number) { this.tiled.delete(number);
+  drop(number: number) {
+    this.tiled.delete(number);
     const it = this.kept[number];
     if (!it) return;
     // What an unsent pass uses can't be destroyed until it is sent.
@@ -621,6 +624,10 @@ export class Gpu {
     this.working.clear();
     this.project++;
   }
+  /** Resolves once all code that nodes have so far works, or has a problem. */
+  async compiled() {
+    await Promise.all(this.checks);
+  }
   /** Resolves once what was asked for with `gpu_read` has come. */
   async settled() {
     await Promise.all(this.reads.values());
@@ -660,7 +667,7 @@ export class Gpu {
         const module = this.device.createShaderModule({ code: PRELUDE + text(at, size) });
         const pipeline = this.filterPipeline('', FORMAT, module);
         const failed = this.device.popErrorScope();
-        void Promise.all([module.getCompilationInfo(), failed]).then(([{ messages }, error]) => {
+        const check = Promise.all([module.getCompilationInfo(), failed]).then(([{ messages }, error]) => {
           // Its node may be gone by now, or have other code.
           if (this.kept[number] !== it) return;
           const problem = messages.find((m) => m.type === 'error');
@@ -671,7 +678,8 @@ export class Gpu {
           it.problem = problem ? `Line ${Math.max(1, problem.lineNum - PRELUDE_LINES)}: ${problem.message}` : (error?.message ?? '');
           // A node can have several, and one that works says nothing about the others.
           this.onProblem(node, this.kept.find((other) => other?.node === node && other.problem)?.problem ?? '');
-        });
+        }).finally(() => this.checks.delete(check));
+        this.checks.add(check);
         return number;
       },
       gpu_filter: (target: number, pipeline: number, a: number, b: number, at: number, count: number) => {

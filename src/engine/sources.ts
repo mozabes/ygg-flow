@@ -146,6 +146,12 @@ export class Sources {
   }
 
   private forget(id: number, it: Kept) {
+    it.isGone = true;
+    this.letGo(it);
+    this.kept.delete(id);
+  }
+  /** Stops and frees all that a node has. Something that was still loading brings more later, so this can come twice. */
+  private letGo(it: Kept) {
     it.stream?.getTracks().forEach((track) => track.stop());
     it.video?.pause();
     it.image?.close();
@@ -155,11 +161,11 @@ export class Sources {
     it.box?.remove();
     if (it.url) URL.revokeObjectURL(it.url);
     clearInterval(it.timer);
-    it.isGone = true;
     it.socket?.close();
     if (it.raw) this.gpu.drop(it.raw.texture);
     if (it.texture) this.gpu.drop(it.texture);
-    this.kept.delete(id);
+    it.stream = it.video = it.image = it.looker = it.player = it.chart = it.box = it.url = it.timer = it.socket = it.raw = undefined;
+    it.texture = 0;
   }
 
   /** A node's things, made anew when what they are made from has changed. */
@@ -180,7 +186,12 @@ export class Sources {
     it.isLoading = true;
     const tell = (text: string) => { if (!it.isGone) this.onProblem(id, text); };
     const load = job().then(() => tell(''), (error) => tell(error instanceof Error ? error.message : String(error)))
-      .finally(() => { it.isLoading = false; this.loads.delete(load); });
+      .finally(() => {
+        it.isLoading = false;
+        this.loads.delete(load);
+        // Its node went while this was on its way, such as while the browser asked about the camera.
+        if (it.isGone) this.letGo(it);
+      });
     this.loads.add(load);
   }
   /** A file by its name in the project, or by its address for the examples' own files. */
@@ -351,7 +362,6 @@ export class Sources {
     return this.send(it);
   }
 
-  /** Where a file with this length is, at a time. */
   /** A picture of a video goes straight to the graphics card, and only when there is a new one. */
   private film(it: Kept, video: HTMLVideoElement, how: number, isMirrored = false) {
     const { videoWidth: width, videoHeight: height } = video, { width: w, height: h } = this.flow;
@@ -374,6 +384,7 @@ export class Sources {
     return it.texture;
   }
 
+  /** Where a file with this length is, at a time. */
   private place(time: number, speed: number, length: number, loops: boolean) {
     const at = time * speed;
     const whole = Math.max(length, 0.001);

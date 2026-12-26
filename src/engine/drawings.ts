@@ -148,8 +148,10 @@ export function svgAsDrawing(text: string): string {
     return own;
   };
   const isColored = /(?:fill|stroke)\s*[=:]/.test(text), rows: string[] = [];
+  // Parts that use parts that use parts can be billions in a small file.
+  let visits = 0;
   const walk = (it: Element, m: Matrix, above: Style, opacity: number, depth: number) => {
-    if (LEFT_OUT.has(it.localName) || depth > 40 || rows.length > 5000) return;
+    if (LEFT_OUT.has(it.localName) || depth > 40 || rows.length > 5000 || visits++ > 50_000) return;
     const own = ownStyle(it), style = { ...above, ...own };
     if (own.display === 'none') return;
     const seen = opacity * amount(own.opacity, 1);

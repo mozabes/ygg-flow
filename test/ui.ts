@@ -1,4 +1,7 @@
-/** Uses the editor as a person would, with a mouse and keys. The dev server has to run. */
+/**
+ * Uses the editor as a person would, with a mouse and keys. The dev server has to run. `PART=1` to `PART=5` runs only
+ * one of its parts, each of which starts with a new browser, so that `npm run check:all` can run them beside each other.
+ */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -865,8 +868,76 @@ steps.push(['the output in its own window, and a tapped tempo', async () => {
   assert.ok(tempo > 125 && tempo < 152, `${tempo}`);
 }]);
 
+steps.push(['a camera or a microphone that comes too late is turned off', async () => {
+  const seen = await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices), states: string[] = [];
+    for (const kind of ['camera', 'microphone']) {
+      // The person takes a while to answer, and has deleted the node by then.
+      let answer = () => {}, stream: MediaStream | undefined;
+      const answered = new Promise<void>((done) => (answer = done));
+      navigator.mediaDevices.getUserMedia = async (it) => { await answered; return (stream = await real(it)); };
+      store.open(edits.add(emptyFlow(), kind, 0, 0)[0]);
+      await new Promise((done) => setTimeout(done, 300));
+      store.open(emptyFlow());
+      answer();
+      await new Promise((done) => setTimeout(done, 900));
+      states.push(`${kind} ${stream?.getTracks().map((it) => it.readyState)}`);
+    }
+    navigator.mediaDevices.getUserMedia = real;
+    return states;
+  });
+  assert.deepEqual(seen, ['camera ended', 'microphone ended']);
+}]);
+steps.push(['keys stay with the Examples window while it is open', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    store.open(edits.add(emptyFlow(), 'noise', 0, 0)[0]);
+    store.select([1]);
+  });
+  await button('Examples');
+  await press('Delete');
+  assert.equal(await count(), 1);
+  await press('Escape');
+  await wait(300);
+  await press('Delete');
+  assert.equal(await count(), 0);
+}]);
+steps.push(['a recording has the first frame of a clip, and a small SVG can’t be endless', async () => {
+  const seen = await page.evaluate(async () => {
+    const session = (window as any).flow, { engine, store } = session, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    const { record } = await import('/src/engine/record.ts' as string), { svgAsDrawing } = await import('/src/engine/drawings.ts' as string);
+    const white = new OffscreenCanvas(16, 16), context = white.getContext('2d')!;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, 16, 16);
+    const data = btoa(String.fromCharCode(...new Uint8Array(await (await white.convertToBlob()).arrayBuffer())));
+    let it = { ...emptyFlow('Clip'), width: 320, height: 180, length: 0.5, files: { 'white.png': { type: 'image/png', data } } };
+    for (const kind of ['picture', 'record']) [it] = edits.add(it, kind, 0, 0);
+    it = edits.connect(edits.set(edits.set(it, 1, 'file', 'white.png'), 1, 'fit', 2), { node: 1, output: 0 }, 2, 0);
+    it = edits.change(it, 1, { clip: [0.2, 0.5] });
+    session.isPaused = true;
+    store.open(it);
+    const shown: boolean[] = [], real = engine.gpu.show;
+    engine.gpu.show = (texture: number, to: any) => { shown.push(texture > 0); return real.call(engine.gpu, texture, to); };
+    await record(engine, it, it.nodes[1], () => {}, new AbortController().signal);
+    engine.gpu.show = real;
+    session.isPaused = false;
+    const fps = shown.length / 0.5, from = performance.now();
+    // Each part uses the next one ten times.
+    const parts = Array.from({ length: 12 }, (_, i) => `<g id="g${i}">${`<use href="#g${i + 1}"/>`.repeat(10)}</g>`).join('');
+    try { svgAsDrawing(`<svg xmlns="http://www.w3.org/2000/svg">${parts}</svg>`); } catch { /* There are no shapes in it. */ }
+    return { early: shown[Math.round(0.2 * fps) - 1], first: shown[Math.round(0.2 * fps)], last: shown.at(-1), svg: performance.now() - from };
+  });
+  assert.deepEqual([seen.early, seen.first, seen.last], [false, true, true]);
+  assert.ok(seen.svg < 3000, `${seen.svg} ms`);
+}]);
+
 let failed = 0;
-for (const [name, step] of steps) {
+/** Where a part starts. The first one is a single long session, and the examples take as long as all the others together. */
+const STARTS = ['a new project is empty', 'live sound, without gaps', 'people are looked for on this computer, and nothing gets out', 'every example opens from its picture, and runs without a problem', 'another project starts with nothing of the one before, though its nodes have the same ids'];
+const places = [...STARTS.map((name) => steps.findIndex((it) => it[0] === name)), steps.length], part = Number(process.env.PART ?? 0);
+if (places.includes(-1) || part >= places.length) throw new Error('There is no such part.');
+for (const [name, step] of part ? steps.slice(places[part - 1], places[part]) : steps) {
   const from = performance.now();
   try {
     await step();

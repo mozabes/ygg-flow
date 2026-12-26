@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Every check at once. The two browser ones need `npm run dev` in another terminal.
+# Every check at once. The browser ones need `npm run dev` in another terminal.
 cd "$(dirname "$0")/.." || exit 1
 run="node --experimental-strip-types --no-warnings"
 logs=$(mktemp -d)
 npm run -s generate
-npx tsc --noEmit > "$logs/types" 2>&1 & types=$!
-$run --test test/*.test.ts > "$logs/unit" 2>&1 & unit=$!
-timeout 80 $run test/browser.ts > "$logs/nodes" 2>&1 & nodes=$!
-timeout 80 $run test/ui.ts > "$logs/ui" 2>&1 & ui=$!
+declare -A jobs
+npx tsc --noEmit > "$logs/types" 2>&1 & jobs[types]=$!
+$run --test test/*.test.ts > "$logs/unit" 2>&1 & jobs[unit]=$!
+timeout 80 $run test/browser.ts > "$logs/nodes" 2>&1 & jobs[nodes]=$!
+# The editor's checks are in parts, each with a browser of its own.
+for part in 1 2 3 4 5; do PART=$part timeout 80 $run test/ui.ts > "$logs/ui$part" 2>&1 & jobs[ui$part]=$!; done
 code=0
-wait $types || code=1
-wait $unit || code=1
-wait $nodes || code=1
-wait $ui || code=1
-cat "$logs/types"
-grep -E "^(not ok|# (pass|fail))|Error" "$logs/unit"
-cat "$logs/nodes" "$logs/ui"
+for name in types unit nodes ui1 ui2 ui3 ui4 ui5; do
+  wait "${jobs[$name]}"; ended=$?
+  if [ $name = unit ]; then grep -E "^(not ok|# (pass|fail))|Error" "$logs/unit"; else cat "$logs/$name"; fi
+  [ $ended = 0 ] || { code=1; echo "FAIL $name$([ $ended = 124 ] && echo ': it took too long')"; }
+done
 exit $code

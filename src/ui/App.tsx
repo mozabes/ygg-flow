@@ -252,6 +252,8 @@ export function App({ examples }: { examples: files.Example[] }) {
     if (isShow) show.current?.focus();
   }, [session, isShow]);
 
+  /** Something is open over the graph, and the keys are for that. */
+  const isAsking = !!(recording || adding || driving || pending || isHelp || isChoosing);
   useHotkeys({
     'mod+z': store.undo, 'mod+shift+z': store.redo, 'mod+y': store.redo, 'mod+s': () => void save(), 'mod+shift+s': () => void save(true),
     'mod+c': run.copy, 'mod+x': () => { run.copy(); run.remove(); }, 'mod+v': paste, 'mod+d': run.duplicate, 'mod+g': run.group, 'mod+shift+g': run.ungroup,
@@ -260,12 +262,11 @@ export function App({ examples }: { examples: files.Example[] }) {
     'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), v: free('v', run.preview), 'shift+v': free('v', () => toggle('previews')), r: free('r', run.repeat), w: free('w', openWindow), p: free('p', () => void savePicture()),
     '[': () => toggle('library'), ']': () => toggle('settings'), t: free('t', () => toggle('timeline')), b: free('b', () => toggle('backdrop')), ',': () => step(-1), '.': () => step(1), '?': () => setIsHelp(true),
     escape: () => { if (isShow) closeShow(); else if (store.selected.size) store.select([]); else if (store.within !== undefined) store.enter(store.node(store.within)?.within); },
-  }, { enabled: !recording && !adding && !driving && !pending && !isHelp });
+  }, { enabled: !isAsking });
 
   // Tab moves between controls as always, and adds a node when the graph or nothing has the focus.
-  const isBusy = !!(recording || adding || driving || pending || isHelp || isShow);
   useEffect(() => {
-    if (isBusy) return;
+    if (isAsking || isShow) return;
     const tab = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || e.shiftKey || !(document.activeElement === document.body || document.activeElement?.matches('[aria-label=Graph]'))) return;
       e.preventDefault();
@@ -273,7 +274,7 @@ export function App({ examples }: { examples: files.Example[] }) {
     };
     addEventListener('keydown', tab);
     return () => removeEventListener('keydown', tab);
-  }, [isBusy, actions]);
+  }, [isAsking, isShow, actions]);
 
   const startRecording = async (node: number) => {
     const it = store.node(node)!, stop = new AbortController();

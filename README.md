@@ -2,14 +2,37 @@
 
 A node editor with a timeline, for visuals made from music, data, video and code. Every node shows what it makes. Projects are `.yggf` files.
 
-It is a take on TouchDesigner with plainer words. The engine is written in [Rattle](https://github.com/anthropics/rattle), runs as wasm and draws with WebGPU.
+| | | | | |
+|---|---|---|---|---|
+| ![Loom](public/examples/loom.webp) | ![Veil](public/examples/veil.webp) | ![Opal](public/examples/opal.webp) | ![Whorl](public/examples/whorl.webp) | ![Tremor](public/examples/tremor.webp) |
+| Loom | Veil | Opal | Whorl | Tremor |
+
+## Why
+
+I had a design system ([ygg-ui](https://github.com/mozabes/ygg-ui)), an animation format ([ygg-animation](https://github.com/mozabes/ygg-animation)) and a chart library ([ygg-charts](https://github.com/mozabes/ygg-charts)), and wanted one product that ties them together. This is it: the editor is ygg-ui, shapes and `.ygga` files are drawn by the ygg-animation player, and Chart nodes are ygg-charts, all into the same picture.
+
+It is a take on [TouchDesigner](https://derivative.ca), with plainer words. I develop on Linux, which TouchDesigner doesn't support, and I wanted something that runs in the browser first and works with the rest of my software.
+
+The engine is written in [Rattle](https://github.com/anthropics/rattle), runs as wasm and draws with WebGPU.
+
+## Running it
+
+It needs a browser with WebGPU. I use and test it in Chromium, on Linux with an AMD card.
+
+These have to be beside this folder:
+
+| | |
+|---|---|
+| `rattle` | The compiler, built |
+| `ygg-rattle-wasm` | Compiles the engine to wasm |
+| `ygg-animation`, `ygg-animation-rattle` | The player, both built |
+| `ygg-ui`, `ygg-charts` | Packed, with the versions in `package.json` |
 
 ```sh
 npm install
 npm run dev        # http://localhost:5206, and the editor is at /editor/
+npm run build      # the whole site, as files in dist/
 ```
-
-It needs `ygg-rattle-wasm`, a built `ygg-animation` and `ygg-animation-rattle` beside it, the packed `ygg-ui` and `ygg-charts`, a built Rattle compiler, and a browser with WebGPU.
 
 ## The words
 
@@ -47,11 +70,27 @@ A recording goes frame by frame from the start, so the same project makes the sa
 ## Checks
 
 ```sh
-npm test               # the engine with a pretend graphics card, and the edits
+npm test               # the engine with a pretend graphics card, the edits, and damaged projects
 npm run check:all      # also types, each node on the real graphics card, and the editor. Needs `npm run dev`
+PART=1 node --experimental-strip-types test/ui.ts   # one of the five parts of the editor's checks
 npm run examples       # writes the example projects, and `npm run pictures` their pictures
 npm run bench          # how long frames take. Needs `npm run dev`
 npm run prove
 ```
 
 [docs/coverage.md](docs/coverage.md) says which of TouchDesigner's operators have a counterpart, and [docs/benchmarks.md](docs/benchmarks.md) has numbers.
+
+## What it can't do yet
+
+- It only runs where there is WebGPU, and I haven't tested Firefox or Safari.
+- It covers a part of what TouchDesigner does. [docs/coverage.md](docs/coverage.md) lists what is there and what is missing.
+- Shapes can't be exported as a `.ygga` file yet.
+- There is no scripting, and no OSC or DMX.
+
+## Projects from others
+
+A `.yggf` file is data. Opening one doesn't run JavaScript: expressions in `.ygga` files are off, and SVG files are only read. Its shaders do run on your graphics card, and a Table or Messages node connects to the address in it. The browser asks before a project gets your camera, microphone or screen.
+
+## License
+
+[MIT](LICENSE). What comes with it has its own: the MediaPipe models in `public/models` are Apache 2.0, and the fonts are under the SIL Open Font License.

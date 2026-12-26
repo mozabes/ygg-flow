@@ -184,16 +184,46 @@ export function forEngine(flow: Flow): string {
   return lines.join('\n');
 }
 
+const isNumber = (it: unknown): it is number => typeof it === 'number' && Number.isFinite(it);
+const isObject = (it: unknown): it is Record<string, unknown> => !!it && typeof it === 'object' && !Array.isArray(it);
+const isFrom = (it: unknown): it is From => isObject(it) && Number.isInteger(it.node) && Number.isInteger(it.output);
+const listOf = (it: unknown): unknown[] => (Array.isArray(it) ? it : []);
+/** A project may come from anyone, or be written by hand. What isn't as it should be is left out, so that the rest still opens. */
+function readNode(n: FlowNode): FlowNode {
+  const { settings, inputs, drives, keys, clip, within, shows, ...rest } = n, first = newNode(n.kind, n.id, 0, 0);
+  const isValue = (it: unknown) => typeof it === 'string' || isNumber(it) || (Array.isArray(it) && it.length === 3 && it.every(isNumber));
+  const isKey = (it: unknown): it is Key => isObject(it) && isNumber(it.time) && isNumber(it.value);
+  return {
+    ...first, ...rest, x: isNumber(n.x) ? n.x : 0, y: isNumber(n.y) ? n.y : 0,
+    settings: { ...first.settings, ...Object.fromEntries(Object.entries(isObject(settings) ? settings : {}).flatMap(([key, it]) => (typeof it === 'boolean' ? [[key, Number(it)]] : isValue(it) ? [[key, it]] : []))) as FlowNode['settings'] },
+    inputs: Object.fromEntries(Object.entries(isObject(inputs) ? inputs : {}).filter(([, it]) => isFrom(it))) as FlowNode['inputs'],
+    drives: listOf(drives).filter((it): it is Drive => isObject(it) && isFrom(it.from) && typeof it.key === 'string' && isNumber(it.part) && isNumber(it.channel) && isNumber(it.amount)),
+    keys: Object.fromEntries(Object.entries(isObject(keys) ? keys : {}).map(([key, all]) => [key, listOf(all).filter(isKey)])),
+    ...(Array.isArray(clip) && clip.length === 2 && clip.every(isNumber) && { clip }),
+    ...(Number.isInteger(within) && { within }),
+    ...(isObject(shows) && { shows: {
+      inputs: listOf(shows.inputs).filter(isObject), outputs: listOf(shows.outputs).filter(isObject), settings: listOf(shows.settings).filter(isObject),
+    } as unknown as Shows }),
+  };
+}
+
 /** Reads a project, and throws if it isn't one. Settings that are missing get their first value. */
 export function readFlow(text: string): Flow {
   const it = JSON.parse(text) as Partial<Flow>;
   if (it?.format !== 'yggf' || !Array.isArray(it.nodes)) throw new Error('This isn’t a ygg-flow project.');
   if ((it.version ?? 1) > 1) throw new Error('This project is from a newer ygg-flow.');
   const number = (n: unknown, other: number, low: number, high: number) => (Number.isFinite(n) ? Math.min(high, Math.max(low, n as number)) : other);
-  const nodes = it.nodes.filter((n) => n && Number.isInteger(n.id) && (n.kind === GROUP || KINDS.has(n.kind))).map((n): FlowNode => ({
-    ...newNode(n.kind, n.id, number(n.x, 0, -1e6, 1e6), number(n.y, 0, -1e6, 1e6)), ...n,
-    settings: { ...newNode(n.kind, 0, 0, 0).settings, ...n.settings }, inputs: { ...n.inputs }, drives: [...(n.drives ?? [])], keys: { ...n.keys },
-  }));
+  const known = new Map<number, FlowNode>();
+  for (const n of it.nodes) if (n && Number.isInteger(n.id) && !known.has(n.id) && (n.kind === GROUP || KINDS.has(n.kind))) known.set(n.id, readNode(n));
+  const nodes = [...known.values()];
+  // A group can't be inside itself, however far around that goes.
+  for (const node of nodes) {
+    const seen = new Set([node.id]);
+    for (let at = node.within; at !== undefined; at = known.get(at)?.within) {
+      if (seen.has(at)) { delete node.within; break; }
+      seen.add(at);
+    }
+  }
   return {
     format: 'yggf', version: 1, name: String(it.name ?? 'Untitled'), nodes, files: { ...it.files },
     width: Math.round(number(it.width, 1280, 16, 7680)), height: Math.round(number(it.height, 720, 16, 7680)), length: number(it.length, 30, 0.1, 86400),
