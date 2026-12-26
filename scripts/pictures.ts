@@ -5,6 +5,8 @@ import { openApp } from './browser.ts';
 const only = process.argv.slice(2), list: { file: string }[] = JSON.parse(readFileSync('public/examples/list.json', 'utf8'));
 // A camera shows whoever sits there.
 const names = list.map((it) => it.file.replace('.yggf', '')).filter((it) => it !== 'camera' && (!only.length || only.includes(it)));
+/** Which look of an example with Scenes is in its picture, as a number key. */
+const LOOKS: Record<string, '1' | '2' | '3' | '4'> = { 'set-list': '2' };
 const { browser, page } = await openApp('/');
 for (const name of names) {
   await page.goto(new URL(`/editor/?example=${name}`, page.url()).href);
@@ -21,7 +23,12 @@ for (const name of names) {
     navigator.mediaDevices.getDisplayMedia = async () => out.stream;
     await engine.sources.chooseTab(tab.id);
   });
-  await new Promise((done) => setTimeout(done, 7000));
+  if (LOOKS[name]) {
+    // Once it is open, and before the music goes on to the next look.
+    await new Promise((done) => setTimeout(done, 1000));
+    await page.keyboard.press(LOOKS[name]);
+  }
+  await new Promise((done) => setTimeout(done, LOOKS[name] ? 1500 : 7000));
   const picture = await page.evaluate(async () => {
     const { store, engine } = (window as any).flow, { width, height, nodes } = store.flow;
     const whole = new OffscreenCanvas(width, height), small = new OffscreenCanvas(480, Math.round((480 * height) / width));

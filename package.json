@@ -27,7 +27,7 @@
     "@fontsource/playfair-display": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
     "@mediapipe/tasks-vision": "1.5.0",
-    "@mozabes/ygg-charts": "file:../ygg-charts/mozabes-ygg-charts-0.3.0.tgz",
+    "@mozabes/ygg-charts": "file:../ygg-charts/mozabes-ygg-charts-0.3.1.tgz",
     "@mozabes/ygg-ui": "file:../ygg-ui/mozabes-ygg-ui-1.13.1.tgz",
     "mediabunny": "^1.0.0",
     "opentype.js": "^1.3.4",

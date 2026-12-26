@@ -107,6 +107,15 @@ export class Engine {
     call(this.program, this.app);
   }
 
+  /** Another project. Its nodes have the same ids as those of the one before, so all of that has to go first. */
+  openFlow(project: Flow) {
+    this.setFlow({ ...project, nodes: [] });
+    this.ids.clear();
+    this.gpu.forget();
+    this.restart();
+    this.setFlow(project);
+  }
+  /** The open project after a change. Nodes that stay keep what they remember. */
   setFlow(project: Flow) {
     this.spread = spread(project, this.ids);
     const { flow } = this.spread;

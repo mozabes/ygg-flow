@@ -7,12 +7,12 @@ This says what a node is for, not that every option is there. Nobody has compare
 |---|---|---|---|---|
 | Images (TOPs) | 42 | 24 | 82 | 148 |
 | Signals (CHOPs) | 45 | 24 | 102 | 171 |
-| Meshes (SOPs) | 24 | 9 | 80 | 113 |
+| Meshes (SOPs) | 25 | 8 | 80 | 113 |
 | Points (POPs) | 20 | 8 | 78 | 106 |
 | Tables and text (DATs) | 9 | 12 | 53 | 74 |
 | Components (COMPs) | 17 | 4 | 22 | 43 |
 | Materials (MATs) | 4 | 2 | 7 | 13 |
-| All | 161 | 83 | 424 | 668 |
+| All | 162 | 82 | 424 | 668 |
 
 ## Images (TOPs)
 
@@ -189,7 +189,7 @@ Missing: Ableton Link, Angle, Attribute, Audio Band EQ, Audio Binaural, Audio Dy
 | Sphere | Simple mesh |  |
 | Sprinkle | Scatter |  |
 | Subdivide | Simple mesh | Partly. Detail |
-| Sweep | Tube | Partly. A round tube along points |
+| Sweep | Sweep |  |
 | Switch | Switch | Up to 4 |
 | Text | Extrude | With Text shape |
 | Texture | Wrap | Partly. With the shape’s own way of laying it on |

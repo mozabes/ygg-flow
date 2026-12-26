@@ -1,8 +1,9 @@
-import { Button, ChevronDownIcon, ChevronUpIcon, NumberInput, PauseIcon, PlayIcon, Select, SkipBackIcon, Stack, Text, Tooltip, TrashIcon } from '@mozabes/ygg-ui';
+import { Button, ChevronDownIcon, ChevronUpIcon, Icon, NumberInput, PauseIcon, PlayIcon, Range, Select, SkipBackIcon, Stack, Text, Tooltip, TrashIcon } from '@mozabes/ygg-ui';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as edits from '../flow/edits.ts';
 import { newDrag, useStore } from '../flow/store.ts';
 import { EASES, nameOf, settingOf, type Ease, type FlowNode, type Key } from '../flow/types.ts';
+import { keepVolume } from './files.ts';
 import { useIsPlaying, useSession, useSlow } from './session.ts';
 import styles from './Timeline.module.css';
 
@@ -111,7 +112,7 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
   return (
     <section ref={section} className={styles.timeline} aria-label="Timeline">
       <Stack ref={bar} direction="row" gap="medium" align="center" className={styles.bar} onClick={(e) => { if (!(e.target as Element).closest('button, [data-keep]')) onToggle(); }}>
-        <Button size="small" variant="text" circle aria-label="Back to the start" onClick={() => session.seek(0)}><SkipBackIcon /></Button>
+        <Button size="small" variant="neutral" circle aria-label="Back to the start" onClick={() => session.seek(0)}><SkipBackIcon /></Button>
         <Button size="small" variant="primary" circle aria-label={isPlaying ? 'Pause' : 'Play'} onClick={() => session.play()}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</Button>
         <Text as="span" numeric size="small" data-keep><span ref={clockText} /> <span className={styles.faint}>of {clock(flow.length)}</span></Text>
         {chosen && chosenKey && (
@@ -121,12 +122,13 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
             <Select size="small" inline aria-label="How it goes on" value={chosenKey.ease} onChange={(e) => editKey({ ease: e.target.value as Ease })}>
               {EASES.map((it) => <option key={it} value={it}>{it[0].toUpperCase() + it.slice(1)}</option>)}
             </Select>
-            <Button size="small" variant="text" circle aria-label="Delete the key" onClick={removeKey}><TrashIcon /></Button>
+            <Button size="small" variant="neutral" circle aria-label="Delete the key" onClick={removeKey}><TrashIcon /></Button>
           </Stack>
         )}
         <Stats />
+        <Volume />
         <Tooltip content={`${isBar ? 'Open' : 'Close'}: timeline (T)`}>
-          <Button size="small" variant="text" circle aria-label={`${isBar ? 'Open' : 'Close'} the timeline`} aria-expanded={!isBar} onClick={onToggle}>{isBar ? <ChevronUpIcon /> : <ChevronDownIcon />}</Button>
+          <Button size="small" variant="neutral" circle aria-label={`${isBar ? 'Open' : 'Close'} the timeline`} aria-expanded={!isBar} onClick={onToggle}>{isBar ? <ChevronUpIcon /> : <ChevronDownIcon />}</Button>
         </Tooltip>
       </Stack>
       {!isBar && <div className={styles.body}>
@@ -209,6 +211,31 @@ const read = (it: ReturnType<typeof useSession>) => `${it.stats.frames} frames a
 function Stats() {
   const stats = useSlow(read);
   return <Text as="span" size="xSmall" tone="muted" numeric className={styles.stats}>{useSlow(isMute) ? 'Click anywhere to hear it' : stats}</Text>;
+}
+
+/** How loud it is here. Speaker's own volume belongs to the project. */
+function Volume() {
+  const { sound } = useSession().engine, [, show] = useState({});
+  const set = (volume: number, isMuted: boolean) => {
+    sound.setVolume(volume, isMuted);
+    keepVolume(volume, isMuted);
+    show({});
+  };
+  const { volume, isMuted } = sound, name = isMuted ? 'Unmute' : 'Mute';
+  return (
+    <Stack direction="row" gap="small" align="center" className={styles.volume} data-keep>
+      <Tooltip content={name}>
+        <Button size="small" variant="neutral" circle aria-label={name} onClick={() => set(volume, !isMuted)}>
+          <Icon>
+            <path d="M11 5 6.5 9H3v6h3.5l4.5 4z" />
+            <path d={isMuted ? 'm16 9.5 5 5m0-5-5 5' : volume > 0.5 ? 'M15 9a4.2 4.2 0 0 1 0 6m2.8-8.8a8.2 8.2 0 0 1 0 11.6' : 'M15 9a4.2 4.2 0 0 1 0 6'} />
+          </Icon>
+        </Button>
+      </Tooltip>
+      {/* All the way down is muted, and Unmute goes back to what it was before. */}
+      <Range aria-label="Volume" min={0} max={1} step={0.01} value={isMuted ? 0 : volume} tooltip="none" format={(it) => `${Math.round(it * 100)}%`} onValueChange={(it) => (it > 0 ? set(it, false) : set(Math.max(volume, 0.25), true))} />
+    </Stack>
+  );
 }
 
 const Waveform = memo(function Waveform({ node, file, width, seconds }: { node: number; file: string; width: number; seconds: number }) {

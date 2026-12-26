@@ -7,6 +7,12 @@ import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue
 import './opal.ts';
 import './veil.ts';
 import './tremor.ts';
+import './moss.ts';
+import './loom.ts';
+import './poster.ts';
+import './paper.ts';
+import './slow-glass.ts';
+import './slipstream.ts';
 
 type Ref = number | [number, number];
 const from = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
@@ -683,8 +689,57 @@ mkdirSync('public/examples', { recursive: true });
   it.add('screen', {}, [it.add('blur', { size: 0.02, glow: 0.3 }, [film], 'Glow')]);
   write('planet', 'A map made of noise, wrapped on a ball.', it);
 }
+// Three small ones, without music.
+{
+  const it = new Build('Meadow', 60);
+  const hills = it.add('deform', { how: 'Waves', amount: 0.62, scale: 0.5, speed: 0 }, [it.add('shapes', { shape: 'Sheet', width: 8.4, depth: 8.4, detail: 60 }, [], 'Sheet')], 'Hills');
+  const places = it.add('scatter', { count: 8500, vary: 0.4, from: '#4c9a22', to: '#b4cc34' }, [hills], 'Where grass grows');
+  const wind = it.add('formulaPoints', { code: 'gust = noise(x * 0.7 - t * 0.9 + z * 0.3)\nsize = size * (0.95 + gust * 0.45)\nr = r + gust * gust * 0.95\ng = g + gust * gust * 0.6' }, [places], 'Wind');
+  const blades = it.add('path', { path: 'M12 50 L9.8 33.7 L5.5 20.7 L0 12 L6.8 20.3 L11.7 33.4 L14 50 Z M15 50 L13.8 30 L11.9 14.2 L9 3 L13.4 14.6 L16.1 30.9 L17 50 Z M18 50 L18.9 28 L21.6 11.1 L26 0 L23 12.8 L21 29.6 L20 50 Z M21 50 L23.6 35.2 L29 23 L36 15 L30.4 24.5 L25.8 36.4 L23 50 Z M8 50 L5 40.3 L0.2 33.1 L-6 28 L1.7 32.6 L7.3 40.1 L10 50 Z M25 50 L27.6 41.9 L32.6 35.7 L39 32 L33.5 36.8 L29.2 42.8 L27 50 Z', size: 1 }, [], 'Blades');
+  const tuft = it.add('extrude', { size: 1, depth: 0.012, bevel: 0, keep: false }, [blades], 'Tuft');
+  const grass = it.add('copies', { size: 0.62, vary: 1 }, [tuft, places], 'Grass');
+  it.wire(wind, grass, 1);
+  const ground = it.add('material', { color: '#0f2407', rough: 1 }, [hills], 'Ground');
+  const film = it.add('render', { above: 19, distance: 3.7, lens: 44, light: 35, shade: 0.5, shine: 0.05, shadows: 0.5, back: '#f7f3cf', fog: 0.2, fogFrom: 2.8, lookUp: 0.12 }, [grass, ground]);
+  it.keys(film, 'around', [[0, -14], [30, 14], [60, -14]]);
+  it.add('screen', {}, [film]);
+  write('meadow', 'Grass on soft hills, and wind that goes over it.', it);
+}
+{
+  const it = new Build('Seedhead', 60);
+  const spiral = it.add('formulaPoints', { count: 1400, code: 'turn = n * (2.39996 + sin(t * 0.1047) * 0.0016)\nfar = sqrt(i)\nx = cos(turn) * far * 1.6\nz = sin(turn) * far * 1.6\ny = 0.7 * (1 - i) + sin(far * 9 - t * 1.2) * 0.05\nsize = 0.8 + far * 0.35\nr = mix(0.10, 1.0, smoothstep(0.15, 0.6, far))\ng = mix(0.16, 0.6 + far * 0.2 + pow(far, 6) * 0.17, smoothstep(0.15, 0.6, far))\nb = mix(0.03, 0.02 + pow(far, 6) * 0.55, smoothstep(0.15, 0.6, far))' }, [], 'Spiral');
+  const seed = it.add('shapes', { shape: 'Ball', width: 1, height: 1.6, depth: 1, detail: 14 }, [], 'Seed');
+  const seeds = it.add('material', { own: false, rough: 0.25 }, [it.add('copies', { size: 0.092 }, [seed, spiral], 'A seed at each')], 'Shiny');
+  const film = it.add('render', { above: 56, distance: 4.5, lens: 45, lookUp: -0.06, light: 40, shade: 0.12, shadows: 0.9, power: 0.6, back: '#0a0b07' }, [seeds]);
+  it.drive(film, 'around', it.add('time'), 3);
+  it.add('screen', {}, [film]);
+  write('seedhead', 'The spiral of a sunflower, which one small number in its formula lays out anew.', it);
+}
+{
+  const it = new Build('Sand garden', 60);
+  const lines = it.add('pattern', { shape: 'Stripes', size: 0.035, soft: 1, turn: 90, speed: 0, back: '#000000', front: '#ffffff' }, [], 'Raked lines');
+  const rings = it.add('pattern', { shape: 'Rings', size: 0.035, soft: 1, speed: 0.1, back: '#000000', front: '#ffffff' }, [], 'Raked rings');
+  const round = it.add('crop', { left: 0.25, right: 0.25, top: 0.06, bottom: 0.06, round: 1, soft: 0.02 }, [rings], 'Only around the stones');
+  const raked = it.add('blend', {}, [lines, round]);
+  const sand = it.add('relief', { amount: 0.045 }, [it.add('shapes', { shape: 'Sheet', width: 10, depth: 5.62, detail: 160 }, [], 'Sheet'), raked], 'Sand');
+  const white = it.add('material', { color: '#efece4', rough: 0.95 }, [sand], 'White');
+  const ball = it.add('deform', { how: 'Noise', amount: 0.7, scale: 1.6, speed: 0 }, [it.add('shapes', { shape: 'Ball', width: 1, height: 0.7, depth: 0.8, detail: 80 }, [], 'Ball')], 'Stone');
+  const spots = it.add('formulaPoints', { count: 3, code: 'x = n * 0.62 - 0.55\nz = sin(n * 2.2) * 0.5 - 0.1\ny = 0.1\nsize = 1.1 - n * 0.33\nr = 1' }, [], 'Three places');
+  const stones = it.add('material', { color: '#101110', rough: 0.35 }, [it.add('copies', { size: 0.75, vary: 1 }, [ball, spots], 'Three stones')], 'Black');
+  const film = it.add('render', { around: 14, above: 46, distance: 3.7, lens: 34, shade: 0.05, power: 0.85, shadows: 0.95, mirrors: 0.5, back: '#efece4' }, [white, stones]);
+  it.keys(film, 'light', [[0, 60], [30, 130], [60, 60]]);
+  it.add('screen', {}, [film]);
+  write('sand-garden', 'White sand, raked around three black stones, while the light goes around.', it);
+}
 list.push({ file: 'opal.yggf', name: 'Opal', about: 'Thick paint that folds over itself. Stir it with your mouse.', ...(existsSync('public/examples/opal.webp') && { picture: 'opal.webp' }) });
 list.push({ file: 'veil.yggf', name: 'Veil', about: 'Thin sheets of light that fold in the dark. Draw your mouse through them.', ...(existsSync('public/examples/veil.webp') && { picture: 'veil.webp' }) });
 list.push({ file: 'tremor.yggf', name: 'Tremor', about: 'Dark sand on a pale plate that the music shakes. Your mouse is a finger that holds it still.', ...(existsSync('public/examples/tremor.webp') && { picture: 'tremor.webp' }) });
+list.push({ file: 'whorl.yggf', name: 'Whorl', about: 'An endless fall through a carved space that turns inside out. Your mouse takes hold of one end.', ...(existsSync('public/examples/whorl.webp') && { picture: 'whorl.webp' }) });
+list.push({ file: 'moss.yggf', name: 'Moss', about: 'Coiled ferns unroll where you stand, and sway when you move.', ...(existsSync('public/examples/moss.webp') && { picture: 'moss.webp' }) });
+list.push({ file: 'loom.yggf', name: 'Loom', about: 'A cloth that weaves the song while you listen.', ...(existsSync('public/examples/loom.webp') && { picture: 'loom.webp' }) });
+list.push({ file: 'poster.yggf', name: 'Poster', about: 'The word LOOP in two inks, laid out anew by each chord.', ...(existsSync('public/examples/poster.webp') && { picture: 'poster.webp' }) });
+list.push({ file: 'paper.yggf', name: 'Paper', about: 'Cut paper that jumps and turns over to the music.', ...(existsSync('public/examples/paper.webp') && { picture: 'paper.webp' }) });
+list.push({ file: 'slow-glass.yggf', name: 'Slow glass', about: 'You in sheets of colored glass, each from another moment.', ...(existsSync('public/examples/slow-glass.webp') && { picture: 'slow-glass.webp' }) });
+list.push({ file: 'slipstream.yggf', name: 'Slipstream', about: 'Follow a bird down a canyon, while the music changes the colors.', ...(existsSync('public/examples/slipstream.webp') && { picture: 'slipstream.webp' }) });
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);

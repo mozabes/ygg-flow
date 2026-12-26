@@ -178,7 +178,8 @@ export class Sources {
   private start(id: number, it: Kept, job: () => Promise<unknown>) {
     if (it.isLoading !== undefined) return;
     it.isLoading = true;
-    const load = job().then(() => this.onProblem(id, ''), (error) => this.onProblem(id, error instanceof Error ? error.message : String(error)))
+    const tell = (text: string) => { if (!it.isGone) this.onProblem(id, text); };
+    const load = job().then(() => tell(''), (error) => tell(error instanceof Error ? error.message : String(error)))
       .finally(() => { it.isLoading = false; this.loads.delete(load); });
     this.loads.add(load);
   }
@@ -206,15 +207,23 @@ export class Sources {
       const it = this.of(node, this.fileKey(name));
       return this.start(node.id, it, async () => {
         const { corners, indices } = await readModel(await this.file(name));
-        this.give.model(node.id, corners, indices);
+        if (!it.isGone) this.give.model(node.id, corners, indices);
       });
     }
     if (node.kind === 'svg') {
       if (!name) return;
-      return this.start(node.id, this.of(node, this.fileKey(name)), async () => this.give.drawing(node.id, svgAsDrawing(await (await this.file(name)).text())));
+      const it = this.of(node, this.fileKey(name));
+      return this.start(node.id, it, async () => {
+        const drawing = svgAsDrawing(await (await this.file(name)).text());
+        if (!it.isGone) this.give.drawing(node.id, drawing);
+      });
     }
     if (s.from === 1 && name) {
-      this.start(node.id, this.of(node, this.fileKey(name)), async () => this.give.table(node.id, tableText(await (await this.file(name)).text())));
+      const it = this.of(node, this.fileKey(name));
+      this.start(node.id, it, async () => {
+        const table = tableText(await (await this.file(name)).text());
+        if (!it.isGone) this.give.table(node.id, table);
+      });
     } else if (s.from === 2 && s.url) {
       const it = this.of(node, `${s.url} ${s.refresh}`);
       const get = async () => {
@@ -222,10 +231,11 @@ export class Sources {
         if (!/^https?:$/.test(url.protocol)) throw new Error('The address has to start with http.');
         const answer = await fetch(url, { credentials: 'omit' }).catch(() => { throw new Error('It couldn’t be loaded. The site may not let other pages read it.'); });
         if (!answer.ok) throw new Error(`The site answered ${answer.status}.`);
-        this.give.table(node.id, tableText(await answer.text()));
+        const table = tableText(await answer.text());
+        if (!it.isGone) this.give.table(node.id, table);
       };
       this.start(node.id, it, get);
-      if (Number(s.refresh) > 0) it.timer ??= window.setInterval(() => void get().catch((error) => this.onProblem(node.id, error.message)), Math.max(1, Number(s.refresh)) * 1000);
+      if (Number(s.refresh) > 0) it.timer ??= window.setInterval(() => void get().catch((error) => { if (!it.isGone) this.onProblem(node.id, error.message); }), Math.max(1, Number(s.refresh)) * 1000);
     }
   }
 

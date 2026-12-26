@@ -36,7 +36,6 @@ export function Look({ isLoud, onLoud }: Sound) {
     setIsChanging(true);
     const [flow] = await Promise.all([openExample(`${SHOWN[next].file}.yggf`), new Promise((done) => setTimeout(done, 500))]);
     if (mine !== change.current) return;
-    session.engine.restart();
     session.store.open(flow);
     session.seek(0);
     setAt(next);

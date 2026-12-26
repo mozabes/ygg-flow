@@ -46,7 +46,7 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
   const nodes: Nodes = useMemo(() => edits.byId(flow), [flow]);
   const shown = useMemo(() => flow.nodes.filter((it) => it.within === within), [flow, within]);
   const wires = useMemo(() => drawnWires(flow, nodes, within), [flow, nodes, within]);
-  const box = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), dots = useRef<HTMLDivElement>(null);
   const view = useRef<View>({ x: 40, y: 40, zoom: 1 });
   const [pull, setPull] = useState<Pull | null>(null);
   const [frame, setFrame] = useState<[number, number, number, number] | null>(null);
@@ -55,9 +55,10 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
   const apply = () => {
     const { x, y, zoom } = view.current;
     layer.current!.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
-    box.current!.style.setProperty('--x', `${x}px`);
-    box.current!.style.setProperty('--y', `${y}px`);
-    box.current!.style.setProperty('--grid', `${28 * zoom * (zoom < 0.45 ? 4 : 1)}px`);
+    // Not on the box itself, where all of the nodes would inherit it.
+    dots.current!.style.backgroundPosition = `${x}px ${y}px`;
+    const gap = 28 * zoom * (zoom < 0.45 ? 4 : 1);
+    dots.current!.style.backgroundSize = `${gap}px ${gap}px`;
   };
   /** From the window to the graph. */
   const place = useCallback((x: number, y: number): [number, number] => {
@@ -234,6 +235,7 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
       onPointerDownCapture={() => box.current!.focus({ preventScroll: true })} onPointerDown={pressBack}
       onDoubleClick={(e) => { if (!(e.target as Element).closest('[data-node]')) actions.onAdd(place(e.clientX, e.clientY)); }}
     >
+      <div ref={dots} className={styles.dots} />
       <div ref={layer} className={styles.layer}>
         <svg className={styles.wires} aria-hidden="true">
           {wires.map((it) => (

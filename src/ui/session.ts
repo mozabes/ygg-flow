@@ -50,11 +50,12 @@ export class Session {
   private unsubscribe: () => void;
 
   constructor(readonly store: Store, readonly engine: Engine) {
-    let flow = store.flow;
+    let { flow, opened } = store;
     this.unsubscribe = store.subscribe(() => {
-      if (store.flow === flow) return;
-      flow = store.flow;
-      engine.setFlow(flow);
+      if (store.flow === flow && store.opened === opened) return;
+      if (store.opened === opened) engine.setFlow(store.flow);
+      else engine.openFlow(store.flow);
+      ({ flow, opened } = store);
       if (this.time > flow.length) this.seek(0);
     });
     this.request = requestAnimationFrame(this.turn);

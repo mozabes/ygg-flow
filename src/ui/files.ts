@@ -129,8 +129,26 @@ export async function removeGroup(name: string): Promise<Saved[]> {
   return all;
 }
 
+/** How loud it was, and whether it was muted. It belongs to this browser, not to a project. */
+export function lastVolume(): [volume: number, isMuted: boolean] {
+  try {
+    const [volume, isMuted] = JSON.parse(localStorage.getItem('ygg-flow.volume') ?? '[1, false]');
+    return [Math.max(0, Math.min(1, Number(volume))) || 1, !!isMuted];
+  } catch { return [1, false]; }
+}
+export function keepVolume(volume: number, isMuted: boolean) {
+  try { localStorage.setItem('ygg-flow.volume', JSON.stringify([volume, isMuted])); } catch { /* It is only not kept. */ }
+}
+
 export interface Example { file: string; name: string; about: string; picture?: string }
 export const examples = async (): Promise<Example[]> => (await fetch('./examples/list.json')).json();
+/** What the Examples dialog shows, in this order. An example that isn't here still opens with `?example=`. */
+export const SECTIONS: { name: string; examples: string[] }[] = [
+  { name: 'Showcase', examples: ['opal', 'veil', 'tremor', 'loom', 'whorl', 'moss', 'paper', 'slipstream', 'poster'] },
+  { name: 'Camera', examples: ['hands', 'echoes', 'camera'] },
+  { name: 'Ygg Animation', examples: ['living-room', 'animation'] },
+  { name: 'Other', examples: ['meadow', 'seedhead', 'sand-garden', 'ink', 'ribbons', 'swarm', 'kaleidoscope', 'coral', 'stained-glass', 'set-list', 'tab-music', 'earthquakes'] },
+];
 export async function openExample(file: string): Promise<Flow> {
   const answer = await fetch(`./examples/${file}`);
   if (!answer.ok) throw new Error('The example couldn’t be loaded.');

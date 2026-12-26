@@ -95,6 +95,11 @@ pub fn flat(shape: &Shape, aspect: f64) -> Vec<Flat> {
     }).collect()
 }
 
+/// The outlines as they are drawn, each with whether it is closed. A line that isn't stays one.
+pub fn drawn_lines(shape: &Shape, aspect: f64) -> Vec<(bool, Vec<[f64; 2]>)> {
+    all_leaves(shape, aspect).iter().flat_map(|it| it.outline.iter()).map(|it| (it.closed, along(it, 12).iter().map(|p| [p[0] / HIGH, p[1] / HIGH]).collect())).collect()
+}
+
 fn all_leaves(shape: &Shape, aspect: f64) -> Vec<Leaf> {
     let mut all = Vec::new();
     leaves(shape, aspect, &Affine::IDENTITY, 0.0, 1.0, &mut all);

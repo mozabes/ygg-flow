@@ -93,6 +93,10 @@ export interface Ear {
 
 export class Sound {
   private context: AudioContext | null = null;
+  /** All speakers go through this. It is only for the ears: recordings and what listens to the sound don't change. */
+  private loudness: GainNode | null = null;
+  volume = 1;
+  isMuted = false;
   private speakers = new Map<number, AudioWorkletNode>();
   /** The last volume of each speaker. */
   private volumes = new Map<number, number>();
@@ -108,10 +112,22 @@ export class Sound {
   private open(): AudioContext {
     if (!this.context) {
       const context = (this.context = new AudioContext({ sampleRate: RATE, latencyHint: 'balanced' }));
+      this.loudness = new GainNode(context, { gain: this.gain });
+      this.loudness.connect(context.destination);
       const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
       this.ready = context.audioWorklet.addModule(url).then(() => (this.isReady = true)).finally(() => URL.revokeObjectURL(url));
     }
     return this.context;
+  }
+  /** Ears hear the lower half of a plain slider as nearly the same, so this is its square. */
+  private get gain() {
+    return this.isMuted ? 0 : this.volume ** 2;
+  }
+  /** How loud all of it is, from 0 to 1. */
+  setVolume(volume: number, isMuted: boolean) {
+    [this.volume, this.isMuted] = [volume, isMuted];
+    // A step would click.
+    if (this.context) this.loudness!.gain.setTargetAtTime(this.gain, this.context.currentTime, 0.015);
   }
   /** Browsers only let sound start from a click or a key. */
   allow() {
@@ -135,7 +151,7 @@ export class Sound {
     let speaker = this.speakers.get(node);
     if (!speaker) {
       speaker = new AudioWorkletNode(this.context!, 'flow-speaker', { outputChannelCount: [2] });
-      speaker.connect(this.context!.destination);
+      speaker.connect(this.loudness!);
       this.speakers.set(node, speaker);
     }
     speaker.port.postMessage([l, r], [l.buffer, r.buffer] as Transferable[]);

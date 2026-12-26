@@ -22,6 +22,7 @@ async function open() {
   store.open(flow, last?.isSaved);
   const engine = await Engine.open(flow, './engine.wasm');
   if (!engine) return sorry('This browser has no WebGPU', 'ygg-flow draws with it. A recent Chrome or Edge has it.');
+  engine.sound.setVolume(...files.lastVolume());
   const session = new Session(store, engine);
   Object.assign(window, { flow: session });
   void engine.gpu.device.lost.then((it) => { session.close(); sorry('The graphics card stopped', `${it.message} Reload the page to go on. Your work is kept.`); });

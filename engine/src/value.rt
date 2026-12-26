@@ -54,6 +54,8 @@ pub struct Image {
     pub texture: u32,
     pub width: u32,
     pub height: u32,
+    /// Goes up when a picture that stays is drawn again. It is 0 for one that may differ in each frame.
+    pub drawn: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -140,9 +142,20 @@ pub struct Stuff {
     pub glow: f32,
     /// 0 for a mesh that no Material has been at.
     pub is_set: f32,
+    /// How far its relief goes, and how bright that is where it stays.
+    pub relief: f32,
+    pub level: f32,
+    /// 1 if its images go on and on, so that they have to get softer far away.
+    pub tiles: f32,
+    /// How much of its mirror image is seen, and how far waves move that.
+    pub mirror: f32,
+    pub bend: f32,
+    /// How much is seen through it.
+    pub clear: f32,
+    pub spare: [f32; 2],
 }
 
-pub const PLAIN: Stuff = Stuff { color: [1.0; 3], own: 0.0, rough: 0.5, metal: 0.0, glow: 0.0, is_set: 0.0 };
+pub const PLAIN: Stuff = Stuff { color: [1.0; 3], own: 0.0, rough: 0.5, metal: 0.0, glow: 0.0, is_set: 0.0, relief: 0.0, level: 0.0, tiles: 0.0, mirror: 0.0, bend: 0.0, clear: 0.0, spare: [0.0; 2] };
 
 /// A light goes along with meshes.
 #[derive(Clone, Copy)]
@@ -165,12 +178,16 @@ pub struct Part {
     pub copies: Rc<Vec<Copy1>>,
     /// The texture that lies on it, or 0.
     pub image: u32,
+    /// The texture that raises it, or 0.
+    pub raised_by: u32,
+    /// The texture with what it mirrors, or 0.
+    pub mirrors: u32,
     pub stuff: Stuff,
 }
 
 impl Part {
     pub fn of(geometry: Geometry) -> Part {
-        Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]), image: 0, stuff: PLAIN }
+        Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]), image: 0, raised_by: 0, mirrors: 0, stuff: PLAIN }
     }
 }
 

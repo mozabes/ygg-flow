@@ -1,5 +1,6 @@
 //! The graph: which nodes there are, what is wired to what, and running them.
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use crate::formula::Formula;
 use crate::kinds::*;
 use crate::scene::{self, View};
@@ -73,6 +74,9 @@ struct Kept {
     /// What its result was made of, for nodes that only run when that changes.
     made_of: Vec<Value>,
     made_with: Vec<f32>,
+    /// The numbers of a picture that stays, once it was drawn.
+    drawn_with: Vec<f32>,
+    drawn_count: u32,
     made_for: (u32, u32),
     /// The last values, for the line on the node, and how many events there were.
     history: Vec<VecDeque<f32>>,
@@ -365,7 +369,7 @@ impl Graph {
 
     fn run_node(&mut self, at: usize, time: f32, dt: f32) {
         let Graph { nodes, outputs, room, width, height, frame, .. } = self;
-        let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | SWITCH | REPEAT | EXTRUDE);
+        let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | SWITCH | REPEAT | EXTRUDE | SWEEP);
         let ids: Vec<u32> = nodes[at].inputs.iter().map(|it| it.map_or(0, |it| nodes[it.0].id)).collect();
         let node = &mut nodes[at];
         let time = time - node.later;
@@ -395,8 +399,9 @@ impl Graph {
         }).collect();
         // Some nodes only have to run when something changed.
         let is_still = node.kind == REPEAT && inputs.iter().all(|it| matches!(it, Value::Shape(_) | Value::Mesh(_) | Value::Table(_) | Value::Nothing));
-        if is_still || matches!(node.kind, TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES | WRAP
-            | RECTANGLE | ELLIPSE | STAR | PATH | SVG | FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | EXTRUDE | MATERIAL) {
+        let is_still = is_still || (node.kind == FORMULA_POINTS && node.kept.formula.is_still());
+        if is_still || matches!(node.kind, SWEEP | TUBE | TABLE | FILTER | SORT | JOIN | TALLY | SHAPES | MODEL | SCATTER | POINTS_FROM_TABLE | MOVE_MESH | WIREFRAME | JOIN_MESHES | WRAP
+            | RECTANGLE | ELLIPSE | STAR | PATH | SVG | FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | EXTRUDE | MATERIAL | RELIEF | REFLECT) {
             let kept = &mut node.kept;
             let has_same = kept.made_for == (*width, *height) && kept.made_of.len() == inputs.len() && kept.made_of.iter().zip(&inputs).all(|(a, b)| a.is_same(b));
             if has_same && !kept.is_new && kept.made_with == node.now && !matches!(outputs[at][0], Value::Nothing) {
@@ -450,7 +455,7 @@ impl Graph {
         let kept = &mut self.nodes[at].kept;
         let target = texture_at(&mut kept.small, 0, SMALL);
         let view = View {
-            around, above, distance, lens: 40.0, look_at: [0.0; 3], light: 40.0, shade: 0.3, shine: 0.3, color: [0.87, 0.9, 1.0], back: [0.0; 4], point_size: 1.6, glows: false, power: 1.0, shadows: 0.0, mirrors: 1.0, shows_around: false,
+            around, above, distance, lens: 40.0, look_at: [0.0; 3], light: 40.0, shade: 0.3, shine: 0.3, color: [0.87, 0.9, 1.0], back: [0.0; 4], point_size: 1.6, glows: false, power: 1.0, shadows: 0.0, mirrors: 1.0, shows_around: false, roll: 0.0, shadow_reach: 0.0, fog: 0.0, fog_from: 0.0, mirrored: false, mirror_at: 0.0,
         };
         let aspect = SMALL.0 as f32 / SMALL.1 as f32;
         match &output {
@@ -569,19 +574,22 @@ fn drawn(id: u32, it: Value, (width, height): (u32, u32)) -> Value {
     shape.write(&mut numbers);
     match gpu::shape(id, &numbers, false) {
         0 => Value::Nothing,
-        texture => Value::Image(Image { texture, width, height }),
+        texture => Value::Image(Image { texture, width, height, drawn: 0 }),
     }
 }
+
+/// The number of the next picture that stays.
+static DRAWN: AtomicU32 = AtomicU32::new(1);
 
 /// One of a node's textures, made again if its size changed.
 fn texture_at(textures: &mut Vec<Image>, which: usize, size: (u32, u32)) -> u32 {
     while textures.len() <= which {
-        textures.push(Image { texture: 0, width: 0, height: 0 });
+        textures.push(Image { texture: 0, width: 0, height: 0, drawn: 0 });
     }
     let it = &mut textures[which];
     if (it.width, it.height) != size || it.texture == 0 {
         gpu::free(it.texture);
-        *it = Image { texture: gpu::texture(size.0, size.1), width: size.0, height: size.1 };
+        *it = Image { texture: gpu::texture(size.0, size.1), width: size.0, height: size.1, drawn: 0 };
     }
     it.texture
 }
@@ -646,13 +654,43 @@ impl<'a> Work<'a> {
         self.kept.pipelines[which]
     }
     fn image(&self, texture: u32) -> Two {
-        one(Value::Image(Image { texture, width: self.size.0, height: self.size.1 }))
+        one(Value::Image(Image { texture, width: self.size.0, height: self.size.1, drawn: 0 }))
     }
-    /// A node that is a single step.
+    /// Which pictures come in, and when they were drawn. Nothing, if one of them may differ in each frame.
+    fn stays(&self) -> Option<Vec<f32>> {
+        let mut made_of = Vec::new();
+        for i in 0..2 {
+            match self.inputs.get(i) {
+                Some(Value::Image(it)) if it.drawn == 0 => return None,
+                Some(Value::Image(it)) => made_of.extend_from_slice(&[it.texture as f32, (it.drawn & 0xffff) as f32, (it.drawn >> 16) as f32]),
+                _ => made_of.push(0.0),
+            }
+        }
+        Some(made_of)
+    }
+    /// A node that is a single step. It is only drawn again when what it is made of changes.
     fn filtered(&mut self, code: &str) -> Two {
+        let made_of = if code.contains("time") { None } else { self.stays() };
+        let Some(made_of) = made_of else {
+            let (target, pipeline) = (self.texture(0), self.pipeline(0, code));
+            gpu::filter(target, pipeline, self.picture(0), self.picture(1), self.now);
+            self.kept.drawn_with.clear();
+            return self.image(target);
+        };
+        self.still(code, made_of)
+    }
+    /// A picture that only depends on its numbers and on pictures that stay. It is drawn again when they change.
+    fn still(&mut self, code: &str, made_of: Vec<f32>) -> Two {
         let (target, pipeline) = (self.texture(0), self.pipeline(0, code));
-        gpu::filter(target, pipeline, self.picture(0), self.picture(1), self.now);
-        self.image(target)
+        let mut wanted = made_of;
+        wanted.extend_from_slice(self.now);
+        wanted.extend_from_slice(&[target as f32, pipeline as f32, self.size.0 as f32, self.size.1 as f32]);
+        if self.kept.drawn_with != wanted {
+            self.kept.drawn_with = if gpu::filter(target, pipeline, self.picture(0), self.picture(1), self.now) { wanted } else { Vec::new() };
+            // No two pictures share a number, as textures are used again for others.
+            self.kept.drawn_count = DRAWN.fetch_add(1, Ordering::Relaxed);
+        }
+        one(Value::Image(Image { texture: target, width: self.size.0, height: self.size.1, drawn: self.kept.drawn_count }))
     }
     /// A picture that the page makes: a file, a camera, words or an animation.
     fn from_page(&mut self) -> Two {
@@ -837,7 +875,7 @@ impl<'a> Work<'a> {
             }
             WAVE => one(Value::signal(signals::wave(now, time))),
             NOISE => {
-                let [image, _] = self.filtered(images::NOISE_CODE);
+                let [image, _] = if now[noise::SPEED] == 0.0 { self.still(images::NOISE_CODE, Vec::new()) } else { self.filtered(images::NOISE_CODE) };
                 [image, Value::signal(signals::noise(now, time))]
             }
             CAMERA | WINDOW | PICTURE | VIDEO | ANIMATION | TEXT => self.from_page(),
@@ -1003,6 +1041,20 @@ impl<'a> Work<'a> {
                 let Some(from) = self.points(0) else { return one(Value::Nothing) };
                 self.with_points(|_, list| points::moved(now, &from, list))
             }
+            FORMULA_POINTS => {
+                if self.kept.is_new {
+                    match Formula::read_with(&words[formula_points::CODE], &points::OF_A_POINT) {
+                        Ok(it) => {
+                            self.kept.formula = it;
+                            gpu::problem(self.id, "");
+                        }
+                        // The last formula that worked goes on.
+                        Err(problem) => gpu::problem(self.id, &problem),
+                    }
+                }
+                let (from, a) = (self.points(0), self.signal(1));
+                self.with_points(|kept, list| points::by_formula(now[formula_points::COUNT].max(1.0) as usize, from.as_ref().map(|it| &it[..]), &kept.formula, time, |channel| match &a { Some(it) if channel < it.channels.len() => it.last(channel), _ => 0.0 }, list))
+            }
             JOIN_POINTS => {
                 let all: Vec<_> = (0..3).filter_map(|i| self.points(i)).collect();
                 if all.is_empty() { one(Value::Nothing) } else { self.with_points(|_, list| points::joined(&all, list)) }
@@ -1051,6 +1103,29 @@ impl<'a> Work<'a> {
                 let (columns, rows) = self.kept.places;
                 one(Value::Points(Rc::new(points::from_image(now, &self.kept.pixels, columns, rows))))
             }
+            ROUTE => {
+                let (far, sizes) = (self.signal(0).map_or(0.0, |it| it.last(0)), self.signal(1).map(|it| it.last(0)));
+                let mut seen = [0.0f32; 4];
+                let [points, _] = self.with_points(|kept, list| seen = points::route(now, far, sizes, time, &mut kept.heights, list));
+                [points, Value::signal(Signal::named(&["start", "around", "turn", "climb"], &seen))]
+            }
+            SWEEP => match (self.shape(0), self.points(1)) {
+                (Some(shape), Some(points)) => {
+                    let lines = outlines::drawn_lines(&shape, self.size.0 as f64 / self.size.1 as f64);
+                    let kept = &mut self.kept.memory;
+                    kept.lists.resize(1, Vec::new());
+                    one(Value::Mesh(Rc::new(meshes::sweep(now, &lines, &points, &mut kept.numbers, &mut kept.lists[0]))))
+                }
+                _ => one(Value::Nothing),
+            },
+            RELIEF => match self.mesh(0) {
+                Some(it) => one(Value::Mesh(Rc::new(meshes::raised(now, &it, self.picture(1))))),
+                None => one(Value::Nothing),
+            },
+            REFLECT => match self.mesh(0) {
+                Some(it) => one(Value::Mesh(Rc::new(meshes::mirroring(now, &it, self.picture(1))))),
+                None => one(Value::Nothing),
+            },
             SHAPES => one(Value::Mesh(Rc::new(meshes::shape(now)))),
             MODEL => {
                 if self.kept.indices.is_empty() { one(Value::Nothing) } else { one(Value::Mesh(Rc::new(meshes::model(&self.kept.corners, &self.kept.indices, now[model::SIZE])))) }
@@ -1074,10 +1149,12 @@ impl<'a> Work<'a> {
             },
             RENDER => {
                 let (a, b, dots) = (self.mesh(0), self.mesh(1), self.points(2));
-                let target = self.texture(0);
+                let sharp = now[render::SHARP].max(0.1).min(1.0);
+                let size = ((self.size.0 as f32 * sharp).round().max(1.0) as u32, (self.size.1 as f32 * sharp).round().max(1.0) as u32);
+                let target = texture_at(&mut self.kept.textures, 0, size);
                 let all: Vec<&Mesh> = [&a, &b].into_iter().filter_map(|it| it.as_deref()).collect();
                 scene::film(target, self.size.0 as f32 / self.size.1 as f32, &View::of(now), &all, dots.as_ref().map(|it| it.as_slice()), self.picture(3), &mut self.kept.buffers);
-                self.image(target)
+                one(Value::Image(Image { texture: target, width: size.0, height: size.1, drawn: 0 }))
             }
 
             TALLY => match self.table(0) {
@@ -1467,14 +1544,14 @@ impl<'a> Work<'a> {
         let size = (columns * cell.0, rows * cell.1);
         self.texture(0);
         while self.kept.textures.len() < 2 {
-            self.kept.textures.push(Image { texture: 0, width: 0, height: 0 });
+            self.kept.textures.push(Image { texture: 0, width: 0, height: 0, drawn: 0 });
         }
         let mut m = std::mem::take(&mut self.kept.memory.numbers);
         let kept = &mut self.kept.textures[1];
         if (kept.width, kept.height) != size || kept.texture == 0 || m.len() != 5 || m[4] != count as f32 {
             if (kept.width, kept.height) != size || kept.texture == 0 {
                 gpu::free(kept.texture);
-                *kept = Image { texture: gpu::atlas(size.0, size.1), width: size.0, height: size.1 };
+                *kept = Image { texture: gpu::atlas(size.0, size.1), width: size.0, height: size.1, drawn: 0 };
             }
             m = vec![0.0, 0.0, 1.0, 0.0, count as f32];
         }
@@ -1548,10 +1625,16 @@ impl<'a> Work<'a> {
         let half = radius / smaller as f32;
         let (across, down) = (texture_at(&mut self.kept.textures, 1, size), texture_at(&mut self.kept.textures, 2, size));
         let (step, end) = (self.pipeline(0, images::BLUR), self.pipeline(1, images::BLUR_END));
-        gpu::filter(across, step, from, 0, &[1.0, 0.0, half, 1.0]);
-        gpu::filter(down, step, across, 0, &[0.0, 1.0, half, 0.0]);
         let target = self.texture(0);
-        gpu::filter(target, end, down, from, self.now);
-        self.image(target)
+        let mut wanted = self.stays().unwrap_or_default();
+        let may_stay = !wanted.is_empty();
+        wanted.extend_from_slice(self.now);
+        wanted.extend_from_slice(&[target as f32, self.size.0 as f32, self.size.1 as f32]);
+        if !may_stay || self.kept.drawn_with != wanted {
+            let all = [gpu::filter(across, step, from, 0, &[1.0, 0.0, half, 1.0]), gpu::filter(down, step, across, 0, &[0.0, 1.0, half, 0.0]), gpu::filter(target, end, down, from, self.now)];
+            self.kept.drawn_with = if may_stay && all == [true; 3] { wanted } else { Vec::new() };
+            self.kept.drawn_count = DRAWN.fetch_add(1, Ordering::Relaxed);
+        }
+        one(Value::Image(Image { texture: target, width: self.size.0, height: self.size.1, drawn: if may_stay { self.kept.drawn_count } else { 0 } }))
     }
 }

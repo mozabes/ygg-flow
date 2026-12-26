@@ -75,7 +75,8 @@
     "own": 1,
     "rough": 0.16,
     "metal": 1,
-    "glow": 0
+    "glow": 0,
+    "clear": 0
    },
    "inputs": {
     "0": {
@@ -196,7 +197,8 @@
     "own": 1,
     "rough": 0.42,
     "metal": 0,
-    "glow": 0
+    "glow": 0,
+    "clear": 0
    },
    "inputs": {
     "0": {
@@ -378,7 +380,15 @@
     "power": 0.8,
     "shadows": 0.85,
     "mirrors": 0.9,
-    "behind": 0
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
    },
    "inputs": {
     "0": {

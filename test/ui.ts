@@ -742,7 +742,8 @@ steps.push(['every example opens from its picture, and runs without a problem', 
   await page.evaluate(() => (window as any).flow.store.isSaved = true);
   await button('Examples');
   await wait(300);
-  assert.equal((await page.$$('dialog[open] [data-slot="media-tile"]')).length, titles.length);
+  const shown = await page.evaluate(async () => (await import('/src/ui/files.ts' as string)).SECTIONS.flatMap((it: any) => it.examples).length);
+  assert.equal((await page.$$('dialog[open] [data-slot="media-tile"]')).length, shown);
   const broken = await page.$$eval('dialog[open] img', (all) => all.filter((it) => it.complete && !it.naturalWidth).length);
   assert.equal(broken, 0);
   await page.keyboard.press('Escape');
@@ -755,6 +756,81 @@ steps.push(['every example opens from its picture, and runs without a problem', 
     }, it.file);
     assert.deepEqual(found, [], it.name);
   }
+}]);
+
+steps.push(['another project starts with nothing of the one before, though its nodes have the same ids', async () => {
+  const [kept, swapped] = await page.evaluate(async () => {
+    const { store, engine } = (window as any).flow, { emptyFlow, newNode } = await import('/src/flow/types.ts' as string), edits = await import('/src/flow/edits.ts' as string);
+    // A Shader's color goes around in a loop that never fades.
+    const loop = (color: string) => {
+      let it = { ...emptyFlow('Loop'), width: 320, height: 180, nodes: [newNode('shader', 1, 0, 0), newNode('feedback', 2, 0, 200), newNode('blend', 3, 300, 0), newNode('screen', 4, 600, 0)] };
+      it = edits.set(it, 1, 'code', `fn color(uv: vec2f) -> vec4f { return vec4f(${color}, 1.0); }`);
+      it = edits.set(edits.set(it, 2, 'keep', 1), 3, 'mode', 1);
+      for (const [from, to, input] of [[2, 3, 0], [1, 3, 1], [3, 2, 0], [3, 4, 0]]) it = edits.connect(it, { node: from, output: 0 }, to, input);
+      return it;
+    };
+    const wait = () => new Promise((done) => setTimeout(done, 700));
+    const red = async () => {
+      const whole = new OffscreenCanvas(8, 8), flat = new OffscreenCanvas(8, 8).getContext('2d')!;
+      engine.gpu.show(engine.imageInto(4), engine.gpu.openCanvas(whole));
+      engine.gpu.submit();
+      flat.drawImage(whole, 0, 0);
+      return flat.getImageData(4, 4, 1, 1).data[0];
+    };
+    store.open(loop('1.0, 0.0, 0.0'));
+    await wait();
+    // A change of the same project keeps what goes around.
+    store.edit(() => loop('0.0, 0.0, 0.1'));
+    await wait();
+    const kept = await red();
+    store.open(loop('0.0, 0.1, 0.0'));
+    await wait();
+    return [kept, await red()];
+  });
+  assert.ok(kept > 200, `${kept}`);
+  assert.equal(swapped, 0);
+}]);
+
+steps.push(['the volume and the mute button, which are still so after a reload', async () => {
+  const open = async () => {
+    await page.goto(new URL('/editor/?example=night-city', page.url()).href);
+    await page.waitForFunction('window.flow');
+    await page.mouse.click(700, 100);
+    await wait(900);
+  };
+  // What goes to the ears, and what the project makes.
+  const heard = () => page.evaluate(async () => {
+    const { sound } = (window as any).flow.engine, all = [sound.loudness, sound.speakers.values().next().value].map((from: AudioNode) => { const it = new AnalyserNode(sound.context, { fftSize: 8192 }); from.connect(it); return it; });
+    let most = [0, 0];
+    for (let i = 0; i < 8; i++) {
+      await new Promise((done) => setTimeout(done, 150));
+      most = all.map((it, k) => { const part = new Float32Array(8192); it.getFloatTimeDomainData(part); return Math.max(most[k], ...part.map(Math.abs)); });
+    }
+    return most;
+  });
+  const slider = () => page.$eval('input[aria-label=Volume]', (it) => Number((it as HTMLInputElement).value));
+  await open();
+  assert.equal(await slider(), 1);
+  let [ears, made] = await heard();
+  assert.ok(made > 0.05 && Math.abs(ears / made - 1) < 0.05, `${ears} of ${made}`);
+  await page.focus('input[aria-label=Volume]');
+  for (let i = 0; i < 50; i++) await page.keyboard.press('ArrowLeft');
+  await wait(200);
+  assert.equal(await slider(), 0.5);
+  [ears, made] = await heard();
+  assert.ok(Math.abs(ears / made - 0.25) < 0.03, `${ears} of ${made}`);
+  await button('Mute');
+  await wait(200);
+  [ears, made] = await heard();
+  assert.ok(ears < 1e-3 && made > 0.05, `${ears} of ${made}`);
+  await open();
+  assert.equal(await slider(), 0);
+  await button('Unmute');
+  assert.equal(await slider(), 0.5);
+  await page.focus('input[aria-label=Volume]');
+  await page.keyboard.press('Home');
+  assert.ok(await page.$('[aria-label=Unmute]'));
+  await page.evaluate(() => localStorage.removeItem('ygg-flow.volume'));
 }]);
 
 steps.push(['the output in its own window, and a tapped tempo', async () => {

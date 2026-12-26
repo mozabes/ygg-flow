@@ -1,6 +1,6 @@
 import {
-  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, Dropdown, EditableText, EyeIcon, EyeOffIcon, FileButton, Grid, Heading, MediaTile, Menu, MenuDivider, MenuItem, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
-  Progress, RedoIcon, Splitter, Stack, Text, ThemeToggle, Tooltip, UndoIcon, useHotkeys, useToast, type Command,
+  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, EditableText, EyeIcon, EyeOffIcon, FileButton, Grid, Heading, MediaTile, Menubar, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
+  Progress, Splitter, Stack, Text, Tooltip, useHotkeys, useToast, type Command, type MenubarMenu,
 } from '@mozabes/ygg-ui';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG } from '../../nodes/catalog.ts';
@@ -31,6 +31,22 @@ function usePanels(): [typeof PANELS, (which: Panel) => void] {
   return [panels, useCallback((which) => setPanels((old) => ({ ...old, [which]: !old[which] })), [])];
 }
 
+const THEMES = ['dark', 'light', 'auto'];
+/** `auto` has no class, and follows the system. */
+function useTheme(): [string, (to: string) => void] {
+  const [theme, setTheme] = useState(() => {
+    try { return THEMES.find((it) => it === localStorage.getItem('ygg-flow.theme')) ?? 'dark'; } catch { return 'dark'; }
+  });
+  useLayoutEffect(() => {
+    const { classList } = document.documentElement;
+    classList.remove('ygg-theme-dark', 'ygg-theme-light');
+    if (theme !== 'auto') classList.add(`ygg-theme-${theme}`);
+    try { localStorage.setItem('ygg-flow.theme', theme); } catch { /* It is only not kept. */ }
+  }, [theme]);
+  return [theme, setTheme];
+}
+const focusGraph = () => setTimeout(() => document.querySelector<HTMLElement>('[aria-label=Graph]')?.focus(), 50);
+
 type Asking = { place: [number, number]; from?: From } | null;
 type Driving = { node: number; from: From } | null;
 
@@ -39,6 +55,7 @@ export function App({ examples }: { examples: files.Example[] }) {
   const { toast } = useToast();
   const name = useStore(store, (it) => it.flow.name), within = useStore(store, (it) => it.within), isSaved = useStore(store, (it) => it.isSaved);
   const canUndo = useStore(store, (it) => it.canUndo), canRedo = useStore(store, (it) => it.canRedo);
+  const selectedCount = useStore(store, (it) => it.selected.size);
   const [adding, setAdding] = useState<Asking>(null);
   const [driving, setDriving] = useState<Driving>(null);
   const [isShow, setIsShow] = useState(false);
@@ -50,6 +67,7 @@ export function App({ examples }: { examples: files.Example[] }) {
   const [isHelp, setIsHelp] = useState(false);
   const [isChoosing, setIsChoosing] = useState(false);
   const [panels, togglePanel] = usePanels();
+  const [theme, setTheme] = useTheme();
   // The timeline is as high as what is in it, up to half of the window, until someone drags its edge. Opening it starts over.
   const main = useRef<HTMLDivElement>(null);
   const [mainHeight, setMainHeight] = useState(900), [timelineHeight, setTimelineHeight] = useState(200), [dragged, setDragged] = useState<number | null>(null);
@@ -102,12 +120,10 @@ export function App({ examples }: { examples: files.Example[] }) {
 
   const open = (flow: Flow) => {
     files.forgetHandle();
-    engine.restart();
     store.open(flow);
     session.seek(0);
     void files.keepOpen(store);
-    // After the menu has given the focus back to its button.
-    setTimeout(() => document.querySelector<HTMLElement>('[aria-label=Graph]')?.focus(), 50);
+    focusGraph();
   };
   /** Asks first if there is something that was never saved. */
   const leave = (then: () => void) => (store.isSaved ? then() : setPending(() => then));
@@ -191,6 +207,7 @@ export function App({ examples }: { examples: files.Example[] }) {
       void files.saveGroup(store.flow, id).then((all) => { setSaved(all); toast({ title: 'Kept in the library', variant: 'success' }); }, (error) => complain('It couldn’t be kept', error));
     },
   };
+  const selectAll = () => store.select(store.flow.nodes.filter((it) => it.within === store.within).map((it) => it.id));
   const paste = () => { if (copied.current) pasteNodes(copied.current.nodes, 44 * ++copied.current.times, false, copied.current.files); };
   const tidy = () => {
     const known = edits.byId(store.flow);
@@ -238,7 +255,7 @@ export function App({ examples }: { examples: files.Example[] }) {
   useHotkeys({
     'mod+z': store.undo, 'mod+shift+z': store.redo, 'mod+y': store.redo, 'mod+s': () => void save(), 'mod+shift+s': () => void save(true),
     'mod+c': run.copy, 'mod+x': () => { run.copy(); run.remove(); }, 'mod+v': paste, 'mod+d': run.duplicate, 'mod+g': run.group, 'mod+shift+g': run.ungroup,
-    'mod+a': () => store.select(store.flow.nodes.filter((it) => it.within === store.within).map((it) => it.id)),
+    'mod+a': selectAll,
     delete: run.remove, backspace: run.remove, space: () => session.play(), home: () => session.seek(0),
     'mod+k': () => setAdding({ place: actions.middle!() }), f: free('f', openShow), h: free('h', () => actions.fit!()), x: free('x', run.skip), v: free('v', run.preview), 'shift+v': free('v', () => toggle('previews')), r: free('r', run.repeat), w: free('w', openWindow), p: free('p', () => void savePicture()),
     '[': () => toggle('library'), ']': () => toggle('settings'), t: free('t', () => toggle('timeline')), b: free('b', () => toggle('backdrop')), ',': () => step(-1), '.': () => step(1), '?': () => setIsHelp(true),
@@ -316,43 +333,68 @@ export function App({ examples }: { examples: files.Example[] }) {
   const path: FlowNode[] = [];
   for (let at = within; at !== undefined;) { const it = store.node(at); if (!it) break; path.unshift(it); at = it.within; }
 
+  /** After the menu has given the focus back to its label, so that Space and Tab are about the graph again. */
+  const pick = (then: () => void) => () => { then(); focusGraph(); };
+  const hasSome = selectedCount > 0;
+  const menus: MenubarMenu[] = [
+    { label: 'File', items: [
+      { label: 'New', onClick: () => leave(() => open(emptyFlow())) },
+      { label: 'Open a file', onClick: () => leave(() => picker.current?.querySelector<HTMLInputElement>('input')?.click()) },
+      { label: 'Save', shortcut: 'Ctrl+S', divider: true, onClick: () => void save() },
+      { label: 'Save as', shortcut: 'Ctrl+Shift+S', onClick: () => void save(true) },
+      { label: 'Save a picture', shortcut: 'P', onClick: () => void savePicture() },
+    ] },
+    { label: 'Edit', items: [
+      { label: 'Undo', shortcut: 'Ctrl+Z', disabled: !canUndo, onClick: pick(store.undo) },
+      { label: 'Redo', shortcut: 'Ctrl+Shift+Z', disabled: !canRedo, onClick: pick(store.redo) },
+      { label: 'Cut', shortcut: 'Ctrl+X', divider: true, disabled: !hasSome, onClick: pick(() => { run.copy(); run.remove(); }) },
+      { label: 'Copy', shortcut: 'Ctrl+C', disabled: !hasSome, onClick: pick(run.copy) },
+      { label: 'Paste', shortcut: 'Ctrl+V', onClick: pick(paste) },
+      { label: 'Duplicate', shortcut: 'Ctrl+D', disabled: !hasSome, onClick: pick(run.duplicate) },
+      { label: 'Delete', shortcut: 'Delete', disabled: !hasSome, onClick: pick(run.remove) },
+      { label: 'Select all', shortcut: 'Ctrl+A', divider: true, onClick: pick(selectAll) },
+    ] },
+    { label: 'View', items: [
+      { label: 'Library', shortcut: '[', checked: panels.library, onClick: () => toggle('library') },
+      { label: 'Timeline', shortcut: 'T', checked: panels.timeline, onClick: () => toggle('timeline') },
+      { label: 'Output and settings', shortcut: ']', checked: panels.settings, onClick: () => toggle('settings') },
+      { label: 'Previews', shortcut: 'Shift+V', divider: true, checked: panels.previews, onClick: () => toggle('previews') },
+      { label: 'Backdrop', shortcut: 'B', checked: panels.backdrop, onClick: () => toggle('backdrop') },
+      { label: 'Fit the graph', shortcut: 'H', divider: true, onClick: pick(() => actions.fit!()) },
+      { label: 'Output in its own window', shortcut: 'W', onClick: openWindow },
+      { label: 'Theme', divider: true, items: THEMES.map((it) => ({ label: it === 'auto' ? 'Same as the system' : it === 'dark' ? 'Dark' : 'Light', checked: it === theme, onClick: () => setTheme(it) })) },
+    ] },
+    { label: 'Help', items: [
+      { label: 'Keys', shortcut: '?', onClick: () => setIsHelp(true) },
+      { label: 'Front page', onClick: () => location.assign('/') },
+    ] },
+  ];
+
   return (
     <div className={styles.app}>
       <header className={styles.top}>
-        <Button size="small" variant="text" href="/" aria-label="ygg-flow, the front page"><Text as="span" weight="bold">ygg-flow</Text></Button>
-        <Dropdown trigger={<Button size="small" variant="text" caret>File</Button>}>
-          <Menu>
-            <MenuItem onSelect={() => leave(() => open(emptyFlow()))}>New</MenuItem>
-            <MenuItem onSelect={() => leave(() => picker.current?.querySelector<HTMLInputElement>('input')?.click())}>Open a file</MenuItem>
-            <MenuDivider />
-            <MenuItem shortcut="Ctrl+S" onSelect={() => void save()}>Save</MenuItem>
-            <MenuItem shortcut="Ctrl+Shift+S" onSelect={() => void save(true)}>Save as</MenuItem>
-            <MenuItem shortcut="W" onSelect={openWindow}>Show in its own window</MenuItem>
-            <MenuItem shortcut="P" onSelect={() => void savePicture()}>Save a picture</MenuItem>
-          </Menu>
-        </Dropdown>
-        <Button size="small" variant="text" onClick={() => setIsChoosing(true)}>Examples</Button>
+        <div className={styles.start}>
+          <Button size="small" variant="neutral" href="/" aria-label="ygg-flow, the front page" className={styles.home}><img src="./icon.svg" alt="" /></Button>
+          <Menubar menus={menus} aria-label="Menus" className={styles.menus} />
+          <Button size="small" variant="neutral" className={styles.examplesButton} onClick={() => setIsChoosing(true)}>Examples</Button>
+        </div>
         <div className={styles.projectName}>
           <Heading level={1} size="small"><EditableText label="Project name" value={name} required onChange={(to) => store.edit((it) => ({ ...it, name: to }))} /></Heading>
           {!isSaved && <Text as="span" size="xSmall" tone="muted">Not saved to a file</Text>}
         </div>
-        <Stack direction="row" gap="small" align="center">
-          <Tooltip content="Undo (Ctrl+Z)"><Button size="small" variant="text" circle aria-label="Undo" disabled={!canUndo} onClick={store.undo}><UndoIcon /></Button></Tooltip>
-          <Tooltip content="Redo (Ctrl+Shift+Z)"><Button size="small" variant="text" circle aria-label="Redo" disabled={!canRedo} onClick={store.redo}><RedoIcon /></Button></Tooltip>
+        <div className={styles.end}>
           <Stack direction="row" gap="small" align="center" className={styles.panels}>
             {([['library', 'Library', '[', PanelLeftIcon], ['timeline', 'Timeline', 'T', PanelBottomIcon], ['settings', 'Output and settings', ']', PanelRightIcon]] as const).map(([which, name, key, Icon]) => (
               <Tooltip key={which} content={`${panels[which] ? 'Close' : 'Open'}: ${name.toLowerCase()} (${key})`}>
-                <Button size="small" variant="text" circle aria-label={name} aria-pressed={panels[which]} onClick={() => toggle(which)}><Icon /></Button>
+                <Button size="small" variant="neutral" circle aria-label={name} aria-pressed={panels[which]} onClick={() => toggle(which)}><Icon /></Button>
               </Tooltip>
             ))}
             <Tooltip content={`${panels.previews ? 'Hide' : 'Show'} all previews (Shift+V)`}>
-              <Button size="small" variant="text" circle aria-label="Previews" aria-pressed={panels.previews} onClick={() => toggle('previews')}>{panels.previews ? <EyeIcon /> : <EyeOffIcon />}</Button>
+              <Button size="small" variant="neutral" circle aria-label="Previews" aria-pressed={panels.previews} onClick={() => toggle('previews')}>{panels.previews ? <EyeIcon /> : <EyeOffIcon />}</Button>
             </Tooltip>
           </Stack>
-          <Button size="small" variant="text" onClick={() => setIsHelp(true)}>Keys</Button>
-          <ThemeToggle auto target="html" storageKey="ygg-flow.theme" />
-          <Button size="small" variant="primary" onClick={openShow}>Show</Button>
-        </Stack>
+          <Tooltip content="On the whole screen (F)"><Button size="small" variant="primary" onClick={openShow}>Show</Button></Tooltip>
+        </div>
       </header>
       <div ref={picker} hidden><FileButton accept=".yggf" onFiles={([file]) => void openFile(file)}>Open</FileButton></div>
 
@@ -400,14 +442,21 @@ export function App({ examples }: { examples: files.Example[] }) {
         <Stack gap="large"><Progress label="Recorded" value={(recording?.share ?? 0) * 100} /><Text tone="muted" size="small">Every frame is drawn in turn, so nothing is skipped. Keep this tab open.</Text></Stack>
       </Dialog>
       <Dialog open={isChoosing} onClose={() => setIsChoosing(false)} label="Examples" className={styles.examples}>
-        <Grid minColumnWidth="15rem" gap="xLarge">
-          {examples.map((it) => (
-            <MediaTile key={it.file} ratio={16 / 9} src={it.picture && `./examples/${it.picture}`} title={it.name} subtitle={it.about} onClick={() => {
-              setIsChoosing(false);
-              leave(() => void files.openExample(it.file).then(open, (e) => complain('The example couldn’t be opened', e)));
-            }} />
+        <Stack gap="3xLarge">
+          {files.SECTIONS.map((section, i) => (
+            <Stack key={section.name} as="section" gap="large">
+              <Heading level={3} size="medium">{section.name}</Heading>
+              <Grid minColumnWidth={i ? '15rem' : '22rem'} gap="xLarge">
+                {section.examples.flatMap((name) => examples.find((it) => it.file === `${name}.yggf`) ?? []).map((it) => (
+                  <MediaTile key={it.file} ratio={16 / 9} src={it.picture && `./examples/${it.picture}`} title={it.name} subtitle={it.about} onClick={() => {
+                    setIsChoosing(false);
+                    leave(() => void files.openExample(it.file).then(open, (e) => complain('The example couldn’t be opened', e)));
+                  }} />
+                ))}
+              </Grid>
+            </Stack>
           ))}
-        </Grid>
+        </Stack>
       </Dialog>
       <Dialog open={isHelp} onClose={() => setIsHelp(false)} label="Keys">
         <DescriptionList items={KEYS.map(([term, description]) => ({ term, description }))} />

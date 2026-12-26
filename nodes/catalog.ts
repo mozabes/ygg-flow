@@ -652,7 +652,10 @@ export const CATALOG: NodeKind[] = [
   {
     kind: 'trails', label: 'Trails', group: 'Points and meshes', about: 'Leaves points where they were.',
     inputs: [{ name: 'Points', type: 'points' }], outputs: [{ name: 'Points', type: 'points' }],
-    settings: [whole('length', 'Length', 12, 1, 60), whole('every', 'Every', 2, 1, 20, 'In frames.'), num('shrink', 'Shrink', 0.7, 0, 1)],
+    settings: [
+      whole('length', 'Length', 12, 1, 60), whole('every', 'Every', 2, 1, 20, 'In frames.'), num('shrink', 'Shrink', 0.7, 0, 1),
+      num('x', 'Drifts across', 0, -50, 50, 0.01, 'How far what was left goes in a second.'), num('y', 'Drifts up', 0, -50, 50), num('z', 'Drifts nearer', 0, -50, 50),
+    ],
   },
   {
     kind: 'pointsFromTable', label: 'Points from table', group: 'Points and meshes', about: 'A point for each row.',
@@ -702,8 +705,28 @@ export const CATALOG: NodeKind[] = [
     settings: [num('x', 'Across', 0, -20, 20), num('y', 'Up', 0, -20, 20), num('z', 'Nearer', 0, -20, 20), num('turnX', 'Turn over', 0, -720, 720, 1), num('turnY', 'Turn around', 0, -720, 720, 1), num('turnZ', 'Turn sideways', 0, -720, 720, 1), num('scale', 'Scale', 1, 0.001, 20), num('size', 'Point size', 1, 0, 10)],
   },
   {
+    kind: 'formulaPoints', label: 'Points by formula', group: 'Points and meshes', about: 'Your own math for each point: a curve, or a change to points that come in.',
+    inputs: [{ name: 'Points', type: 'points', optional: true }, { name: 'A', type: 'signal', optional: true }], outputs: [{ name: 'Points', type: 'points' }],
+    settings: [
+      whole('count', 'How many', 100, 1, 5000, 'Without points that come in.'),
+      code('code', 'Formula', 'x = i * 4 - 2\ny = sin(i * 6 + t) * 0.5', 'Lines called x, y, z, size, r, g and b set those of a point. In them, dx, dy and dz are the way it goes, i goes from 0 to 1 over all points, n is the number of the point, random is its own number, a is the signal, and t is the time.'),
+    ],
+  },
+  {
     kind: 'joinPoints', label: 'Join points', group: 'Points and meshes', about: 'Points from several places together.',
     inputs: [{ name: 'A', type: 'points' }, { name: 'B', type: 'points', optional: true }, { name: 'C', type: 'points', optional: true }], outputs: [{ name: 'Points', type: 'points' }], settings: [],
+  },
+  {
+    kind: 'route', label: 'Route', group: 'Points and meshes', about: 'Points along a winding way that never ends. You are in the middle of it, and it turns with you, so it always leads away from you.',
+    inputs: [{ name: 'How far', type: 'signal', optional: true }, { name: 'Sizes', type: 'signal', optional: true }], outputs: [{ name: 'Points', type: 'points' }, { name: 'Signal', type: 'signal' }],
+    settings: [
+      num('ahead', 'Ahead', 30, 0, 400, 0.1, 'How far it can be seen.'), num('behind', 'Behind', 4, 0, 50, 0.1), num('gap', 'Between points', 0.25, 0.05, 5),
+      num('bends', 'Bends', 35, 0, 120, 1, 'How far it turns left and right, in degrees.'), num('hills', 'Hills', 5, 0, 60, 1, 'How far it goes up and down, in degrees.'), num('length', 'Length of a bend', 14, 1, 200, 0.1),
+      num('smooth', 'Smooth flight', 4, 0, 100, 0.1, 'You follow the average of this much of the way, and not each small bend.'),
+      num('size', 'Point size', 1, 0, 10), num('travel', 'Sizes travel', 12, 0.1, 200, 0.1, 'How fast a change of the sizes goes away from you.'),
+      num('coarse', 'Wider apart after', 0, 0, 400, 0.1, 'Beyond this, points are twice as far apart, then four times and eight times, so that a long way costs less. 0 leaves them as they are.'),
+      whole('every', 'Only each', 1, 1, 1000, 'For things along the way: only each tenth point, for example. They stay at their places.'), whole('seed', 'Seed', 1, 0, 999),
+    ],
   },
   {
     kind: 'links', label: 'Links', group: 'Points and meshes', about: 'A line between points that are near.',
@@ -714,6 +737,25 @@ export const CATALOG: NodeKind[] = [
     kind: 'tube', label: 'Tube', group: 'Points and meshes', about: 'A tube through points, one after the other.',
     inputs: [{ name: 'Points', type: 'points' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
     settings: [whole('count', 'How many', 1, 1, 500, 'After Trails, as many as there were points.'), num('width', 'Width', 0.03, 0.001, 1, 0.001), whole('sides', 'Sides', 8, 3, 32), toggle('closed', 'Closed', false)],
+  },
+  {
+    kind: 'sweep', label: 'Sweep', group: 'Points and meshes', about: 'Draws a shape along points: a canyon, a road or a tunnel. The size of each point is its width there.',
+    inputs: [{ name: 'Shape', type: 'shape' }, { name: 'Along', type: 'points' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [
+      num('size', 'Size', 2, 0.01, 50, 0.01, 'How high the whole picture that the shape was drawn on is.'), whole('corners', 'Corners', 64, 2, 400, 'In how many parts the outline is cut.'),
+      num('uneven', 'Unevenness', 0, 0, 5), num('scale', 'Size of the bumps', 2, 0.05, 50), num('tile', 'An image is this long', 6, 0.1, 100, 0.01, 'Then it goes on in a mirror.'),
+      num('slide', 'Slide', 0, -100000, 100000, 0.01, 'How far along its surface it starts. The first channel of a Route keeps it in place.'), whole('seed', 'Seed', 1, 0, 999),
+    ],
+  },
+  {
+    kind: 'relief', label: 'Relief', group: 'Points and meshes', about: 'Raises a mesh where an image is bright, down to the smallest part of it.',
+    inputs: [{ name: 'Mesh', type: 'mesh' }, { name: 'Image', type: 'image' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [num('amount', 'Amount', 0.1, -5, 5, 0.001), num('level', 'Stays where it is', 0.5, 0, 1, 0.01, 'How bright the image is where the mesh doesn’t move.')],
+  },
+  {
+    kind: 'reflect', label: 'Reflect', group: 'Points and meshes', about: 'Makes a flat mesh a mirror, such as water. The image comes from a second Render with the same camera, set to As a mirror sees it.',
+    inputs: [{ name: 'Mesh', type: 'mesh' }, { name: 'Mirror image', type: 'image' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [num('amount', 'Amount', 1, 0, 10, 0.01, '1 is as water does it: more, the flatter you look at it.'), num('bend', 'Bent by waves', 0.3, 0, 3, 0.01, 'How far a Relief moves what is seen in it.')],
   },
   {
     kind: 'model', label: 'Model', group: 'Points and meshes', about: 'A mesh from a glTF file.',
@@ -730,7 +772,8 @@ export const CATALOG: NodeKind[] = [
   {
     kind: 'material', label: 'Material', group: 'Points and meshes', about: 'What a mesh is made of: matt, shiny, metal, or glowing.',
     inputs: [{ name: 'Mesh', type: 'mesh' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
-    settings: [color('color', 'Color', '#e8b04a'), toggle('own', 'Use this color', true, 'Off keeps the mesh’s own.'), num('rough', 'Roughness', 0.3, 0, 1, 0.01, 'At 0 it mirrors what is around.'), num('metal', 'Metal', 0, 0, 1), num('glow', 'Glow', 0, 0, 20)],
+    settings: [color('color', 'Color', '#e8b04a'), toggle('own', 'Use this color', true, 'Off keeps the mesh’s own.'), num('rough', 'Roughness', 0.3, 0, 1, 0.01, 'At 0 it mirrors what is around.'), num('metal', 'Metal', 0, 0, 1), num('glow', 'Glow', 0, 0, 20),
+      num('clear', 'See-through', 0, 0, 1, 0.01, 'Above 0, what is clear in its image is clear on the mesh too.')],
   },
   {
     kind: 'light', label: 'Light', group: 'Points and meshes', about: 'A lamp, a spot, or light from far away. It goes along with meshes into Render, up to eight of them.',
@@ -766,7 +809,7 @@ export const CATALOG: NodeKind[] = [
   {
     kind: 'copies', label: 'Copies', group: 'Points and meshes', about: 'A copy of a mesh at each point, in its size and color.',
     inputs: [{ name: 'Mesh', type: 'mesh' }, { name: 'Points', type: 'points' }], outputs: [{ name: 'Mesh', type: 'mesh' }],
-    settings: [num('size', 'Size', 0.06, 0.001, 5, 0.001), toggle('stand', 'Stretch from the floor', false, 'For bars: each copy reaches up to its point.'), num('spin', 'Spin', 0, -5, 5, 0.01, 'Turns a second.'), num('vary', 'Vary the turn', 0, 0, 1)],
+    settings: [num('size', 'Size', 0.06, 0.001, 5, 0.001), toggle('stand', 'Stretch from the floor', false, 'For bars: each copy reaches up to its point.'), num('spin', 'Spin', 0, -5, 5, 0.01, 'Turns a second.'), num('vary', 'Vary the turn', 0, 0, 1), toggle('face', 'Turn the way they go', false, 'Points of a Route and a Flock have a way they go.')],
   },
   {
     kind: 'render', label: 'Render', group: 'Points and meshes', about: 'Films meshes and points with a camera.',
@@ -777,6 +820,10 @@ export const CATALOG: NodeKind[] = [
       num('lookUp', 'Look up', 0, -5, 5), num('light', 'Light around', 40, -180, 180, 1), num('shade', 'Light in shadows', 0.25, 0, 1), num('shine', 'Shine', 0.4, 0, 1),
       color('color', 'Mesh color', '#dfe6ff'), num('points', 'Point size', 1, 0, 20), toggle('glow', 'Points add light', true), color('back', 'Background', '#05070d'), num('opacity', 'Background opacity', 1, 0, 1),
       num('power', 'Light', 1, 0, 10, 0.01, 'The one that every Render has. Light nodes come on top.'), num('shadows', 'Shadows', 0, 0, 1, 0.01, 'Of that light.'), num('mirrors', 'Reflections', 1, 0, 5, 0.01, 'How bright what is around is, for a Material.'), toggle('behind', 'Around is seen behind', false),
+      num('lookAcross', 'Look across', 0, -20, 20), num('roll', 'Camera tilt', 0, -180, 180, 0.1, 'Sideways, in degrees.'), num('shadowReach', 'Shadows reach', 0, 0, 200, 0.1, 'How far there are shadows. 0 finds out by itself.'),
+      num('fog', 'Fog', 0, 0, 2, 0.001, 'How much of what is behind comes in front of each step into the distance.'), num('fogFrom', 'Fog starts at', 2, 0, 200, 0.1),
+      toggle('mirrored', 'As a mirror sees it', false, 'For Reflect: the scene upside down, without what is below the mirror.'), num('mirrorAt', 'The mirror is this high', 0, -20, 20),
+      num('sharp', 'Sharpness', 1, 0.1, 1, 0.01, 'At 0.5, the picture is half as wide and high, which is four times less work.'),
     ],
   },
 

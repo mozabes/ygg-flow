@@ -140,6 +140,11 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'light.x': case 'light.y': case 'light.z': return !node.inputs[0];
     case 'material.color': return !!s.own;
     case 'render.behind': return !!node.inputs[3];
+    case 'render.shadowReach': return Number(s.shadows) > 0 || node.drives.some((d) => d.key === 'shadows');
+    case 'render.fogFrom': return Number(s.fog) > 0 || node.drives.some((d) => d.key === 'fog');
+    case 'render.mirrorAt': return !!s.mirrored;
+    case 'route.travel': return !!node.inputs[1];
+    case 'sweep.scale': case 'sweep.seed': return Number(s.uneven) > 0 || node.drives.some((d) => d.key === 'uneven');
     case 'scenes.angle': return s.how === 2 || s.how === 3;
     case 'scenes.order': return !!node.inputs[8];
     case 'frames.echoes': case 'frames.fade': case 'frames.mix': return s.how === 1;
@@ -235,7 +240,7 @@ function NumberRow({ node, setting, value }: { node: FlowNode; setting: Extract<
       <div className={styles.actions}>
         {drive && <Text size="xSmall" tone="muted" numeric as="span">now {now}</Text>}
         <Tooltip content={keys ? 'Add a key here' : 'Move it on the timeline'}>
-          <Button size="small" variant="text" circle aria-label={`${setting.label}: add a key`} className={keys ? styles.on : undefined}
+          <Button size="small" variant="neutral" circle aria-label={`${setting.label}: add a key`} className={keys ? styles.on : undefined}
             onClick={() => store.edit((it) => edits.setKey(it, node.id, key, { time: Number(session.time.toFixed(2)), value: keys ? now : value, ease: 'smooth' }))}>
             <DiamondIcon />
           </Button>
@@ -259,7 +264,7 @@ function DriveButton({ node, setting }: { node: FlowNode; setting: Setting }) {
   const first = () => signalsFor(edits.byId(flow), node.id)[0];
   return (
     <Tooltip content="Drive it with a signal">
-      <Button size="small" variant="text" circle aria-label={`${setting.label}: drive it`} onClick={() => {
+      <Button size="small" variant="neutral" circle aria-label={`${setting.label}: drive it`} onClick={() => {
         const from = first();
         if (from) return store.edit((it) => edits.drive(it, node.id, edits.driveFor(node, setting.key, { node: from.node, output: from.output })));
         // With no signal to pick, it starts with a wave.
@@ -287,7 +292,7 @@ function DriveRow({ node, drive, setting }: { node: FlowNode; drive: Drive; sett
         }}>
           {signals.map((it) => <option key={`${it.node}.${it.output}`} value={`${it.node}.${it.output}`}>{it.label}</option>)}
         </Select>
-        <Button size="small" variant="text" circle aria-label="Stop driving it" onClick={() => store.edit((it) => edits.undrive(it, node.id, drive.key, drive.part))}><CloseIcon /></Button>
+        <Button size="small" variant="neutral" circle aria-label="Stop driving it" onClick={() => store.edit((it) => edits.undrive(it, node.id, drive.key, drive.part))}><CloseIcon /></Button>
       </Stack>
       {names.length > 1 && (
         <Select size="small" label="Channel" value={drive.channel} onChange={(e) => change({ channel: Number(e.target.value) })}>

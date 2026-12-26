@@ -159,6 +159,24 @@
   "picture": "planet.webp"
  },
  {
+  "file": "meadow.yggf",
+  "name": "Meadow",
+  "about": "Grass on soft hills, and wind that goes over it.",
+  "picture": "meadow.webp"
+ },
+ {
+  "file": "seedhead.yggf",
+  "name": "Seedhead",
+  "about": "The spiral of a sunflower, which one small number in its formula lays out anew.",
+  "picture": "seedhead.webp"
+ },
+ {
+  "file": "sand-garden.yggf",
+  "name": "Sand garden",
+  "about": "White sand, raked around three black stones, while the light goes around.",
+  "picture": "sand-garden.webp"
+ },
+ {
   "file": "opal.yggf",
   "name": "Opal",
   "about": "Thick paint that folds over itself. Stir it with your mouse.",
@@ -175,5 +193,47 @@
   "name": "Tremor",
   "about": "Dark sand on a pale plate that the music shakes. Your mouse is a finger that holds it still.",
   "picture": "tremor.webp"
+ },
+ {
+  "file": "whorl.yggf",
+  "name": "Whorl",
+  "about": "An endless fall through a carved space that turns inside out. Your mouse takes hold of one end.",
+  "picture": "whorl.webp"
+ },
+ {
+  "file": "moss.yggf",
+  "name": "Moss",
+  "about": "Coiled ferns unroll where you stand, and sway when you move.",
+  "picture": "moss.webp"
+ },
+ {
+  "file": "loom.yggf",
+  "name": "Loom",
+  "about": "A cloth that weaves the song while you listen.",
+  "picture": "loom.webp"
+ },
+ {
+  "file": "poster.yggf",
+  "name": "Poster",
+  "about": "The word LOOP in two inks, laid out anew by each chord.",
+  "picture": "poster.webp"
+ },
+ {
+  "file": "paper.yggf",
+  "name": "Paper",
+  "about": "Cut paper that jumps and turns over to the music.",
+  "picture": "paper.webp"
+ },
+ {
+  "file": "slow-glass.yggf",
+  "name": "Slow glass",
+  "about": "You in sheets of colored glass, each from another moment.",
+  "picture": "slow-glass.webp"
+ },
+ {
+  "file": "slipstream.yggf",
+  "name": "Slipstream",
+  "about": "Follow a bird down a canyon, while the music changes the colors.",
+  "picture": "slipstream.webp"
  }
 ]

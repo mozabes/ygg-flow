@@ -1,0 +1,1263 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Moss",
+ "width": 1920,
+ "height": 1080,
+ "length": 128,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 688,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "spectrum",
+   "x": 1120,
+   "y": 739,
+   "settings": {
+    "bands": 1,
+    "low": 110,
+    "high": 200,
+    "gain": 1.4,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump"
+  },
+  {
+   "id": 3,
+   "kind": "overTime",
+   "x": 1400,
+   "y": 982,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Thump, 0 to 1"
+  },
+  {
+   "id": 4,
+   "kind": "beat",
+   "x": 1680,
+   "y": 918,
+   "settings": {
+    "jump": 1.05,
+    "gap": 0.2,
+    "floor": 0.75
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Kick"
+  },
+  {
+   "id": 5,
+   "kind": "envelope",
+   "x": 2240,
+   "y": 1036,
+   "settings": {
+    "rise": 0.05,
+    "stay": 0,
+    "fall": 0.22,
+    "curve": 1.3
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Gust"
+  },
+  {
+   "id": 6,
+   "kind": "envelope",
+   "x": 1960,
+   "y": 918,
+   "settings": {
+    "rise": 0.02,
+    "stay": 1.1,
+    "fall": 0.5,
+    "curve": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Drums go on"
+  },
+  {
+   "id": 7,
+   "kind": "formula",
+   "x": 2240,
+   "y": 770,
+   "settings": {
+    "code": "x = 1 - a"
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Quiet"
+  },
+  {
+   "id": 8,
+   "kind": "smooth",
+   "x": 2520,
+   "y": 945,
+   "settings": {
+    "rise": 1.1,
+    "fall": 0.12
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Stretch"
+  },
+  {
+   "id": 9,
+   "kind": "spectrum",
+   "x": 1400,
+   "y": 744,
+   "settings": {
+    "bands": 1,
+    "low": 35,
+    "high": 110,
+    "gain": 1.4,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass"
+  },
+  {
+   "id": 10,
+   "kind": "overTime",
+   "x": 1680,
+   "y": 680,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass, 0 to 1"
+  },
+  {
+   "id": 11,
+   "kind": "smooth",
+   "x": 1960,
+   "y": 680,
+   "settings": {
+    "rise": 0.45,
+    "fall": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 10,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass, slower"
+  },
+  {
+   "id": 12,
+   "kind": "overTime",
+   "x": 2240,
+   "y": 532,
+   "settings": {
+    "how": 3,
+    "seconds": 10
+   },
+   "inputs": {
+    "0": {
+     "node": 11,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Bass, slower, 0 to 1"
+  },
+  {
+   "id": 13,
+   "kind": "smooth",
+   "x": 2520,
+   "y": 469,
+   "settings": {
+    "rise": 0.45,
+    "fall": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 12,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Breath"
+  },
+  {
+   "id": 14,
+   "kind": "spectrum",
+   "x": 280,
+   "y": 569,
+   "settings": {
+    "bands": 24,
+    "low": 240,
+    "high": 1100,
+    "gain": 2,
+    "fall": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches"
+  },
+  {
+   "id": 15,
+   "kind": "smooth",
+   "x": 560,
+   "y": 569,
+   "settings": {
+    "rise": 0.4,
+    "fall": 1.5
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Pitches, slower"
+  },
+  {
+   "id": 16,
+   "kind": "channels",
+   "x": 840,
+   "y": 569,
+   "settings": {
+    "how": 2,
+    "first": 1,
+    "count": 24
+   },
+   "inputs": {
+    "0": {
+     "node": 15,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Strongest pitch"
+  },
+  {
+   "id": 17,
+   "kind": "formula",
+   "x": 1120,
+   "y": 473,
+   "settings": {
+    "code": "n1 = a1 / max(b, 0.02)\nn2 = a2 / max(b, 0.02)\nn3 = a3 / max(b, 0.02)\nn4 = a4 / max(b, 0.02)\nn5 = a5 / max(b, 0.02)\nn6 = a6 / max(b, 0.02)\nn7 = a7 / max(b, 0.02)\nn8 = a8 / max(b, 0.02)\nn9 = a9 / max(b, 0.02)\nn10 = a10 / max(b, 0.02)\nn11 = a11 / max(b, 0.02)\nn12 = a12 / max(b, 0.02)\nn13 = a13 / max(b, 0.02)\nn14 = a14 / max(b, 0.02)\nn15 = a15 / max(b, 0.02)\nn16 = a16 / max(b, 0.02)\nn17 = a17 / max(b, 0.02)\nn18 = a18 / max(b, 0.02)\nn19 = a19 / max(b, 0.02)\nn20 = a20 / max(b, 0.02)\nn21 = a21 / max(b, 0.02)\nn22 = a22 / max(b, 0.02)\nn23 = a23 / max(b, 0.02)\nn24 = a24 / max(b, 0.02)"
+   },
+   "inputs": {
+    "0": {
+     "node": 14,
+     "output": 0
+    },
+    "1": {
+     "node": 16,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Notes"
+  },
+  {
+   "id": 18,
+   "kind": "smooth",
+   "x": 1400,
+   "y": 268,
+   "settings": {
+    "rise": 0.8,
+    "fall": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Notes now"
+  },
+  {
+   "id": 19,
+   "kind": "smooth",
+   "x": 1400,
+   "y": 506,
+   "settings": {
+    "rise": 2.5,
+    "fall": 2.5
+   },
+   "inputs": {
+    "0": {
+     "node": 17,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Notes of the last seconds"
+  },
+  {
+   "id": 20,
+   "kind": "formula",
+   "x": 1680,
+   "y": 323,
+   "settings": {
+    "code": "x = (abs(a1 - b1) + abs(a2 - b2) + abs(a3 - b3) + abs(a4 - b4) + abs(a5 - b5) + abs(a6 - b6) + abs(a7 - b7) + abs(a8 - b8) + abs(a9 - b9) + abs(a10 - b10) + abs(a11 - b11) + abs(a12 - b12) + abs(a13 - b13) + abs(a14 - b14) + abs(a15 - b15) + abs(a16 - b16) + abs(a17 - b17) + abs(a18 - b18) + abs(a19 - b19) + abs(a20 - b20) + abs(a21 - b21) + abs(a22 - b22) + abs(a23 - b23) + abs(a24 - b24)) / 6"
+   },
+   "inputs": {
+    "0": {
+     "node": 18,
+     "output": 0
+    },
+    "1": {
+     "node": 19,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "How different they are"
+  },
+  {
+   "id": 21,
+   "kind": "beat",
+   "x": 1960,
+   "y": 323,
+   "settings": {
+    "jump": 1.3,
+    "gap": 2.4,
+    "floor": 0.1
+   },
+   "inputs": {
+    "0": {
+     "node": 20,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "New harmony"
+  },
+  {
+   "id": 22,
+   "kind": "count",
+   "x": 2240,
+   "y": 0,
+   "settings": {
+    "until": 0,
+    "step": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 21,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Harmonies so far"
+  },
+  {
+   "id": 23,
+   "kind": "timer",
+   "x": 2240,
+   "y": 266,
+   "settings": {
+    "seconds": 3.2,
+    "curve": 0,
+    "again": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 21,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The next kind comes"
+  },
+  {
+   "id": 24,
+   "kind": "formula",
+   "x": 2520,
+   "y": 70,
+   "settings": {
+    "code": "kind = a - 3 * floor(a / 3)\ncome = max(b, 1 - min(1, a))"
+   },
+   "inputs": {
+    "0": {
+     "node": 22,
+     "output": 0
+    },
+    "1": {
+     "node": 23,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Whose turn it is"
+  },
+  {
+   "id": 25,
+   "kind": "spectrum",
+   "x": 2520,
+   "y": 707,
+   "settings": {
+    "bands": 1,
+    "low": 7000,
+    "high": 15000,
+    "gain": 3,
+    "fall": 0.03
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats"
+  },
+  {
+   "id": 26,
+   "kind": "overTime",
+   "x": 2800,
+   "y": 681,
+   "settings": {
+    "how": 3,
+    "seconds": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 25,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hats, 0 to 1"
+  },
+  {
+   "id": 27,
+   "kind": "beat",
+   "x": 3080,
+   "y": 681,
+   "settings": {
+    "jump": 1.2,
+    "gap": 0.09,
+    "floor": 0.2
+   },
+   "inputs": {
+    "0": {
+     "node": 26,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hi-hat"
+  },
+  {
+   "id": 28,
+   "kind": "envelope",
+   "x": 3360,
+   "y": 602,
+   "settings": {
+    "rise": 0.01,
+    "stay": 0,
+    "fall": 0.16,
+    "curve": 1.5
+   },
+   "inputs": {
+    "0": {
+     "node": 27,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Glint"
+  },
+  {
+   "id": 29,
+   "kind": "count",
+   "x": 3360,
+   "y": 840,
+   "settings": {
+    "until": 1,
+    "step": 0.618034
+   },
+   "inputs": {
+    "0": {
+     "node": 27,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which ferns"
+  },
+  {
+   "id": 30,
+   "kind": "camera",
+   "x": 840,
+   "y": 1948,
+   "settings": {
+    "fit": 1,
+    "mirror": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Camera, as a mirror"
+  },
+  {
+   "id": 31,
+   "kind": "people",
+   "x": 1120,
+   "y": 1852,
+   "settings": {
+    "keep": 2,
+    "soft": 0.3
+   },
+   "inputs": {
+    "0": {
+     "node": 30,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where people are"
+  },
+  {
+   "id": 32,
+   "kind": "movement",
+   "x": 1120,
+   "y": 2090,
+   "settings": {
+    "least": 0.07,
+    "seconds": 0.12,
+    "smooth": 0.1,
+    "show": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 30,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "What moves"
+  },
+  {
+   "id": 33,
+   "kind": "shader",
+   "x": 1400,
+   "y": 1766,
+   "settings": {
+    "code": "// Red is where people are, and green is where something moves.\nfn color(uv: vec2f) -> vec4f { return vec4f(a(uv).r, b(uv).r, 0.0, 1.0); }",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 31,
+     "output": 0
+    },
+    "1": {
+     "node": 32,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "People and movement"
+  },
+  {
+   "id": 34,
+   "kind": "blur",
+   "x": 1680,
+   "y": 1909,
+   "settings": {
+    "size": 0.012,
+    "glow": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 33,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "With soft edges"
+  },
+  {
+   "id": 35,
+   "kind": "feedback",
+   "x": 1680,
+   "y": 1643,
+   "settings": {
+    "keep": 1,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shape before"
+  },
+  {
+   "id": 36,
+   "kind": "shader",
+   "x": 1960,
+   "y": 1776,
+   "settings": {
+    "code": "// The shape of a person without its flicker. a is the frame before, and b is who and what moves.\n// Red is the person, and green what moves on them or close by.\n// The first pixel is another: its blue is how much of a person there is at all.\nfn before(uv: vec2f) -> vec4f { return a((floor(uv * size) + 0.5) / size) + 0.0008; }\nfn passed() -> f32 { let it = a((size - 0.5) / size) + 0.0008; let t = time - round(it.r) - it.g; if (t < 0.0 || t > 0.1) { return 1.0 / 60.0; } return t; }\nfn is_new() -> bool { return a((size - 0.5) / size).a < 0.5; }\nfn is_clock(uv: vec2f) -> bool { return all(floor(uv * size) == size - 1.0); }\nfn clock() -> vec4f { return vec4f(floor(time), fract(time), 0.0, 1.0); }\n\nfn color(uv: vec2f) -> vec4f {\n  if (is_clock(uv)) { return clock(); }\n  let dt = passed(); let old = before(uv) * f32(!is_new()); let now = b(uv);\n  // It comes a little faster than it goes, and what hardly changes is no change.\n  let person = smoothstep(0.30, 0.70, now.r); let rate = select(1.0 / 0.25, 1.0 / 0.07, person > old.r);\n  let red = old.r + (person - old.r) * (1.0 - exp(-dt * rate)) * smoothstep(0.02, 0.10, abs(person - old.r));\n  // Beside a person, a lamp or a curtain that moves is nobody. When nobody was found, all that moves counts.\n  var moves = smoothstep(0.12, 0.45, now.g);\n  if (moves > 0.0) {\n    var close = max(red, now.r); for (var i = 0; i < 6; i++) { let t = f32(i) * 1.0472; close = max(close, a(uv + 0.075 * vec2f(cos(t) / aspect, sin(t))).r); }\n    moves *= mix(1.0, smoothstep(0.25, 0.60, close), a(vec2f(0.5) / size).b);\n  }\n  let green = max(moves, old.g * exp(-dt / 0.10));\n  // One pixel counts them, and the others read it there.\n  var many = 0.0;\n  if (all(floor(uv * size) == vec2f(0.0))) {\n    var sum = 0.0; for (var j = 0; j < 9; j++) { for (var i = 0; i < 16; i++) { sum += smoothstep(0.4, 0.6, b((vec2f(f32(i), f32(j)) + 0.5) / vec2f(16.0, 9.0)).r); } }\n    many = old.b + (smoothstep(1.5, 5.0, sum) - old.b) * (1.0 - exp(-dt / 0.35));\n  }\n  return vec4f(red, green, many, 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 35,
+     "output": 0
+    },
+    "1": {
+     "node": 34,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Steady shape"
+  },
+  {
+   "id": 37,
+   "kind": "feedback",
+   "x": 1680,
+   "y": 2147,
+   "settings": {
+    "keep": 1,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 38,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Direction before"
+  },
+  {
+   "id": 38,
+   "kind": "shader",
+   "x": 1960,
+   "y": 2048,
+   "settings": {
+    "code": "// Which way things move before the camera: blue is to the right and alpha down. a is the frame before, and b the camera.\n// Red is how bright it was a moment ago. Where that differs from now, the slope of the brightness says which way it went.\nfn before(uv: vec2f) -> vec4f { return a((floor(uv * size) + 0.5) / size) + 0.0008; }\nfn passed() -> f32 { let it = a((size - 0.5) / size) + 0.0008; let t = time - round(it.r) - it.g; if (t < 0.0 || t > 0.1) { return 1.0 / 60.0; } return t; }\nfn is_new() -> bool { return a((size - 0.5) / size).a < 0.5; }\nfn is_clock(uv: vec2f) -> bool { return all(floor(uv * size) == size - 1.0); }\nfn clock() -> vec4f { return vec4f(floor(time), fract(time), 0.0, 1.0); }\n\nfn bright(uv: vec2f) -> f32 {\n  let e = vec2f(0.006 / aspect, 0.006);\n  return dot(b(uv + e).rgb + b(uv - e).rgb + b(uv + vec2f(e.x, -e.y)).rgb + b(uv + vec2f(-e.x, e.y)).rgb, vec3f(0.075, 0.148, 0.027));\n}\nfn color(uv: vec2f) -> vec4f {\n  if (is_clock(uv)) { return clock(); }\n  let now = bright(uv); if (is_new()) { return vec4f(now, 0.0, 0.0, 0.0); }\n  let was = before(uv).r; let late = was + (now - was) * (1.0 - exp(-passed() / 0.09)); let e = vec2f(0.012 / aspect, 0.012);\n  let slope = vec2f(bright(uv + vec2f(e.x, 0.0)) - bright(uv - vec2f(e.x, 0.0)), bright(uv + vec2f(0.0, e.y)) - bright(uv - vec2f(0.0, e.y))) / 0.024;\n  let way = -(now - late) * slope / (dot(slope, slope) + 0.35);\n  return vec4f(late, 0.0, way * min(1.0, 0.15 / max(length(way), 1e-4)));\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 37,
+     "output": 0
+    },
+    "1": {
+     "node": 30,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Which way it moves"
+  },
+  {
+   "id": 39,
+   "kind": "shader",
+   "x": 2240,
+   "y": 2072,
+   "settings": {
+    "code": "// All that the camera says, in one image: red is a person, green what moves, blue and alpha which way. a is the steady shape, and b the directions.\n// The blue of the first pixel is how much of a person there is at all.\nfn color(uv: vec2f) -> vec4f {\n  let it = a(uv); if (all(floor(uv * size) == vec2f(0.0))) { return it; }\n  if (it.g < 0.004) { return vec4f(it.rg, 0.0, 0.0); }\n  // The direction around here, as a single spot says little.\n  var way = b(uv).ba; for (var i = 0; i < 12; i++) { let t = f32(i) * 2.39996; let far = 0.012 + 0.0032 * f32(i); way += b(uv + far * vec2f(cos(t) / aspect, sin(t))).ba; }\n  return vec4f(it.rg, way / 13.0 * it.g);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 36,
+     "output": 0
+    },
+    "1": {
+     "node": 38,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "What the camera says"
+  },
+  {
+   "id": 40,
+   "kind": "mouse",
+   "x": 1400,
+   "y": 1220,
+   "settings": {},
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Mouse"
+  },
+  {
+   "id": 41,
+   "kind": "smooth",
+   "x": 1680,
+   "y": 1156,
+   "settings": {
+    "rise": 0.05,
+    "fall": 0.05
+   },
+   "inputs": {
+    "0": {
+     "node": 40,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hand"
+  },
+  {
+   "id": 42,
+   "kind": "smooth",
+   "x": 1960,
+   "y": 1156,
+   "settings": {
+    "rise": 0.08,
+    "fall": 0.08
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hand, a moment ago"
+  },
+  {
+   "id": 43,
+   "kind": "formula",
+   "x": 2240,
+   "y": 1274,
+   "settings": {
+    "code": "x = a\ny = a2\nacross = (a - b) * 14\nup = (a2 - b2) * 14"
+   },
+   "inputs": {
+    "0": {
+     "node": 41,
+     "output": 0
+    },
+    "1": {
+     "node": 42,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Brush"
+  },
+  {
+   "id": 44,
+   "kind": "feedback",
+   "x": 2240,
+   "y": 1540,
+   "settings": {
+    "keep": 1,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 45,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Field before"
+  },
+  {
+   "id": 45,
+   "kind": "shader",
+   "x": 2520,
+   "y": 1624,
+   "settings": {
+    "code": "// How far the ferns unroll, in red, and how much light falls on them, in green. Blue and alpha are which way they are pushed, around 0.5.\n// a is the frame before, and b what the camera saw. x and y are the hand, and z and w which way it goes.\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\nfn clouds(p: vec2f) -> f32 { return cloud(p) * 0.52 + cloud(p * 2.03 + 17.0) * 0.27 + cloud(p * 4.1 + 5.0) * 0.14 + cloud(p * 8.3 + 41.0) * 0.07; }\nfn before(uv: vec2f) -> vec4f { return a((floor(uv * size) + 0.5) / size) + 0.0008; }\nfn passed() -> f32 { let it = a((size - 0.5) / size) + 0.0008; let t = time - round(it.r) - it.g; if (t < 0.0 || t > 0.1) { return 1.0 / 60.0; } return t; }\nfn is_new() -> bool { return a((size - 0.5) / size).a < 0.5; }\nfn is_clock(uv: vec2f) -> bool { return all(floor(uv * size) == size - 1.0); }\nfn clock() -> vec4f { return vec4f(floor(time), fract(time), 0.0, 1.0); }\n\nfn color(uv: vec2f) -> vec4f {\n  if (is_clock(uv)) { return clock(); }\n  let p = (uv - 0.5) * vec2f(aspect, 1.0); let dt = passed(); let seen = b(uv); let someone = b(vec2f(0.5) / size).b;\n  // With nobody there, they unroll in patches that drift.\n  let turn = time * 6.2831853 / 128.0; let drift = 0.9 * vec2f(cos(turn) - 1.0, sin(turn));\n  var alone = 0.0; if (someone < 0.995) { alone = smoothstep(0.50, 0.60, clouds(p * 1.9 + 11.0 + drift)); }\n  let hand = (p - vec2f(x, -y) * 0.5 * vec2f(aspect, 1.0)) / 0.17; let pull = vec2f(z, -w); let brush = min(1.0, 1.5 * exp(-dot(hand, hand))) * smoothstep(0.01, 0.10, length(pull));\n  let wants = max(max(alone * (1.0 - someone), seen.r), max(seen.g, brush));\n  if (is_new()) { return vec4f(wants, wants, 0.5, 0.5); }\n  let old = before(uv);\n  // Most of it comes at once, and the rest in a few seconds. Where somebody was, it takes a while to roll up again.\n  var open = old.r; if (wants > open) { open += (wants - open) * (1.0 - exp(-dt / select(1.4, 0.13, open < 0.72 * wants))); } else { open += (wants - open) * (1.0 - exp(-dt / 1.3)); }\n  let lit = old.g + (wants - old.g) * (1.0 - exp(-dt / select(0.70, 0.06, wants > old.g)));\n  let push = old.ba - 0.5; let to = clamp(seen.ba * 9.0 + pull * brush * 1.2, vec2f(-0.45), vec2f(0.45));\n  let now = push + (to - push) * (1.0 - exp(-dt / select(0.45, 0.06, length(to) > length(push))));\n  return vec4f(open, lit, now + 0.5);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 44,
+     "output": 0
+    },
+    "1": {
+     "node": 39,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 43,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 43,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 43,
+      "output": 0
+     },
+     "channel": 2,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 43,
+      "output": 0
+     },
+     "channel": 3,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Field"
+  },
+  {
+   "id": 46,
+   "kind": "feedback",
+   "x": 2240,
+   "y": 1806,
+   "settings": {
+    "keep": 1,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 47,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Wind before"
+  },
+  {
+   "id": 47,
+   "kind": "shader",
+   "x": 2520,
+   "y": 1358,
+   "settings": {
+    "code": "// The wind, as strips that go from left to right. a is the frame before, and x how hard the kick blows. It comes in at the left side.\nfn before(uv: vec2f) -> vec4f { return a((floor(uv * size) + 0.5) / size) + 0.0008; }\nfn passed() -> f32 { let it = a((size - 0.5) / size) + 0.0008; let t = time - round(it.r) - it.g; if (t < 0.0 || t > 0.1) { return 1.0 / 60.0; } return t; }\nfn is_new() -> bool { return a((size - 0.5) / size).a < 0.5; }\nfn is_clock(uv: vec2f) -> bool { return all(floor(uv * size) == size - 1.0); }\nfn clock() -> vec4f { return vec4f(floor(time), fract(time), 0.0, 1.0); }\n\nfn color(uv: vec2f) -> vec4f {\n  if (is_clock(uv)) { return clock(); }\n  let step_ = passed() * 0.95; if (is_new()) { return vec4f(0.0, 0.0, 0.0, 1.0); }\n  if (uv.x < step_) { return vec4f(x, 0.0, 0.0, 1.0); }\n  return vec4f(a(uv - vec2f(step_, 0.0)).r, 0.0, 0.0, 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 46,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 5,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Wind"
+  },
+  {
+   "id": 48,
+   "kind": "shader",
+   "x": 2800,
+   "y": 919,
+   "settings": {
+    "code": "// How each fern is right now, worked out once for each and not for each pixel. A fern has three pixels beside each other:\n// where it is and which way it lies; its size, how it is wound, how much more at the tip and how open; its hue, how high it lies, its kind and how bent.\n// a is the field, and b the wind. x is which kind of fern it is, y how far that kind has come, z the breath, and w how quiet the music is.\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\nfn clouds(p: vec2f) -> f32 { return cloud(p) * 0.52 + cloud(p * 2.03 + 17.0) * 0.27 + cloud(p * 4.1 + 5.0) * 0.14 + cloud(p * 8.3 + 41.0) * 0.07; }\nconst CELLS = array<f32, 3>(0.230, 0.118, 0.062); const UP = array<f32, 3>(0.040, 0.018, 0.0);\nfn turned(t: f32) -> vec2f { return vec2f(cos(t), sin(t)); }\nfn times(m: vec2f, n: vec2f) -> vec2f { return vec2f(m.x * n.x - m.y * n.y, m.x * n.y + m.y * n.x); }\n\nfn wrap(t: f32) -> f32 { return t - 6.2831853 * round(t / 6.2831853); }\nfn color(uv: vec2f) -> vec4f {\n  let pixel = floor(uv * size); if (pixel.x >= 144.0 || pixel.y >= 144.0) { return vec4f(0.0); }\n  let l = i32(pixel.y) / 48; let part = i32(pixel.x) % 3; let id = vec2f(floor(pixel.x / 3.0), pixel.y - 48.0 * f32(l)) - 24.0; let cell = CELLS[l]; let wide = vec2f(aspect, 1.0);\n  let one = chance(id + 31.0 * f32(l)); if (l == 0 && one > 0.42) { return vec4f(0.0); }\n  let two = chance(id.yx + 57.0 + 31.0 * f32(l)); let three = chance(id + 113.0 + 7.0 * f32(l));\n  let middle = times((id + 0.5 + 0.55 * (vec2f(two, three) - 0.5)) * cell, turned(-0.35 - 1.1 * f32(l)));\n  let at = middle / wide + 0.5; let it = a(at); let blow = b(at).r;\n  // A new kind creeps in from one side: each fern rolls up, and unrolls as the other kind.\n  let start = vec2f(0.75 * cos(x * 2.4 + 0.6), 0.42 * sin(x * 2.4 + 0.6));\n  let due = 0.80 * clamp(length(middle - start) / 1.9 + 0.22 * (three - 0.5), 0.0, 1.0); let changing = clamp((y - due) / 0.20, 0.0, 1.0);\n  let which = (i32(round(x)) + select(2, 0, changing > 0.5)) % 3; let dip = smoothstep(0.0, 1.0, 1.0 - abs(2.0 * changing - 1.0));\n  var open = smoothstep(0.0, 1.0, clamp(it.r * 1.2 - 0.20 * fract(one * 71.0), 0.0, 1.0));\n  // Without drums, even those in the dark unroll halfway.\n  open = max(open, w * (0.20 + 0.42 * fract(one * 23.0)));\n  // Which way it lies. What moves takes it along, and so does the wind.\n  let rest = 1.5708 + 3.4 * (cloud(middle * 1.5 + 21.0 + 5.0 * f32(which)) - 0.5) + 1.1 * (three - 0.5); let push = it.ba - 0.5 + vec2f(-0.08 * blow, 0.025 * blow);\n  let angle = rest + wrap(atan2(sin(rest) - 5.0 * push.y, cos(rest) - 5.0 * push.x) - rest) * open + (1.0 - open) * 6.2831853 * (fract(two * 13.0 + three * 5.0) - 0.5) + 0.35 * blow * (1.0 - open);\n  // An open fern is only as long as there is room for it in the shape.\n  let axis = turned(angle) * cell * 0.75; let one_end = a(at + axis / wide).r; let other_end = a(at - axis / wide).r; let room = min(one_end, other_end);\n  open *= 1.0 - 0.95 * dip;\n  // Some of the smallest stay coils below the open ferns, so the ground is never bare.\n  if (l == 2 && fract(one * 53.0) < 0.22) { open *= 1.0 - smoothstep(0.55, 0.9, room); }\n  let hand = select(-1.0, 1.0, two > 0.5); let bent = hand * dot(push, turned(angle + 1.5708)) * 2.2 * open;\n  let wind = mix(8.2 - 2.6 * z - 1.8 * blow, 0.10, pow(open, 0.45)) + bent; let more = mix(0.0, 0.55 - 0.35 * w, open) + 3.2 * open * (1.0 - open);\n  // A large coil makes room where the shape of somebody begins.\n  let beside = vec2f(-axis.y, axis.x) / wide; let most = max(max(one_end, other_end), max(a(at + beside).r, a(at - beside).r));\n  let edge = 1.0 - array<f32, 3>(0.80, 0.50, 0.0)[l] * smoothstep(0.15, 0.6, most - min(room, it.r)) * mix(1.0, 0.4, open);\n  let long = cell * mix(0.62, 2.3 * mix(0.62, 1.0, smoothstep(0.1, 0.7, room)), open) * mix(0.75, 1.1, fract(three * 17.0)) * (1.0 + 0.16 * z + 0.12 * w) * edge;\n  if (part == 0) { return vec4f(middle, turned(angle)); }\n  if (part == 1) { return vec4f(min(long, 2.4 * cell) * hand, wind, more, open); }\n  return vec4f(0.30 * f32(which) + 0.28 * fract(one * 37.0), UP[l] * mix(0.45, 1.0, open) + 0.02 * open + 0.05 * three * cell, f32(which), abs(bent));\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 45,
+     "output": 0
+    },
+    "1": {
+     "node": 47,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 24,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 24,
+      "output": 0
+     },
+     "channel": 1,
+     "amount": 1
+    },
+    {
+     "key": "z",
+     "part": 0,
+     "from": {
+      "node": 13,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "w",
+     "part": 0,
+     "from": {
+      "node": 8,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Each fern"
+  },
+  {
+   "id": 49,
+   "kind": "shader",
+   "x": 3080,
+   "y": 1271,
+   "settings": {
+    "code": "// The ferns, each a coil that unrolls. Red is how high it is there, green how near the edge of a leaf, blue how open, and alpha its hue.\n// a is how each fern is, and b the field.\nconst CELLS = array<f32, 3>(0.230, 0.118, 0.062); const UP = array<f32, 3>(0.040, 0.018, 0.0);\nfn turned(t: f32) -> vec2f { return vec2f(cos(t), sin(t)); }\nfn times(m: vec2f, n: vec2f) -> vec2f { return vec2f(m.x * n.x - m.y * n.y, m.x * n.y + m.y * n.x); }\n\n// What differs between the kinds: how close the leaves are, how broad, how much they lean, and how long.\nconst KINDS = array<vec4f, 3>(vec4f(0.080, 0.21, 1.08, 0.40), vec4f(0.125, 0.42, 1.15, 0.29), vec4f(0.054, 0.13, 0.74, 0.46));\nvar<private> kind: vec4f;\nfn wrap(t: f32) -> f32 { return t - 6.2831853 * round(t / 6.2831853); }\n// How high a frond is at q, and how near the end of a leaf. Its foot is at 1 and its tip at 0.\n// The stem winds around the tip: by wind everywhere, and by more, the closer to the tip.\nfn frond(q: vec2f, wind: f32, more: f32, leafy: f32) -> vec2f {\n  let far = length(q); if (far > 1.35 || far < 0.012) { return vec2f(-1.0, 0.0); }\n  let r = min(log(far), 0.0); let c = wind - more * r; let m = sqrt(1.0 + c * c);\n  let side = wrap(atan2(q.y, q.x) - (wind * r - 0.5 * more * r * r)); let s = select(-1.0, 1.0, side > 0.0); let v = abs(side); let off = v / m * far;\n  let thick = far * mix(0.030, 0.105, smoothstep(0.5, 5.0, c)) + 0.012;\n  var best = vec2f(-1.0, 0.0);\n  let coiled = smoothstep(0.5, 5.0, c); let foot = mix(1.0, smoothstep(1.0, 0.62, far), 1.0 - coiled); let body = thick * (0.35 + 0.65 * foot);\n  if (off < body && far < 1.02) {\n    let t = off / body; let ring = abs(fract(r * m * 5.0 - 0.6 * t) - 0.5) * 2.0; let groove = smoothstep(0.30, 0.0, t);\n    best = vec2f((0.42 * sqrt(far) * mix(0.30, 1.0, coiled) * (sqrt(1.0 - t * t) * (0.90 + 0.10 * ring * coiled) - 0.10 * groove) + 0.05) * (0.3 + 0.7 * foot), 0.55 * t * t + 0.25 * ring * t * coiled);\n  }\n  let STEP = kind.x * mix(1.0, 0.34, coiled); let lean = kind.z;\n  let dir0 = times(-vec2f(1.0, c) / m, turned(-s * lean)); let t0 = v / max(abs(dir0.y - c * dir0.x), 0.3); let at = -(r - t0 * dir0.x) / STEP;\n  let wide = min(kind.w, 2.5 / m) * leafy;\n  for (var i = 0; i < 2; i++) {\n    let k = floor(at) + f32(i); if (k < 1.0) { continue; }\n    let rk = -k * STEP; let size = exp(rk); let ck = wind - more * rk; let z = times(q, turned(-(wind * rk - 0.5 * more * rk * rk))) / size;\n    let dir = times(-normalize(vec2f(1.0, ck)), turned(-s * lean)); let long = wide * smoothstep(-0.02, mix(0.62, 0.2, coiled), -rk);\n    let o = (z - vec2f(1.0, 0.0)) / long; let u = dot(o, dir); let bow = dot(o, vec2f(-dir.y, dir.x)) * s + 0.22 * u * u; if (u < -0.05 || u > 1.0) { continue; }\n    let half = 1.15 * kind.y * pow(1.0 - u, select(0.6, 0.38, kind.y > 0.3)) * smoothstep(-0.10, 0.10, u) * min(0.36 / wide, 1.7); let n = abs(bow) / half; if (n > 1.0) { continue; }\n    // The lobes of the leaf, each a little pillow.\n    let lobe = fract((u - abs(bow) * 0.75) * 11.0) - 0.5; let pillow = sqrt(max(1.0 - n * n, 0.0)) * (1.0 - 1.1 * lobe * lobe * smoothstep(0.1, 0.5, n));\n    let h = size * long * (0.62 * pillow - 0.18 * smoothstep(0.22, 0.0, n) * (1.0 - u)) * 0.62 + 0.10 * u * size * long;\n    if (h > best.x) { best = vec2f(h, max(n * 0.8, u)); }\n  }\n  return best;\n}\nfn color(uv: vec2f) -> vec4f {\n  let p = (uv - 0.5) * vec2f(aspect, 1.0); let lit = b(uv).g; var best = vec4f(-0.03, 0.0, 0.55 * lit, 0.5);\n  for (var l = 0; l < 3; l++) {\n    let cell = CELLS[l]; let c = floor(times(p, turned(0.35 + 1.1 * f32(l))) / cell);\n    for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {\n      let pixel = vec2f((c.x + f32(i) + 24.0) * 3.0, c.y + f32(j) + 24.0 + 48.0 * f32(l)) + 0.5;\n      let how = a((pixel + vec2f(1.0, 0.0)) / size); let long = abs(how.x); if (long < 0.001) { continue; }\n      let place = a(pixel / size); let open = how.w; let o = p - place.xy; if (dot(o, o) > long * long * mix(1.2, 0.36, open)) { continue; }\n      // It turns around the middle of its coil, or of its stem when it is open.\n      var q = times(o / long, vec2f(place.z, -place.w)); q.y *= sign(how.x); q += vec2f(0.5 * open, 0.0);\n      let more = a((pixel + vec2f(2.0, 0.0)) / size); if (more.y + mix(0.27, 0.10, open) * long < best.x || (open > 0.92 && abs(q.y) > 0.40 + 0.3 * more.w)) { continue; }\n      kind = KINDS[i32(more.z + 0.5)];\n      let h = frond(q, how.y, how.z, mix(0.75, 1.0, open)); if (h.x < 0.0) { continue; }\n      let high = h.x * long * mix(0.55, 0.42, open) + more.y;\n      if (high > best.x) { best = vec4f(high, h.y, mix(0.35 * open, max(open, 0.62), lit), more.x); }\n    } }\n  }\n  return best;\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 48,
+     "output": 0
+    },
+    "1": {
+     "node": 45,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Ferns"
+  },
+  {
+   "id": 50,
+   "kind": "blur",
+   "x": 3360,
+   "y": 1192,
+   "settings": {
+    "size": 0.014,
+    "glow": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 49,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Ferns, softer"
+  },
+  {
+   "id": 51,
+   "kind": "shader",
+   "x": 3640,
+   "y": 976,
+   "settings": {
+    "code": "// One low, warm sun. a is the ferns, and b the same but soft, which says what lies deeper than its surroundings.\n// x is how much the leaves glint, and y another number for each hi-hat, which chooses the ferns.\nfn chance(p: vec2f) -> f32 { var q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\nfn cloud(p: vec2f) -> f32 {\n  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);\n  return mix(mix(chance(i), chance(i + vec2f(1.0, 0.0)), u.x), mix(chance(i + vec2f(0.0, 1.0)), chance(i + 1.0), u.x), u.y);\n}\nfn clouds(p: vec2f) -> f32 { return cloud(p) * 0.52 + cloud(p * 2.03 + 17.0) * 0.27 + cloud(p * 4.1 + 5.0) * 0.14 + cloud(p * 8.3 + 41.0) * 0.07; }\n\nfn color(uv: vec2f) -> vec4f {\n  let wide = vec2f(aspect, 1.0); let p = (uv - 0.5) * wide; let e = 1.0 / size; let it = a(uv); let h = it.r;\n  let slope = vec2f(a(uv + vec2f(e.x, 0.0)).r - a(uv - vec2f(e.x, 0.0)).r, a(uv + vec2f(0.0, e.y)).r - a(uv - vec2f(0.0, e.y)).r) * size.y * 0.5;\n  let up = normalize(vec3f(-slope * 0.9, 1.0)); let sun = normalize(vec3f(-0.66, -0.60, 0.62)); let way = normalize(sun.xy); let low = sun.z / length(sun.xy);\n  var shade = 1.0; let start = chance(floor(uv * size));\n  for (var k = 0; k < 13; k++) { let s = f32(k) + 0.3 + start; let far = 0.0013 * s * (1.0 + 0.22 * s); let over = a(uv + way * far / wide).r - h - far * low; shade = min(shade, 1.0 - clamp(over / (0.003 + far * 0.35), 0.0, 1.0)); }\n  let deep = clamp(0.55 + (h - b(uv).r) * 20.0, 0.03, 1.4); let open = it.b; let tip = it.g;\n  let hue = clamp(0.75 * it.a + 0.6 * cloud(p * 1.6 + 4.0) - 0.15, 0.0, 1.0);\n  let coil = mix(vec3f(0.010, 0.060, 0.030), vec3f(0.050, 0.110, 0.018), hue); let leaf = mix(vec3f(0.030, 0.17, 0.035), vec3f(0.17, 0.30, 0.025), hue); let edge = mix(vec3f(0.24, 0.52, 0.12), vec3f(0.66, 0.72, 0.17), hue);\n  var c = mix(coil, leaf, open); \n  let own = fract(it.a * 57.0); c = mix(c, c * mix(vec3f(0.40, 0.60, 0.75), vec3f(1.25, 1.12, 0.8), own), open);\n  c = mix(c, mix(coil * 3.0, edge * mix(0.50, 1.1, own), open), smoothstep(0.35, 1.0, tip) * 0.8);\n  let face = max(dot(up, sun), 0.0); let rim = pow(1.0 - up.z, 2.0);\n  var light = c * (vec3f(1.0, 0.90, 0.66) * mix(1.7, 4.8, open) * face * shade + vec3f(0.34, 0.50, 0.32) * deep * mix(0.7, 1.2, open)) + c * vec3f(0.8, 1.0, 0.6) * rim * deep * 1.2;\n  // A hi-hat lights up the edges of a few ferns.\n  let chosen = step(fract(it.a * 91.0 + y), 0.16); light += x * chosen * smoothstep(0.3, 0.7, open) * c * vec3f(1.1, 1.0, 0.9) * (0.5 + 3.5 * smoothstep(0.35, 0.9, tip)) * (0.35 + 0.65 * face * shade);\n  light *= mix(mix(0.22, 0.55, open), 1.0, smoothstep(-0.03, 0.012, h));\n  light = light * (1.0 + light * 0.2) / (1.0 + light);\n  return vec4f(pow(clamp(light * 1.4, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 49,
+     "output": 0
+    },
+    "1": {
+     "node": 50,
+     "output": 0
+    }
+   },
+   "drives": [
+    {
+     "key": "x",
+     "part": 0,
+     "from": {
+      "node": 28,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    },
+    {
+     "key": "y",
+     "part": 0,
+     "from": {
+      "node": 29,
+      "output": 0
+     },
+     "channel": 0,
+     "amount": 1
+    }
+   ],
+   "keys": {},
+   "name": "Light"
+  },
+  {
+   "id": 52,
+   "kind": "shader",
+   "x": 3920,
+   "y": 976,
+   "settings": {
+    "code": "// Softens the edges, and darkens the corners a little.\nfn color(uv: vec2f) -> vec4f {\n  let e = 0.5 / size; let p = (uv - 0.5) * vec2f(aspect, 1.0); let it = 0.25 * (a(uv + e) + a(uv - e) + a(uv + vec2f(e.x, -e.y)) + a(uv + vec2f(-e.x, e.y)));\n  return vec4f(it.rgb * (1.0 - 0.30 * smoothstep(0.5, 1.05, length(p))), 1.0);\n}",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 51,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Lens"
+  },
+  {
+   "id": 53,
+   "kind": "screen",
+   "x": 4200,
+   "y": 1037,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 52,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Screen"
+  },
+  {
+   "id": 54,
+   "kind": "speaker",
+   "x": 280,
+   "y": 807,
+   "settings": {
+    "volume": 0.7
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Speaker"
+  },
+  {
+   "id": 55,
+   "kind": "record",
+   "x": 4200,
+   "y": 771,
+   "settings": {
+    "fps": 2,
+    "quality": 12
+   },
+   "inputs": {
+    "0": {
+     "node": 52,
+     "output": 0
+    },
+    "1": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Record"
+  }
+ ],
+ "files": {}
+}

@@ -1,0 +1,280 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Meadow",
+ "width": 1280,
+ "height": 720,
+ "length": 60,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "shapes",
+   "x": 0,
+   "y": 305,
+   "settings": {
+    "shape": 5,
+    "width": 8.4,
+    "height": 1,
+    "depth": 8.4,
+    "thick": 0.3,
+    "detail": 60
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Sheet"
+  },
+  {
+   "id": 2,
+   "kind": "deform",
+   "x": 280,
+   "y": 305,
+   "settings": {
+    "how": 2,
+    "amount": 0.62,
+    "scale": 0.5,
+    "speed": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Hills"
+  },
+  {
+   "id": 3,
+   "kind": "scatter",
+   "x": 560,
+   "y": 305,
+   "settings": {
+    "count": 8500,
+    "shape": 0,
+    "width": 2,
+    "size": 1,
+    "vary": 0.4,
+    "seed": 1,
+    "from": [
+     0.2980392156862745,
+     0.6039215686274509,
+     0.13333333333333333
+    ],
+    "to": [
+     0.7058823529411765,
+     0.8,
+     0.20392156862745098
+    ]
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Where grass grows"
+  },
+  {
+   "id": 4,
+   "kind": "formulaPoints",
+   "x": 840,
+   "y": 305,
+   "settings": {
+    "count": 100,
+    "code": "gust = noise(x * 0.7 - t * 0.9 + z * 0.3)\nsize = size * (0.95 + gust * 0.45)\nr = r + gust * gust * 0.95\ng = g + gust * gust * 0.6"
+   },
+   "inputs": {
+    "0": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Wind"
+  },
+  {
+   "id": 5,
+   "kind": "path",
+   "x": 560,
+   "y": 0,
+   "settings": {
+    "path": "M12 50 L9.8 33.7 L5.5 20.7 L0 12 L6.8 20.3 L11.7 33.4 L14 50 Z M15 50 L13.8 30 L11.9 14.2 L9 3 L13.4 14.6 L16.1 30.9 L17 50 Z M18 50 L18.9 28 L21.6 11.1 L26 0 L23 12.8 L21 29.6 L20 50 Z M21 50 L23.6 35.2 L29 23 L36 15 L30.4 24.5 L25.8 36.4 L23 50 Z M8 50 L5 40.3 L0.2 33.1 L-6 28 L1.7 32.6 L7.3 40.1 L10 50 Z M25 50 L27.6 41.9 L32.6 35.7 L39 32 L33.5 36.8 L29.2 42.8 L27 50 Z",
+    "size": 1,
+    "x": 0,
+    "y": 0,
+    "turn": 0
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Blades"
+  },
+  {
+   "id": 6,
+   "kind": "extrude",
+   "x": 840,
+   "y": 0,
+   "settings": {
+    "size": 1,
+    "depth": 0.012,
+    "bevel": 0,
+    "raise": 0.02,
+    "keep": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Tuft"
+  },
+  {
+   "id": 7,
+   "kind": "copies",
+   "x": 1120,
+   "y": 95,
+   "settings": {
+    "size": 0.62,
+    "stand": 0,
+    "spin": 0,
+    "vary": 1,
+    "face": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "1": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Grass"
+  },
+  {
+   "id": 8,
+   "kind": "material",
+   "x": 1120,
+   "y": 361,
+   "settings": {
+    "color": [
+     0.058823529411764705,
+     0.1411764705882353,
+     0.027450980392156862
+    ],
+    "own": 1,
+    "rough": 1,
+    "metal": 0,
+    "glow": 0,
+    "clear": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Ground"
+  },
+  {
+   "id": 9,
+   "kind": "render",
+   "x": 1400,
+   "y": 228,
+   "settings": {
+    "around": 30,
+    "above": 19,
+    "distance": 3.7,
+    "lens": 44,
+    "lookUp": 0.12,
+    "light": 35,
+    "shade": 0.5,
+    "shine": 0.05,
+    "color": [
+     0.8745098039215686,
+     0.9019607843137255,
+     1
+    ],
+    "points": 1,
+    "glow": 1,
+    "back": [
+     0.9686274509803922,
+     0.9529411764705882,
+     0.8117647058823529
+    ],
+    "opacity": 1,
+    "power": 1,
+    "shadows": 0.5,
+    "mirrors": 1,
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0.2,
+    "fogFrom": 2.8,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {
+    "around": [
+     {
+      "time": 0,
+      "value": -14,
+      "ease": "smooth"
+     },
+     {
+      "time": 30,
+      "value": 14,
+      "ease": "smooth"
+     },
+     {
+      "time": 60,
+      "value": -14,
+      "ease": "smooth"
+     }
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "kind": "screen",
+   "x": 1680,
+   "y": 228,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

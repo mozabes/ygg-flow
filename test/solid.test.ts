@@ -61,7 +61,7 @@ test('lights go along with meshes, up to eight of them', async () => {
   it.setFlow(flow);
   it.run([5], 0);
   const [one] = given;
-  assert.equal(one.length, 158);
+  assert.equal(one.length, 164);
   assert.equal(one[40], 1);
   assert.deepEqual(one.slice(60, 63), [2, 2, 3]);
   assert.ok(one.slice(44, 60).every(Number.isFinite) && one[59] === 1, String(one.slice(44, 60)));

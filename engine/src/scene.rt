@@ -27,6 +27,14 @@ pub struct View {
     pub shadows: f32,
     pub mirrors: f32,
     pub shows_around: bool,
+    pub roll: f32,
+    /// How far there are shadows, or 0 to find out.
+    pub shadow_reach: f32,
+    pub fog: f32,
+    pub fog_from: f32,
+    /// The scene as it is seen in a flat mirror, and how high that lies.
+    pub mirrored: bool,
+    pub mirror_at: f32,
 }
 
 const DEGREE: f32 = TURN / 360.0;
@@ -38,9 +46,10 @@ impl View {
         let o = now[render::OPACITY];
         View {
             around: now[render::AROUND], above: now[render::ABOVE], distance: now[render::DISTANCE], lens: now[render::LENS],
-            look_at: [0.0, now[render::LOOK_UP], 0.0], light: now[render::LIGHT], shade: now[render::SHADE], shine: now[render::SHINE],
+            look_at: [now[render::LOOK_ACROSS], now[render::LOOK_UP], 0.0], light: now[render::LIGHT], shade: now[render::SHADE], shine: now[render::SHINE],
             color: three(render::COLOR), back: [back[0] * o, back[1] * o, back[2] * o, o], point_size: now[render::POINTS], glows: now[render::GLOW] > 0.5,
             power: now[render::POWER], shadows: now[render::SHADOWS], mirrors: now[render::MIRRORS], shows_around: now[render::BEHIND] > 0.5,
+            roll: now[render::ROLL], shadow_reach: now[render::SHADOW_REACH], fog: now[render::FOG], fog_from: now[render::FOG_FROM], mirrored: now[render::MIRRORED] > 0.5, mirror_at: now[render::MIRROR_AT],
         }
     }
 
@@ -52,16 +61,29 @@ impl View {
         let z = unit(minus(eye, self.look_at));
         let x = unit(cross([0.0, 1.0, 0.0], z));
         let y = cross(z, x);
+        let (c, s) = (maths::cos(self.roll * DEGREE), maths::sin(self.roll * DEGREE));
+        let (x, y) = if self.roll == 0.0 { (x, y) } else { ([0, 1, 2].map(|k| x[k] * c + y[k] * s), [0, 1, 2].map(|k| y[k] * c - x[k] * s)) };
         let (near, far) = (0.02, 200.0);
         let half = self.lens.max(1.0).min(170.0) * DEGREE * 0.5;
         let f = maths::cos(half) / maths::sin(half);
         let (fx, zz, zw) = (f / aspect, far / (near - far), near * far / (near - far));
         let t = [-dot(x, eye), -dot(y, eye), -dot(z, eye)];
-        let mut it = Vec::with_capacity(156);
-        for k in 0..3 {
-            it.extend_from_slice(&[x[k] * fx, y[k] * f, z[k] * zz, -z[k]]);
+        let mut it = Vec::with_capacity(164);
+        let mut columns: Vec<[f32; 4]> = (0..3).map(|k| [x[k] * fx, y[k] * f, z[k] * zz, -z[k]]).collect();
+        let mut last = [t[0] * fx, t[1] * f, t[2] * zz + zw, -t[2]];
+        let mut eye = eye;
+        if self.mirrored {
+            // Everything goes to the other side of the mirror before it is seen. For the lights, the eye does.
+            for k in 0..4 {
+                last[k] += columns[1][k] * 2.0 * self.mirror_at;
+                columns[1][k] = -columns[1][k];
+            }
+            eye[1] = 2.0 * self.mirror_at - eye[1];
         }
-        it.extend_from_slice(&[t[0] * fx, t[1] * f, t[2] * zz + zw, -t[2]]);
+        for c in &columns {
+            it.extend_from_slice(c);
+        }
+        it.extend_from_slice(&last);
         // The light stays with the camera's side, so that what is seen is lit.
         let l = (self.around + self.light) * DEGREE;
         let light = unit([maths::sin(l) * 0.8, 0.7, maths::cos(l) * 0.8]);
@@ -73,17 +95,17 @@ impl View {
         let lights: Vec<Light> = meshes.iter().flat_map(|it| it.lights.iter().copied()).take(LIGHTS).collect();
         // The last one: the image around counts, and it is seen behind the scene too.
         it.extend_from_slice(&[lights.len() as f32, self.shadows, self.power, self.mirrors]);
-        it.extend_from_slice(&if self.shadows > 0.0 { self.sun(light, meshes) } else { [0.0; 16] });
+        it.extend_from_slice(&if self.shadows > 0.0 { self.sun(light, away, meshes) } else { [0.0; 16] });
         for l in &lights {
             it.extend_from_slice(&[l.at[0], l.at[1], l.at[2], l.how, l.from[0], l.from[1], l.from[2], l.cone, l.color[0], l.color[1], l.color[2], l.reach]);
         }
         it.resize(156, 0.0);
-        it.extend_from_slice(&[(around != 0) as u32 as f32, (around != 0 && self.shows_around) as u32 as f32]);
+        it.extend_from_slice(&[(around != 0) as u32 as f32, (around != 0 && self.shows_around) as u32 as f32, self.fog, self.fog_from, self.mirrored as u32 as f32, self.mirror_at, 0.0, 0.0]);
         it
     }
 
     /// Where things are for the picture that the light sees: across and up from -1 to 1, and from 0 for the nearest to 1.
-    fn sun(&self, light: Vec3, meshes: &[&Mesh]) -> [f32; 16] {
+    fn sun(&self, light: Vec3, away: Vec3, meshes: &[&Mesh]) -> [f32; 16] {
         let (mut low, mut high) = ([f32::MAX; 3], [f32::MIN; 3]);
         for part in meshes.iter().flat_map(|it| it.parts.iter()) {
             let far = part.geometry.far();
@@ -100,6 +122,11 @@ impl View {
         let most = self.distance * 1.2;
         if !(r <= most) {
             (middle, r) = (self.look_at, most);
+        }
+        if self.shadow_reach > 0.0 {
+            // Mostly of what is in front of the camera.
+            r = self.shadow_reach;
+            middle = [0, 1, 2].map(|k| self.look_at[k] - away[k] * r * 0.75);
         }
         let x = unit(cross([0.0, 1.0, 0.0], light));
         let y = cross(light, x);
@@ -118,15 +145,15 @@ pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: Opt
         if part.copies.is_empty() || part.geometry.indices.is_empty() {
             continue;
         }
-        jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies), part.image, part.stuff));
+        jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies), part.image, part.stuff, part.raised_by, part.mirrors));
     }
     let dots = match points {
         Some(it) if !it.is_empty() => Some((written(buffers, 0, it), it.len())),
         _ => None,
     };
     gpu::scene(target, &view.numbers(aspect, meshes, around), around);
-    for (geometry, count, how_many, copies, image, stuff) in jobs {
-        gpu::scene_mesh(geometry, count, copies, how_many, image, &stuff);
+    for (geometry, count, how_many, copies, image, stuff, raised_by, mirrors) in jobs {
+        gpu::scene_mesh(geometry, count, copies, how_many, image, &stuff, raised_by, mirrors);
     }
     if let Some((buffer, count)) = dots {
         gpu::scene_points(buffer, count, view.glows);

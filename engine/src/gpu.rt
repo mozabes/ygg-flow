@@ -10,13 +10,13 @@ mod js {
         pub unsafe fn gpu_write(buffer: u32, from: *const u8, bytes: usize) -> u32;
         pub safe fn gpu_free(object: u32);
         pub unsafe fn gpu_pipeline(node: u32, code: *const u8, bytes: usize) -> u32;
-        pub unsafe fn gpu_filter(target: u32, pipeline: u32, a: u32, b: u32, numbers: *const f32, count: usize);
+        pub unsafe fn gpu_filter(target: u32, pipeline: u32, a: u32, b: u32, numbers: *const f32, count: usize) -> u32;
         pub safe fn gpu_copy(from: u32, to: u32);
         pub safe fn gpu_atlas(width: u32, height: u32) -> u32;
         pub safe fn gpu_part(from: u32, to: u32, x: u32, y: u32, width: u32, height: u32);
         pub safe fn gpu_clear(target: u32);
         pub unsafe fn gpu_scene(target: u32, numbers: *const f32, count: usize, around: u32);
-        pub unsafe fn gpu_scene_mesh(vertices: u32, indices: u32, count: u32, copies: u32, how_many: u32, image: u32, stuff: *const f32);
+        pub unsafe fn gpu_scene_mesh(vertices: u32, indices: u32, count: u32, copies: u32, how_many: u32, image: u32, stuff: *const f32, raised_by: u32, mirrors: u32);
         pub safe fn gpu_scene_points(points: u32, count: u32, adds: bool);
         pub safe fn gpu_scene_end();
         pub safe fn gpu_read(texture: u32, node: u32, columns: u32, rows: u32, x: f32, y: f32);
@@ -53,8 +53,9 @@ pub fn free(object: u32) {
 pub fn pipeline(node: u32, code: &str) -> u32 {
     unsafe { js::gpu_pipeline(node, code.as_ptr(), code.len()) }
 }
-pub fn filter(target: u32, pipeline: u32, a: u32, b: u32, numbers: &[f32]) {
-    unsafe { js::gpu_filter(target, pipeline, a, b, numbers.as_ptr(), numbers.len()) }
+/// Says if it was drawn: code that is still compiling isn't.
+pub fn filter(target: u32, pipeline: u32, a: u32, b: u32, numbers: &[f32]) -> bool {
+    unsafe { js::gpu_filter(target, pipeline, a, b, numbers.as_ptr(), numbers.len()) != 0 }
 }
 pub fn copy(from: u32, to: u32) {
     js::gpu_copy(from, to);
@@ -74,8 +75,8 @@ pub fn clear(target: u32) {
 pub fn scene(target: u32, numbers: &[f32], around: u32) {
     unsafe { js::gpu_scene(target, numbers.as_ptr(), numbers.len(), around) }
 }
-pub fn scene_mesh(buffers: (u32, u32), count: usize, copies: u32, how_many: usize, image: u32, stuff: &Stuff) {
-    unsafe { js::gpu_scene_mesh(buffers.0, buffers.1, count as u32, copies, how_many as u32, image, stuff as *const Stuff as *const f32) }
+pub fn scene_mesh(buffers: (u32, u32), count: usize, copies: u32, how_many: usize, image: u32, stuff: &Stuff, raised_by: u32, mirrors: u32) {
+    unsafe { js::gpu_scene_mesh(buffers.0, buffers.1, count as u32, copies, how_many as u32, image, stuff as *const Stuff as *const f32, raised_by, mirrors) }
 }
 pub fn scene_points(points: u32, count: usize, adds: bool) {
     js::gpu_scene_points(points, count as u32, adds);

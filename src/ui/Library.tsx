@@ -23,7 +23,7 @@ export function Library({ saved, onAdd, onAddSaved, onRemoveSaved }: { saved: Sa
             {saved.map((it) => (
               <div key={it.name} className={styles.saved}>
                 <Button size="small" variant="text" block prefix={<Swatch color={COLORS.any} />} className={styles.item} draggable onDragStart={(e) => e.dataTransfer.setData('text/x-flow-saved', it.name)} onClick={() => onAddSaved(it)}>{it.name}</Button>
-                <Button size="small" variant="text" circle aria-label={`Remove ${it.name} from the library`} onClick={() => onRemoveSaved(it.name)}><CloseIcon /></Button>
+                <Button size="small" variant="neutral" circle aria-label={`Remove ${it.name} from the library`} onClick={() => onRemoveSaved(it.name)}><CloseIcon /></Button>
               </div>
             ))}
           </section>

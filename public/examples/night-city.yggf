@@ -184,7 +184,8 @@
     "size": 0.105,
     "stand": 1,
     "spin": 0,
-    "vary": 0
+    "vary": 0,
+    "face": 0
    },
    "inputs": {
     "0": {
@@ -230,7 +231,15 @@
     "power": 1,
     "shadows": 0,
     "mirrors": 1,
-    "behind": 0
+    "behind": 0,
+    "lookAcross": 0,
+    "roll": 0,
+    "shadowReach": 0,
+    "fog": 0,
+    "fogFrom": 2,
+    "mirrored": 0,
+    "mirrorAt": 0,
+    "sharp": 1
    },
    "inputs": {
     "0": {

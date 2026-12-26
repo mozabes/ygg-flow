@@ -170,7 +170,8 @@ pub fn copies(now: &[f32], mesh: &Mesh, points: &[Point], time: f32) -> Mesh {
     let stands = now[copies::STAND] > 0.5;
     let all: Vec<Copy1> = points.iter().filter(|it| it.size > 0.0).map(|it| {
         let s = size * it.size;
-        let turn = TURN * (time * now[copies::SPIN] + it.random * now[copies::VARY]);
+        let faces = if now[copies::FACE] > 0.5 { (-it.speed[0]).atan2(-it.speed[2]) } else { 0.0 };
+        let turn = faces + TURN * (time * now[copies::SPIN] + it.random * now[copies::VARY]);
         // A bar is centered between the floor and its point.
         let (y, tall) = if stands { (it.at[1] * 0.5, it.at[1].abs().max(0.002)) } else { (it.at[1], s) };
         Copy1 { at: [it.at[0], y, it.at[2]], turn, scale: [s, tall, s], own: 1.0, color: it.color }
@@ -319,11 +320,124 @@ pub fn wrapped(mesh: &Mesh, image: u32) -> Mesh {
     Mesh { parts: mesh.parts.iter().map(|it| Part { image, ..it.clone() }).collect(), lights: mesh.lights.clone() }
 }
 
+/// The same mesh, raised by an image. The graphics card does that, so it can be as fine as the image is.
+pub fn raised(now: &[f32], mesh: &Mesh, image: u32) -> Mesh {
+    let parts = mesh.parts.iter().map(|it| Part { raised_by: image, stuff: Stuff { relief: now[relief::AMOUNT], level: now[relief::LEVEL], ..it.stuff }, ..it.clone() }).collect();
+    Mesh { parts, lights: mesh.lights.clone() }
+}
+
+/// The same mesh, as a mirror of an image that was filmed for it.
+pub fn mirroring(now: &[f32], mesh: &Mesh, image: u32) -> Mesh {
+    let parts = mesh.parts.iter().map(|it| Part { mirrors: image, stuff: Stuff { mirror: now[reflect::AMOUNT], bend: now[reflect::BEND], ..it.stuff }, ..it.clone() }).collect();
+    Mesh { parts, lights: mesh.lights.clone() }
+}
+
+/// `lines` are outlines with whether they are closed, in heights of the picture and down. `rows` keeps how uneven each
+/// ring is, by its number: a ring stays the same while a route goes by.
+pub fn sweep(now: &[f32], lines: &[(bool, Vec<[f64; 2]>)], points: &[Point], made_with: &mut Vec<f32>, rows: &mut Vec<f32>) -> Mesh {
+    use sweep::*;
+    let corners = now[CORNERS].max(2.0).min(400.0) as usize;
+    let points = &points[..points.len().min(200_000 / corners)];
+    if points.len() < 2 {
+        return Mesh::default();
+    }
+    let n = points.len();
+    // Room for each number of a ring. Where they are wider apart, some are left out.
+    let room = n.max(1024);
+    let step = { let d = minus(points[1].at, points[0].at); maths::dot(d, d).sqrt().max(1e-4) };
+    let uneven = now[UNEVEN];
+    // Each row has its number first, and then a value for each corner of each line.
+    let wide = 1 + corners + 1;
+    let wanted = [now[CORNERS], now[SCALE], now[SEED], step, room as f32, lines.len() as f32];
+    let is_new = made_with.len() != wanted.len() || made_with.iter().zip(&wanted).any(|(a, b)| (a - b).abs() > 1e-3);
+    if is_new {
+        *made_with = wanted.to_vec();
+        *rows = vec![f32::NAN; room * wide * lines.len()];
+    }
+    let first = (now[SLIDE] / step).round() as i64;
+    let mut parts = Vec::new();
+    for (l, (is_closed, line)) in lines.iter().enumerate() {
+        // The same distance between all corners.
+        let mut line: Vec<[f32; 2]> = line.iter().map(|p| [p[0] as f32 * now[SIZE], -p[1] as f32 * now[SIZE]]).collect();
+        if *is_closed && line.first() != line.last() {
+            line.push(line[0]);
+        }
+        let mut far = vec![0.0f32];
+        for i in 1..line.len() {
+            let (x, y) = (line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+            far.push(far[i - 1] + (x * x + y * y).sqrt());
+        }
+        let long = far[far.len() - 1];
+        if !(long > 1e-5) {
+            continue;
+        }
+        let mut k = 0;
+        let ring: Vec<[f32; 2]> = (0..=corners).map(|c| {
+            let at = long * c as f32 / corners as f32;
+            while k + 2 < far.len() && far[k + 1] < at {
+                k += 1;
+            }
+            let t = ((at - far[k]) / (far[k + 1] - far[k]).max(1e-6)).min(1.0);
+            [maths::mix(line[k][0], line[k + 1][0], t), maths::mix(line[k][1], line[k + 1][1], t)]
+        }).collect();
+        let out: Vec<[f32; 2]> = (0..=corners).map(|c| {
+            let (before, after) = if *is_closed && (c == 0 || c == corners) { (corners - 1, 1) } else { (c.saturating_sub(1), (c + 1).min(corners)) };
+            let (x, y) = (ring[after][0] - ring[before][0], ring[after][1] - ring[before][1]);
+            let size = (x * x + y * y).sqrt().max(1e-6);
+            [-y / size, x / size]
+        }).collect();
+        let (mut vertices, mut indices) = (Vec::with_capacity(n * (corners + 1)), Vec::with_capacity((n - 1) * corners * 6));
+        let mut along = 0.0;
+        let mut number = first;
+        for (r, it) in points.iter().enumerate() {
+            if r > 0 {
+                let d = minus(it.at, points[r - 1].at);
+                let far = maths::dot(d, d).sqrt();
+                along += far;
+                number += (far / step).round().max(1.0) as i64;
+            }
+            let way = unit(minus(points[(r + 1).min(n - 1)].at, points[r.saturating_sub(1)].at));
+            let side = unit(cross(way, if way[1].abs() < 0.9995 { [0.0, 1.0, 0.0] } else { [0.0, 0.0, 1.0] }));
+            let up = cross(side, way);
+            let place = (l * room + number.rem_euclid(room as i64) as usize) * wide;
+            let row = &mut rows[place..place + wide];
+            if uneven > 0.0 && row[0] != number as f32 {
+                row[0] = number as f32;
+                let along = number as f32 * step / now[SCALE].max(0.01);
+                let seed = now[SEED] * 7.31 + l as f32 * 3.7;
+                for c in 0..=corners {
+                    let around = c as f32 / corners as f32;
+                    // A closed one has to end as it starts.
+                    let (x, y) = if *is_closed { let far = long / now[SCALE].max(0.01) / TURN; (maths::cos(around * TURN) * far, maths::sin(around * TURN) * far) } else { (around * long / now[SCALE].max(0.01), 0.0) };
+                    row[1 + c] = maths::noise(x + seed, y, along) + 0.45 * maths::noise(x * 2.1 + seed, y * 2.1 + 5.0, along * 2.1) + 0.2 * maths::noise(x * 4.7 + seed, y * 4.7 + 9.0, along * 4.7);
+                }
+            }
+            let v = -(now[SLIDE] + along) / now[TILE].max(0.01);
+            for c in 0..=corners {
+                let push = if uneven > 0.0 { row[1 + c] * uneven } else { 0.0 };
+                let (x, y) = (ring[c][0] * it.size + out[c][0] * push, ring[c][1] * it.size + out[c][1] * push);
+                vertices.push(Vertex { at: [0, 1, 2].map(|k| it.at[k] + side[k] * x + up[k] * y), normal: [0.0; 3], uv: [c as f32 / corners as f32, v] });
+            }
+        }
+        let row = corners as u32 + 1;
+        for r in 0..n as u32 - 1 {
+            for c in 0..corners as u32 {
+                let a = r * row + c;
+                indices.extend_from_slice(&[a, a + 1, a + row, a + 1, a + row + 1, a + row]);
+            }
+        }
+        let mut it = Geometry::new(vertices, indices);
+        straighten(&mut it);
+        parts.push(Part { stuff: Stuff { tiles: 1.0, ..PLAIN }, ..Part::of(it) });
+    }
+    Mesh { parts, ..Mesh::default() }
+}
+
 /// The same mesh, made of something else.
 pub fn made_of(now: &[f32], mesh: &Mesh) -> Mesh {
     let c = material::COLOR;
-    let stuff = Stuff { color: [now[c], now[c + 1], now[c + 2]], own: now[material::OWN], rough: now[material::ROUGH], metal: now[material::METAL], glow: now[material::GLOW], is_set: 1.0 };
-    Mesh { parts: mesh.parts.iter().map(|it| Part { stuff, ..it.clone() }).collect(), lights: mesh.lights.clone() }
+    let stuff = Stuff { color: [now[c], now[c + 1], now[c + 2]], own: now[material::OWN], rough: now[material::ROUGH], metal: now[material::METAL], glow: now[material::GLOW], clear: now[material::CLEAR], is_set: 1.0, ..PLAIN };
+    Mesh { parts: mesh.parts.iter().map(|it| Part { stuff: Stuff { color: stuff.color, own: stuff.own, rough: stuff.rough, metal: stuff.metal, glow: stuff.glow, clear: stuff.clear, is_set: 1.0, ..it.stuff }, ..it.clone() }).collect(), lights: mesh.lights.clone() }
 }
 
 /// A light with a small bulb to see it by, or one at each of the first points in their colors.

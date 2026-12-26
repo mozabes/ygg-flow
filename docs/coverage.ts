@@ -44,7 +44,7 @@ const MATCHES: Record<string, Record<string, Match>> = {
     Circle: ['partly', 'shapes', 'A flat cylinder'], Sphere: ['yes', 'shapes'], Torus: ['yes', 'shapes', 'Ring'], Grid: ['yes', 'shapes', 'Sheet, or the Grid node for points'], Box: ['yes', 'shapes'], Tube: ['yes', 'shapes', 'Cylinder and Cone'], Rectangle: ['yes', 'shapes', 'Sheet'], Noise: ['yes', 'deform'], Twist: ['yes', 'deform'],
     Copy: ['yes', 'copies'], Sprinkle: ['yes', 'scatter'], Particle: ['yes', 'emit'], Force: ['partly', 'push'], 'File In': ['partly', 'model', 'glTF only'], Trail: ['yes', 'trails', 'For points, with Tube for a mesh'], Transform: ['yes', 'moveMesh'], Switch: ['yes', 'switch', 'Up to 4'], Merge: ['yes', 'joinMeshes'],
     'DAT to': ['yes', 'pointsFromTable'], 'CHOP to': ['partly', 'grid', 'Raised by a signal'], Null: ['yes', EDITOR], In: ['yes', EDITOR], Out: ['yes', EDITOR], Select: ['yes', EDITOR], 'Object Merge': ['partly', 'render', 'Two meshes'], Material: ['yes', 'material'], Extrude: ['yes', 'extrude'], Text: ['yes', 'extrude', 'With Text shape'], Trace: ['partly', 'extrude', 'From shapes, not from an image'], Subdivide: ['partly', 'shapes', 'Detail'],
-    Sweep: ['partly', 'tube', 'A round tube along points'],
+    Sweep: ['yes', 'sweep'],
     Wireframe: ['yes', 'wireframe'],
     Texture: ['partly', 'wrap', 'With the shape’s own way of laying it on'],
   },

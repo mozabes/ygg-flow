@@ -16,6 +16,7 @@
 .keyEdit [data-slot='number-input'] { width: 8rem; }
 [data-keep] { cursor: auto; }
 .stats { margin-inline-start: auto; }
+.volume [data-slot='range'] { width: 7rem; }
 .faint { color: var(--ygg-text-faint); }
 .body {
   display: grid;

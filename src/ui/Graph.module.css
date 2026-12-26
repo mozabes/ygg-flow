@@ -4,9 +4,6 @@
   height: 100%;
   overflow: hidden;
   background-color: var(--flow-graph);
-  background-image: radial-gradient(circle, var(--flow-dot) 1px, transparent 1.2px);
-  background-position: var(--x, 0) var(--y, 0);
-  background-size: var(--grid, 28px) var(--grid, 28px);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -15,6 +12,11 @@
 .graph[data-clear] { background-color: transparent; }
 .graph[data-clear] .wire { stroke-opacity: 0.9; }
 .graph:active { cursor: grabbing; }
+.dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--flow-dot) 1px, transparent 1.2px);
+}
 .layer {
   position: absolute;
   inset: 0 auto auto 0;

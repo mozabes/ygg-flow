@@ -33,6 +33,8 @@ struct Reader<'a> {
     text: &'a [u8],
     at: usize,
     lines: &'a [Line],
+    /// Words that stand for something else, such as the place of a point. They are the channels of a third input.
+    others: &'a [&'a str],
     ops: Vec<Op>,
     depth: usize,
 }
@@ -150,6 +152,8 @@ impl<'a> Reader<'a> {
         }
         let op = if let Some(line) = self.lines.iter().rposition(|it| it.name == word) {
             Op::Line(line)
+        } else if let Some(it) = self.others.iter().position(|it| *it == word) {
+            Op::Input(2, it)
         } else if word == "t" || word == "time" {
             Op::Time
         } else if word == "pi" {
@@ -170,6 +174,10 @@ impl<'a> Reader<'a> {
 
 impl Formula {
     pub fn read(text: &str) -> Result<Formula, String> {
+        Formula::read_with(text, &[])
+    }
+
+    pub fn read_with(text: &str, others: &[&str]) -> Result<Formula, String> {
         let mut lines: Vec<Line> = Vec::new();
         for (number, line) in text.split('\n').enumerate() {
             let line = match line.find('#') { Some(at) => &line[..at], None => line };
@@ -180,7 +188,7 @@ impl Formula {
                 Some(at) => (line[..at].trim().to_string(), &line[at + 1..]),
                 None => (format!("{}", lines.len() + 1), line),
             };
-            let mut reader = Reader { text: rest.as_bytes(), at: 0, lines: &lines, ops: Vec::new(), depth: 0 };
+            let mut reader = Reader { text: rest.as_bytes(), at: 0, lines: &lines, others, ops: Vec::new(), depth: 0 };
             let mut answer = reader.compare();
             if answer.is_ok() && reader.next() != 0 {
                 answer = Err(format!("Didn't expect {}", reader.next() as char));
@@ -194,13 +202,24 @@ impl Formula {
         Ok(Formula { lines })
     }
 
+    /// If it says the same at any time.
+    pub fn is_still(&self) -> bool {
+        !self.lines.iter().any(|it| it.ops.iter().any(|op| matches!(op, Op::Time)))
+    }
+
     pub fn names(&self) -> Vec<String> {
         self.lines.iter().map(|it| it.name.clone()).collect()
     }
 
     pub fn run(&self, time: f32, input: impl Fn(usize, usize) -> f32) -> Vec<f32> {
-        let mut results: Vec<f32> = Vec::new();
-        let mut stack: Vec<f32> = Vec::new();
+        let mut results = Vec::new();
+        self.run_into(time, input, &mut Vec::new(), &mut results);
+        results
+    }
+
+    /// The same, with room that is used again: a formula for points runs thousands of times in a frame.
+    pub fn run_into(&self, time: f32, input: impl Fn(usize, usize) -> f32, stack: &mut Vec<f32>, results: &mut Vec<f32>) {
+        results.clear();
         for line in &self.lines {
             stack.clear();
             for op in &line.ops {
@@ -216,7 +235,7 @@ impl Formula {
                         for i in (0..count).rev() {
                             it[i] = stack.pop().unwrap_or(0.0);
                         }
-                        called(CALLS[call].0, it)
+                        called(call, it)
                     }
                     _ => {
                         let b = stack.pop().unwrap_or(0.0);
@@ -238,33 +257,33 @@ impl Formula {
             let it = stack.pop().unwrap_or(0.0);
             results.push(if it.is_finite() { it } else { 0.0 });
         }
-        results
     }
 }
 
-fn called(name: &str, it: [f32; 3]) -> f32 {
+/// `call` is a place in `CALLS`.
+fn called(call: usize, it: [f32; 3]) -> f32 {
     let [a, b, c] = it;
-    match name {
-        "sin" => maths::sin(a),
-        "cos" => maths::cos(a),
-        "tan" => maths::sin(a) / maths::cos(a),
-        "abs" => a.abs(),
-        "floor" => a.floor(),
-        "ceil" => a.ceil(),
-        "round" => a.round(),
-        "fract" => a - a.floor(),
-        "sqrt" => a.max(0.0).sqrt(),
-        "exp" => a.exp(),
-        "log" => a.ln(),
-        "sign" => if a > 0.0 { 1.0 } else if a < 0.0 { -1.0 } else { 0.0 },
-        "min" => a.min(b),
-        "max" => a.max(b),
-        "pow" => maths::power(a, b),
-        "step" => (b >= a) as u32 as f32,
-        "random" => maths::random(a.to_bits(), 7),
-        "noise" => maths::noise(a, 0.37, 0.71),
-        "mix" => maths::mix(a, b, c),
-        "clamp" => a.max(b).min(c),
+    match call {
+        0 => maths::sin(a),
+        1 => maths::cos(a),
+        2 => maths::sin(a) / maths::cos(a),
+        3 => a.abs(),
+        4 => a.floor(),
+        5 => a.ceil(),
+        6 => a.round(),
+        7 => a - a.floor(),
+        8 => a.max(0.0).sqrt(),
+        9 => a.exp(),
+        10 => a.ln(),
+        11 => if a > 0.0 { 1.0 } else if a < 0.0 { -1.0 } else { 0.0 },
+        12 => a.min(b),
+        13 => a.max(b),
+        14 => maths::power(a, b),
+        15 => (b >= a) as u32 as f32,
+        16 => maths::random(a.to_bits(), 7),
+        17 => maths::noise(a, 0.37, 0.71),
+        18 => maths::mix(a, b, c),
+        19 => a.max(b).min(c),
         _ => {
             let t = ((c - a) / (b - a)).max(0.0).min(1.0);
             t * t * (3.0 - 2.0 * t)
