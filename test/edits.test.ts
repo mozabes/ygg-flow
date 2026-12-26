@@ -17,6 +17,16 @@ test('wires only join the same types, and only Feedback closes a circle', () => 
   assert.ok(can(5, 3) && !can(5, 6));
 });
 
+test('the settings with keys stay in their order when a key is moved', () => {
+  let flow = flowOf(['gradient']);
+  const id = flow.nodes[0].id, at = (time: number) => ({ time, value: 1, ease: 'smooth' as const });
+  for (const key of ['x', 'y', 'z']) flow = edits.setKey(flow, id, key, at(0));
+  flow = edits.setKeys(flow, id, 'x', [at(2)]);
+  assert.deepEqual(Object.keys(flow.nodes[0].keys), ['x', 'y', 'z']);
+  assert.equal(flow.nodes[0].keys.x[0].time, 2);
+  assert.deepEqual(Object.keys(edits.setKeys(flow, id, 'y', []).nodes[0].keys), ['x', 'z']);
+});
+
 test('a group shows its loose ends, and folding it out gives the same graph', () => {
   const flow = flowOf(['gradient'], ['blur', {}, [[1, 0]]], ['color', {}, [[2, 0]]], ['screen', {}, [[3, 0]]]);
   const [grouped, id] = edits.group(flow, new Set([2, 3]), 'Look');

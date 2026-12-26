@@ -565,6 +565,18 @@ steps.push(['a node without its preview is smaller, and only runs when something
   const after = await look();
   assert.ok(before.drawn > 3 && after.drawn === 0 && after.height < before.height, JSON.stringify({ before, after }));
 }]);
+steps.push(['a key that is dragged stays in its row', async () => {
+  await page.goto(new URL('/editor/?example=opal', page.url()).href);
+  await page.waitForFunction('window.flow');
+  await wait(600);
+  const rows = () => page.evaluate(() => (window as any).flow.store.flow.nodes.flatMap((it: any) => Object.keys(it.keys).map((key) => `${it.id} ${key}`)));
+  const before = await rows(), [x, y] = await middleOf('[aria-label="Timeline"] [aria-label^="Key at 0:30"]');
+  assert.ok(before.length > 1);
+  await drag([x, y], [x + 60, y]);
+  assert.deepEqual(await rows(), before);
+  const at = await page.evaluate(() => { const it = document.querySelector('[aria-label="Timeline"] [data-chosen]')!.getBoundingClientRect(); return [it.x + it.width / 2, it.y + it.height / 2]; });
+  assert.ok(Math.abs(at[0] - x - 60) < 2 && Math.abs(at[1] - y) < 1, JSON.stringify([x, y, at]));
+}]);
 steps.push(['all previews go off and on from the top bar, and the project stays as it is', async () => {
   await page.evaluate(async () => {
     const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);

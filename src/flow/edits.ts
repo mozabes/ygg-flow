@@ -60,7 +60,7 @@ export function setKey(flow: Flow, id: number, key: string, at: Key): Flow {
 export function setKeys(flow: Flow, id: number, key: string, keys: Key[]): Flow {
   return change(flow, id, (it) => {
     const { [key]: _, ...rest } = it.keys;
-    return { keys: keys.length ? { ...rest, [key]: [...keys].sort((a, b) => a.time - b.time) } : rest };
+    return { keys: keys.length ? { ...it.keys, [key]: [...keys].sort((a, b) => a.time - b.time) } : rest };
   });
 }
 
