@@ -2,7 +2,7 @@
 
 use crate::formula::Formula;
 use crate::kinds::*;
-use crate::maths::{self, TURN, mix, random};
+use crate::maths::{self, mix, random, TURN};
 use crate::tables::number;
 use crate::value::{Mesh, Point, Signal, Table};
 use std::collections::VecDeque;
@@ -24,13 +24,21 @@ pub fn grid(now: &[f32], heights: Option<&Signal>, before: &mut VecDeque<Vec<f32
         return;
     }
     let latest: Vec<f32> = match heights {
-        Some(it) if !it.channels.is_empty() => (0..columns).map(|c| {
-            // Sound has one channel with many samples, and then the columns share those.
-            if it.samples() > 1 { it.at(0, c * it.samples() / columns) } else {
-                let place = c as f32 / (columns.max(2) - 1) as f32 * (it.channels.len() - 1) as f32;
-                mix(it.last(place as usize), it.last((place as usize + 1).min(it.channels.len() - 1)), place - place.floor())
-            }
-        }).collect(),
+        Some(it) if !it.channels.is_empty() => (0..columns)
+            .map(|c| {
+                // Sound has one channel with many samples, and then the columns share those.
+                if it.samples() > 1 {
+                    it.at(0, c * it.samples() / columns)
+                } else {
+                    let place = c as f32 / (columns.max(2) - 1) as f32 * (it.channels.len() - 1) as f32;
+                    mix(
+                        it.last(place as usize),
+                        it.last((place as usize + 1).min(it.channels.len() - 1)),
+                        place - place.floor(),
+                    )
+                }
+            })
+            .collect(),
         _ => vec![0.0; columns],
     };
     if dt > 0.0 || before.is_empty() {
@@ -39,7 +47,13 @@ pub fn grid(now: &[f32], heights: Option<&Signal>, before: &mut VecDeque<Vec<f32
     } else {
         before[0] = latest;
     }
-    let spread = |i: usize, count: usize, width: f32| if count < 2 { 0.0 } else { (i as f32 / (count - 1) as f32 - 0.5) * width };
+    let spread = |i: usize, count: usize, width: f32| {
+        if count < 2 {
+            0.0
+        } else {
+            (i as f32 / (count - 1) as f32 - 0.5) * width
+        }
+    };
     let upright = now[grid::STAND] > 0.5;
     for layer in 0..layers {
         for row in 0..rows {
@@ -50,10 +64,18 @@ pub fn grid(now: &[f32], heights: Option<&Signal>, before: &mut VecDeque<Vec<f32
                 let at = if upright {
                     [x, spread(row, rows, now[grid::HEIGHT]), spread(layer, layers, now[grid::DEPTH]) + raised]
                 } else {
-                    [x, spread(layer, layers, now[grid::HEIGHT]) + raised, spread(rows - 1 - row, rows, now[grid::DEPTH])]
+                    [
+                        x,
+                        spread(layer, layers, now[grid::HEIGHT]) + raised,
+                        spread(rows - 1 - row, rows, now[grid::DEPTH]),
+                    ]
                 };
                 points.push(Point {
-                    at, size: now[grid::SIZE], color: color(&now[grid::LOW..], &now[grid::HIGH..], value), speed: [0.0; 3], random: random(points.len() as u32, 3),
+                    at,
+                    size: now[grid::SIZE],
+                    color: color(&now[grid::LOW..], &now[grid::HIGH..], value),
+                    speed: [0.0; 3],
+                    random: random(points.len() as u32, 3),
                 });
             }
         }
@@ -75,36 +97,44 @@ pub fn scatter(now: &[f32], on: Option<&Mesh>) -> Vec<Point> {
             sums.push(sum);
         }
     }
-    (0..(now[scatter::COUNT] as usize).min(MOST)).map(|i| {
-        let r = |k: u32| random(i as u32, seed * 16 + k);
-        let at = match (geometry, sums.last()) {
-            (Some(it), Some(all)) => {
-                let wanted = r(0) * all;
-                let t = sums.partition_point(|sum| *sum < wanted).min(sums.len() - 1);
-                let [a, b, c] = [0, 1, 2].map(|k| it.vertices[it.indices[3 * t + k] as usize].at);
-                let (mut u, mut v) = (r(1), r(2));
-                if u + v > 1.0 {
-                    (u, v) = (1.0 - u, 1.0 - v);
+    (0..(now[scatter::COUNT] as usize).min(MOST))
+        .map(|i| {
+            let r = |k: u32| random(i as u32, seed * 16 + k);
+            let at = match (geometry, sums.last()) {
+                (Some(it), Some(all)) => {
+                    let wanted = r(0) * all;
+                    let t = sums.partition_point(|sum| *sum < wanted).min(sums.len() - 1);
+                    let [a, b, c] = [0, 1, 2].map(|k| it.vertices[it.indices[3 * t + k] as usize].at);
+                    let (mut u, mut v) = (r(1), r(2));
+                    if u + v > 1.0 {
+                        (u, v) = (1.0 - u, 1.0 - v);
+                    }
+                    [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v)
                 }
-                [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v)
+                _ => match now[scatter::SHAPE] as u32 {
+                    0 => [r(0), r(1), r(2)].map(|x| (2.0 * x - 1.0) * half),
+                    2 => {
+                        let (angle, far) = (r(0) * TURN, r(1).sqrt() * half);
+                        [maths::cos(angle) * far, 0.0, maths::sin(angle) * far]
+                    }
+                    shape => {
+                        let (y, angle) = (2.0 * r(0) - 1.0, r(1) * TURN);
+                        let ring = (1.0 - y * y).sqrt();
+                        let far = half * if shape == 1 { r(2).powf(1.0 / 3.0) } else { 1.0 };
+                        [ring * maths::cos(angle) * far, y * far, ring * maths::sin(angle) * far]
+                    }
+                },
+            };
+            let size = now[scatter::SIZE] * (1.0 - now[scatter::VARY] * r(4));
+            Point {
+                at,
+                size,
+                color: color(&now[scatter::FROM..], &now[scatter::TO..], r(5)),
+                speed: [0.0; 3],
+                random: r(6),
             }
-            _ => match now[scatter::SHAPE] as u32 {
-                0 => [r(0), r(1), r(2)].map(|x| (2.0 * x - 1.0) * half),
-                2 => {
-                    let (angle, far) = (r(0) * TURN, r(1).sqrt() * half);
-                    [maths::cos(angle) * far, 0.0, maths::sin(angle) * far]
-                }
-                shape => {
-                    let (y, angle) = (2.0 * r(0) - 1.0, r(1) * TURN);
-                    let ring = (1.0 - y * y).sqrt();
-                    let far = half * if shape == 1 { r(2).powf(1.0 / 3.0) } else { 1.0 };
-                    [ring * maths::cos(angle) * far, y * far, ring * maths::sin(angle) * far]
-                }
-            },
-        };
-        let size = now[scatter::SIZE] * (1.0 - now[scatter::VARY] * r(4));
-        Point { at, size, color: color(&now[scatter::FROM..], &now[scatter::TO..], r(5)), speed: [0.0; 3], random: r(6) }
-    }).collect()
+        })
+        .collect()
 }
 
 /// `moved` has the points as they were after the last frame.
@@ -151,27 +181,41 @@ pub fn push(now: &[f32], points: &[Point], burst: &[f32], time: f32, dt: f32, mo
     }
 }
 
-/// A winding way, seen from someone who is `far` along it and looks ahead. Its points stay at the same places on the way.
+/// A winding way, seen from someone who is `far` along it and looks ahead. Its points stay at the same places on the
+/// way.
 /// The signal has where the first one is, which way it goes here, how much it turns and how steep it is.
-pub fn route(now: &[f32], far: f32, sizes: Option<f32>, time: f32, before: &mut VecDeque<Vec<f32>>, list: &mut Vec<Point>) -> [f32; 4] {
+pub fn route(
+    now: &[f32],
+    far: f32,
+    sizes: Option<f32>,
+    time: f32,
+    before: &mut VecDeque<Vec<f32>>,
+    list: &mut Vec<Point>,
+) -> [f32; 4] {
     use route::*;
     let gap = now[GAP].max(0.02);
     let degree = TURN / 360.0;
     let (seed, long) = (now[SEED] * 5.17 + 0.3, now[LENGTH].max(0.1));
     // Which way it goes at each place. Adding that up gives points that are all as far from each other.
-    let around = |s: f32| now[BENDS] * degree * 1.4 * (maths::noise(s / long, seed, 0.5) + 0.35 * maths::noise(s / long * 2.3, seed, 7.5));
+    let around = |s: f32| {
+        now[BENDS] * degree * 1.4 * (maths::noise(s / long, seed, 0.5) + 0.35 * maths::noise(s / long * 2.3, seed, 7.5))
+    };
     let above = |s: f32| now[HILLS] * degree * 1.6 * maths::noise(s / long * 1.3, seed, 3.5);
     // Whoever flies looks at the average of the way around them, and keeps to the average of its places.
     let window = now[SMOOTH] * 0.5;
-    let average = |s: f32| if window <= 0.0 { around(s) } else {
-        let (mut sum, mut all) = (0.0, 0.0);
-        for i in -12..=12 {
-            let t = i as f32 / 13.0;
-            let weight = (1.0 - t * t) * (1.0 - t * t);
-            sum += around(s + t * window) * weight;
-            all += weight;
+    let average = |s: f32| {
+        if window <= 0.0 {
+            around(s)
+        } else {
+            let (mut sum, mut all) = (0.0, 0.0);
+            for i in -12..=12 {
+                let t = i as f32 / 13.0;
+                let weight = (1.0 - t * t) * (1.0 - t * t);
+                sum += around(s + t * window) * weight;
+                all += weight;
+            }
+            sum / all
         }
-        sum / all
     };
     let here = average(far);
     let step = |s: f32| {
@@ -208,7 +252,13 @@ pub fn route(now: &[f32], far: f32, sizes: Option<f32>, time: f32, before: &mut 
     let mut at = start;
     let mut add = |at: [f32; 3], i: i32, list: &mut Vec<Point>| {
         let away = (number + i as f32) * gap - far;
-        list.push(Point { at, size: size_at(away), color: [1.0; 4], speed: [maths::sin(around(away + far) - here), 0.0, -maths::cos(around(away + far) - here)], random: random((number as i64 + i as i64) as u32, 5) });
+        list.push(Point {
+            at,
+            size: size_at(away),
+            color: [1.0; 4],
+            speed: [maths::sin(around(away + far) - here), 0.0, -maths::cos(around(away + far) - here)],
+            random: random((number as i64 + i as i64) as u32, 5),
+        });
     };
     for i in 1..=behind {
         let d = step((number - i as f32 + 0.5) * gap);
@@ -247,7 +297,15 @@ pub fn route(now: &[f32], far: f32, sizes: Option<f32>, time: f32, before: &mut 
     for i in 0..list.len() {
         let place = first + i as i64;
         let away = place as f32 * gap - far;
-        let apart = if coarse <= 0.0 || away < coarse { 1 } else if away < coarse * 2.0 { 2 } else if away < coarse * 4.0 { 4 } else { 8 };
+        let apart = if coarse <= 0.0 || away < coarse {
+            1
+        } else if away < coarse * 2.0 {
+            2
+        } else if away < coarse * 4.0 {
+            4
+        } else {
+            8
+        };
         if place.rem_euclid(every) == 0 && place.rem_euclid(apart) == 0 {
             start.get_or_insert(place as f32 * gap);
             list[kept] = list[i];
@@ -255,10 +313,22 @@ pub fn route(now: &[f32], far: f32, sizes: Option<f32>, time: f32, before: &mut 
         }
     }
     list.truncate(kept);
-    [start.unwrap_or(first as f32 * gap), here / degree, (average(far + 0.5) - average(far - 0.5)) / degree, above(far) / degree]
+    [
+        start.unwrap_or(first as f32 * gap),
+        here / degree,
+        (average(far + 0.5) - average(far - 0.5)) / degree,
+        above(far) / degree,
+    ]
 }
 
-pub fn trails(now: &[f32], points: &[Point], before: &mut VecDeque<Vec<Point>>, frame: u32, dt: f32, all: &mut Vec<Point>) {
+pub fn trails(
+    now: &[f32],
+    points: &[Point],
+    before: &mut VecDeque<Vec<Point>>,
+    frame: u32,
+    dt: f32,
+    all: &mut Vec<Point>,
+) {
     let length = now[trails::LENGTH] as usize;
     all.clear();
     all.extend_from_slice(points);
@@ -274,7 +344,11 @@ pub fn trails(now: &[f32], points: &[Point], before: &mut VecDeque<Vec<Point>>, 
         if all.len() + old.len() > MOST {
             break;
         }
-        all.extend(old.iter().map(|it| Point { size: it.size * size, color: [it.color[0], it.color[1], it.color[2], it.color[3] * left], ..*it }));
+        all.extend(old.iter().map(|it| Point {
+            size: it.size * size,
+            color: [it.color[0], it.color[1], it.color[2], it.color[3] * left],
+            ..*it
+        }));
     }
     if dt > 0.0 && frame % now[trails::EVERY].max(1.0) as u32 == 0 {
         before.push_front(points.to_vec());
@@ -296,25 +370,40 @@ fn shares(table: &Table, column: Option<usize>, own: Option<[f32; 2]>) -> Option
 
 pub fn from_table(now: &[f32], words: &[String], table: &Table) -> Vec<Point> {
     let by = |word: usize| shares(table, table.column(&words[word]), None);
-    let own = |first: usize| if now[points_from_table::RANGE] > 0.5 { Some([now[first], now[first + 1]]) } else { None };
+    let own =
+        |first: usize| if now[points_from_table::RANGE] > 0.5 { Some([now[first], now[first + 1]]) } else { None };
     let place = |word: usize, first: usize| shares(table, table.column(&words[word]), own(first));
     let count = table.rows.len().min(MOST);
     let x = place(points_from_table::X, points_from_table::X_FROM);
-    let y = place(points_from_table::Y, points_from_table::Y_FROM).or_else(|| shares(table, table.first_numbers(), own(points_from_table::Y_FROM)));
-    let (z, size, hue) = (place(points_from_table::Z, points_from_table::Z_FROM), by(points_from_table::SIZE_BY), by(points_from_table::COLOR_BY));
-    (0..count).map(|i| {
-        let get = |list: &Option<Vec<f32>>, other: f32| match list { Some(it) => it[i], None => other };
-        let up = get(&y, 0.0);
-        let at = [
-            (get(&x, if count > 1 { i as f32 / (count - 1) as f32 } else { 0.5 }) - 0.5) * now[points_from_table::WIDTH],
-            up * now[points_from_table::HEIGHT],
-            (get(&z, 0.5) - 0.5) * now[points_from_table::DEPTH],
-        ];
-        Point {
-            at, size: now[points_from_table::SIZE] * (0.15 + 0.85 * get(&size, 1.0)), color: color(&now[points_from_table::LOW..], &now[points_from_table::HIGH..], get(&hue, up)),
-            speed: [0.0; 3], random: random(i as u32, 3),
-        }
-    }).collect()
+    let y = place(points_from_table::Y, points_from_table::Y_FROM)
+        .or_else(|| shares(table, table.first_numbers(), own(points_from_table::Y_FROM)));
+    let (z, size, hue) = (
+        place(points_from_table::Z, points_from_table::Z_FROM),
+        by(points_from_table::SIZE_BY),
+        by(points_from_table::COLOR_BY),
+    );
+    (0..count)
+        .map(|i| {
+            let get = |list: &Option<Vec<f32>>, other: f32| match list {
+                Some(it) => it[i],
+                None => other,
+            };
+            let up = get(&y, 0.0);
+            let at = [
+                (get(&x, if count > 1 { i as f32 / (count - 1) as f32 } else { 0.5 }) - 0.5)
+                    * now[points_from_table::WIDTH],
+                up * now[points_from_table::HEIGHT],
+                (get(&z, 0.5) - 0.5) * now[points_from_table::DEPTH],
+            ];
+            Point {
+                at,
+                size: now[points_from_table::SIZE] * (0.15 + 0.85 * get(&size, 1.0)),
+                color: color(&now[points_from_table::LOW..], &now[points_from_table::HIGH..], get(&hue, up)),
+                speed: [0.0; 3],
+                random: random(i as u32, 3),
+            }
+        })
+        .collect()
 }
 
 /// `pixels` has four bytes for each place, row by row from the top.
@@ -328,8 +417,18 @@ pub fn from_image(now: &[f32], pixels: &[u8], columns: usize, rows: usize) -> Ve
             continue;
         }
         let (x, y) = ((i % columns) as f32 + 0.5, (i / columns) as f32 + 0.5);
-        let at = [(x / columns as f32 - 0.5) * width, (0.5 * rows as f32 - y) / columns as f32 * width, light * now[points_from_image::RAISE]];
-        points.push(Point { at, size: now[points_from_image::SIZE], color: [r, g, b, 1.0], speed: [0.0; 3], random: random(i as u32, 3) });
+        let at = [
+            (x / columns as f32 - 0.5) * width,
+            (0.5 * rows as f32 - y) / columns as f32 * width,
+            light * now[points_from_image::RAISE],
+        ];
+        points.push(Point {
+            at,
+            size: now[points_from_image::SIZE],
+            color: [r, g, b, 1.0],
+            speed: [0.0; 3],
+            random: random(i as u32, 3),
+        });
     }
     points
 }
@@ -357,7 +456,13 @@ impl Near {
         let widest = (0..3).map(|k| high[k] - low[k]).fold(1e-6, f32::max);
         let reach = reach.max(widest / 48.0).max(1e-6);
         let counts = [0, 1, 2].map(|k| ((high[k] - low[k]).max(0.0) / reach) as usize + 1);
-        let mut it = Near { low, reach, counts, starts: vec![0; counts[0] * counts[1] * counts[2] + 1], order: vec![0; points.len()] };
+        let mut it = Near {
+            low,
+            reach,
+            counts,
+            starts: vec![0; counts[0] * counts[1] * counts[2] + 1],
+            order: vec![0; points.len()],
+        };
         let boxes: Vec<usize> = points.iter().map(|p| it.box_of(it.cell(p.at))).collect();
         for b in &boxes {
             it.starts[*b + 1] += 1;
@@ -401,16 +506,37 @@ impl Near {
 fn along(which: u32, [x, y, z]: [f32; 3]) -> [f32; 3] {
     match which {
         0 => [10.0 * (y - x), x * (28.0 - z) - y, x * y - 2.6667 * z],
-        1 => [(z - 0.7) * x - 3.5 * y, 3.5 * x + (z - 0.7) * y, 0.6 + 0.95 * z - z * z * z / 3.0 - (x * x + y * y) * (1.0 + 0.25 * z) + 0.1 * z * x * x * x],
+        1 => [
+            (z - 0.7) * x - 3.5 * y,
+            3.5 * x + (z - 0.7) * y,
+            0.6 + 0.95 * z - z * z * z / 3.0 - (x * x + y * y) * (1.0 + 0.25 * z) + 0.1 * z * x * x * x,
+        ],
         2 => [maths::sin(y) - 0.19 * x, maths::sin(z) - 0.19 * y, maths::sin(x) - 0.19 * z],
-        3 => [-1.4 * x - 4.0 * y - 4.0 * z - y * y, -1.4 * y - 4.0 * z - 4.0 * x - z * z, -1.4 * z - 4.0 * x - 4.0 * y - x * x],
+        3 => [
+            -1.4 * x - 4.0 * y - 4.0 * z - y * y,
+            -1.4 * y - 4.0 * z - 4.0 * x - z * z,
+            -1.4 * z - 4.0 * x - 4.0 * y - x * x,
+        ],
         _ => [y - 3.0 * x + 2.7 * y * z, 1.7 * y - x * z + z, 2.0 * x * y - 9.0 * z],
     }
 }
-const PATHS: [([f32; 3], f32, f32); 5] = [([0.0, 0.0, 25.0], 48.0, 0.35), ([0.0, 0.0, 0.6], 3.4, 0.8), ([0.8, 0.8, 0.8], 8.0, 3.5), ([-3.0, -3.0, -3.0], 20.0, 0.35), ([0.0, 0.0, 0.0], 18.0, 0.45)];
+const PATHS: [([f32; 3], f32, f32); 5] = [
+    ([0.0, 0.0, 25.0], 48.0, 0.35),
+    ([0.0, 0.0, 0.6], 3.4, 0.8),
+    ([0.8, 0.8, 0.8], 8.0, 3.5),
+    ([-3.0, -3.0, -3.0], 20.0, 0.35),
+    ([0.0, 0.0, 0.0], 18.0, 0.45),
+];
 
 /// `moved` has the points where they are on the path, before they are scaled.
-pub fn attractor(now: &[f32], dt: f32, frame: u32, moved: &mut Vec<Point>, memory: &mut Vec<f32>, list: &mut Vec<Point>) {
+pub fn attractor(
+    now: &[f32],
+    dt: f32,
+    frame: u32,
+    moved: &mut Vec<Point>,
+    memory: &mut Vec<f32>,
+    list: &mut Vec<Point>,
+) {
     let which = (now[attractor::WHICH] as u32).min(4);
     let (middle, wide, pace) = PATHS[which as usize];
     let count = (now[attractor::COUNT] as usize).min(100_000);
@@ -424,7 +550,13 @@ pub fn attractor(now: &[f32], dt: f32, frame: u32, moved: &mut Vec<Point>, memor
     let old = moved.len();
     for i in old..count {
         let r = |k: u32| random(i as u32, made_of[1] as u32 * 16 + k + 8) - 0.5;
-        moved.push(Point { at: [0, 1, 2].map(|k| middle[k] + r(k as u32) * wide * 0.12), size: 1.0, color: [1.0; 4], speed: [0.0; 3], random: r(5) + 0.5 });
+        moved.push(Point {
+            at: [0, 1, 2].map(|k| middle[k] + r(k as u32) * wide * 0.12),
+            size: 1.0,
+            color: [1.0; 4],
+            speed: [0.0; 3],
+            random: r(5) + 0.5,
+        });
     }
     // New points first run until they are spread out on the path.
     let step = 0.012 * pace;
@@ -461,7 +593,13 @@ pub fn attractor(now: &[f32], dt: f32, frame: u32, moved: &mut Vec<Point>, memor
         let p = [0, 1, 2].map(|k| (it.at[k] - middle[k]) * scale);
         // The butterfly stands up.
         let at = if which == 0 { [p[0], p[2], -p[1]] } else { p };
-        list.push(Point { at, size: now[attractor::SIZE], color: color(&now[attractor::LOW..], &now[attractor::HIGH..], fast), speed: [0.0; 3], random: it.random });
+        list.push(Point {
+            at,
+            size: now[attractor::SIZE],
+            color: color(&now[attractor::LOW..], &now[attractor::HIGH..], fast),
+            speed: [0.0; 3],
+            random: it.random,
+        });
     }
 }
 
@@ -542,7 +680,8 @@ pub struct Place {
 impl Place {
     pub fn of(now: &[f32]) -> Place {
         let turn = |i: usize| (maths::cos(now[i] * TURN / 360.0), maths::sin(now[i] * TURN / 360.0));
-        let ((ca, sa), (cb, sb), (cc, sc)) = (turn(move_mesh::TURN_X), turn(move_mesh::TURN_Y), turn(move_mesh::TURN_Z));
+        let ((ca, sa), (cb, sb), (cc, sc)) =
+            (turn(move_mesh::TURN_X), turn(move_mesh::TURN_Y), turn(move_mesh::TURN_Z));
         // Sideways, then over, then around.
         let first = [[cc, -sc, 0.0], [ca * sc, ca * cc, -sa], [sa * sc, sa * cc, ca]];
         let rows = [
@@ -550,7 +689,12 @@ impl Place {
             first[1],
             [0, 1, 2].map(|k| -sb * first[0][k] + cb * first[2][k]),
         ];
-        Place { rows, to: [now[move_mesh::X], now[move_mesh::Y], now[move_mesh::Z]], scale: now[move_mesh::SCALE], around: now[move_mesh::TURN_Y] * TURN / 360.0 }
+        Place {
+            rows,
+            to: [now[move_mesh::X], now[move_mesh::Y], now[move_mesh::Z]],
+            scale: now[move_mesh::SCALE],
+            around: now[move_mesh::TURN_Y] * TURN / 360.0,
+        }
     }
     pub fn turned(&self, it: [f32; 3]) -> [f32; 3] {
         self.rows.map(|row| maths::dot(row, it))
@@ -562,11 +706,23 @@ impl Place {
 }
 
 /// What a formula can say about a point, and `i` and `n`.
-pub const OF_A_POINT: [&str; 14] = ["x", "y", "z", "size", "r", "g", "b", "random", "i", "n", "dx", "dy", "dz", "opacity"];
+pub const OF_A_POINT: [&str; 14] =
+    ["x", "y", "z", "size", "r", "g", "b", "random", "i", "n", "dx", "dy", "dz", "opacity"];
 
-pub fn by_formula(count: usize, given: Option<&[Point]>, formula: &mut Formula, time: f32, signals: [Option<&Signal>; 2], list: &mut Vec<Point>) {
+pub fn by_formula(
+    count: usize,
+    given: Option<&[Point]>,
+    formula: &mut Formula,
+    time: f32,
+    signals: [Option<&Signal>; 2],
+    list: &mut Vec<Point>,
+) {
     let count = given.map_or(count, |it| it.len()).min(MOST);
-    let sets: Vec<Option<usize>> = formula.names().iter().map(|name| OF_A_POINT.iter().position(|it| it == name).filter(|it| *it < 7 || *it > 9)).collect();
+    let sets: Vec<Option<usize>> = formula
+        .names()
+        .iter()
+        .map(|name| OF_A_POINT.iter().position(|it| it == name).filter(|it| *it < 7 || *it > 9))
+        .collect();
     // Of a sound, each point has the sample that is at its place.
     let long = signals.map(|it| it.map_or(0, |it| it.samples()));
     let heard = |which: usize, channel: usize, n: usize| match signals[which] {
@@ -579,15 +735,45 @@ pub fn by_formula(count: usize, given: Option<&[Point]>, formula: &mut Formula, 
     // A line that asks for itself gets what it was at the point before, and the first one gets 0.
     formula.forget();
     for n in 0..count {
-        let from = given.map_or(Point { at: [0.0; 3], size: 1.0, color: [1.0; 4], speed: [0.0; 3], random: random(n as u32, 9) }, |it| it[n]);
-        let mut now = [from.at[0], from.at[1], from.at[2], from.size, from.color[0], from.color[1], from.color[2], from.random, n as f32 / count.saturating_sub(1).max(1) as f32, n as f32, from.speed[0], from.speed[1], from.speed[2], from.color[3]];
-        formula.run_into(time, 0.0, |which, channel| if which == 2 { now[channel] } else { heard(which, channel, n) }, &mut stack, &mut values);
+        let from = given.map_or(
+            Point { at: [0.0; 3], size: 1.0, color: [1.0; 4], speed: [0.0; 3], random: random(n as u32, 9) },
+            |it| it[n],
+        );
+        let mut now = [
+            from.at[0],
+            from.at[1],
+            from.at[2],
+            from.size,
+            from.color[0],
+            from.color[1],
+            from.color[2],
+            from.random,
+            n as f32 / count.saturating_sub(1).max(1) as f32,
+            n as f32,
+            from.speed[0],
+            from.speed[1],
+            from.speed[2],
+            from.color[3],
+        ];
+        formula.run_into(
+            time,
+            0.0,
+            |which, channel| if which == 2 { now[channel] } else { heard(which, channel, n) },
+            &mut stack,
+            &mut values,
+        );
         for (set, value) in sets.iter().zip(&values) {
             if let Some(k) = set {
                 now[*k] = *value;
             }
         }
-        list.push(Point { at: [now[0], now[1], now[2]], size: now[3].max(0.0), color: [now[4], now[5], now[6], now[13]], speed: [now[10], now[11], now[12]], ..from });
+        list.push(Point {
+            at: [now[0], now[1], now[2]],
+            size: now[3].max(0.0),
+            color: [now[4], now[5], now[6], now[13]],
+            speed: [now[10], now[11], now[12]],
+            ..from
+        });
         formula.next(&mut values);
     }
 }
@@ -595,7 +781,12 @@ pub fn by_formula(count: usize, given: Option<&[Point]>, formula: &mut Formula, 
 pub fn moved(now: &[f32], points: &[Point], list: &mut Vec<Point>) {
     let place = Place::of(now);
     list.clear();
-    list.extend(points.iter().map(|it| Point { at: place.at(it.at), size: it.size * now[move_points::SIZE], speed: place.turned(it.speed), ..*it }));
+    list.extend(points.iter().map(|it| Point {
+        at: place.at(it.at),
+        size: it.size * now[move_points::SIZE],
+        speed: place.turned(it.speed),
+        ..*it
+    }));
 }
 
 pub fn joined(all: &[Rc<Vec<Point>>], list: &mut Vec<Point>) {
@@ -606,7 +797,17 @@ pub fn joined(all: &[Rc<Vec<Point>>], list: &mut Vec<Point>) {
 }
 
 /// `ages` has the age and the life of each point that is alive, and `born` counts them all.
-pub fn emit(now: &[f32], starts: Option<&[Point]>, bursts: &[f32], time: f32, dt: f32, moved: &mut Vec<Point>, ages: &mut Vec<f32>, born: &mut Vec<f32>, list: &mut Vec<Point>) {
+pub fn emit(
+    now: &[f32],
+    starts: Option<&[Point]>,
+    bursts: &[f32],
+    time: f32,
+    dt: f32,
+    moved: &mut Vec<Point>,
+    ages: &mut Vec<f32>,
+    born: &mut Vec<f32>,
+    list: &mut Vec<Point>,
+) {
     born.resize(2, 0.0);
     let kept = (-now[emit::DRAG] * dt).exp();
     let (gravity, wander) = (now[emit::GRAVITY], now[emit::WANDER]);
@@ -653,7 +854,10 @@ pub fn emit(now: &[f32], starts: Option<&[Point]>, bursts: &[f32], time: f32, dt
         let way = maths::unit([0, 1, 2].map(|k| mix(up[k], around[k], now[emit::SPREAD])));
         let fast = now[emit::SPEED] * mix(0.6, 1.0, r(3));
         let half = now[emit::WIDTH] * 0.5 * r(5).sqrt();
-        let start = starts.filter(|it| !it.is_empty()).map(|it| it[(r(4) * it.len() as f32) as usize % it.len()].at).unwrap_or([0.0; 3]);
+        let start = starts
+            .filter(|it| !it.is_empty())
+            .map(|it| it[(r(4) * it.len() as f32) as usize % it.len()].at)
+            .unwrap_or([0.0; 3]);
         // Those of one frame start at different moments of it.
         let early = r(6) * dt;
         let at = [0, 1, 2].map(|k| start[k] + around[k] * half + way[k] * fast * early);

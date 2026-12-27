@@ -30,12 +30,16 @@ export class Store {
     this.listeners.forEach((it) => it());
   }
 
-  /** Changes with the same `merge` soon after each other are one step of undo, as for a slider. With a number, from `newDrag`, they are however long it takes. */
+  /**
+   * Changes with the same `merge` soon after each other are one step of undo, as for a slider. With a number, from
+   * `newDrag`, they are however long it takes.
+   */
   edit(change: (flow: Flow) => Flow, merge: string | number = '') {
     const next = change(this.flow);
     if (next === this.flow) return;
     const now = performance.now();
-    if (!merge || merge !== this.lastMerge || (typeof merge === 'string' && now - this.lastTime > 1200)) this.past = [...this.past.slice(1 - MOST_UNDO), this.flow];
+    if (!merge || merge !== this.lastMerge || (typeof merge === 'string' && now - this.lastTime > 1200))
+      this.past = [...this.past.slice(1 - MOST_UNDO), this.flow];
     this.lastMerge = merge;
     this.lastTime = now;
     this.future = [];
@@ -48,7 +52,8 @@ export class Store {
   private check() {
     const ids = new Set(this.flow.nodes.map((it) => it.id));
     if (this.within !== undefined && !ids.has(this.within)) this.within = undefined;
-    if ([...this.selected].some((id) => !ids.has(id))) this.selected = new Set([...this.selected].filter((id) => ids.has(id)));
+    if ([...this.selected].some((id) => !ids.has(id)))
+      this.selected = new Set([...this.selected].filter((id) => ids.has(id)));
   }
   private step(from: 'past' | 'future', to: 'past' | 'future') {
     const next = this[from].at(-1);
@@ -63,8 +68,12 @@ export class Store {
   }
   undo = () => this.step('past', 'future');
   redo = () => this.step('future', 'past');
-  get canUndo() { return this.past.length > 0; }
-  get canRedo() { return this.future.length > 0; }
+  get canUndo() {
+    return this.past.length > 0;
+  }
+  get canRedo() {
+    return this.future.length > 0;
+  }
 
   open(flow: Flow, isSaved = true) {
     this.opened++;

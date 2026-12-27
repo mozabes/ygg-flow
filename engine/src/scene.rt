@@ -2,7 +2,7 @@
 
 use crate::gpu;
 use crate::kinds::render;
-use crate::maths::{self, TURN, Vec3, cross, dot, minus, unit};
+use crate::maths::{self, cross, dot, minus, unit, Vec3, TURN};
 use crate::value::{Light, Mesh, Value};
 
 /// How many lights a picture can have, besides its own.
@@ -47,11 +47,29 @@ impl View {
         let back = three(render::BACK);
         let o = now[render::OPACITY];
         View {
-            around: now[render::AROUND], above: now[render::ABOVE], distance: now[render::DISTANCE], lens: now[render::LENS],
-            look_at: [now[render::LOOK_ACROSS], now[render::LOOK_UP], 0.0], light: now[render::LIGHT], shade: now[render::SHADE], shine: now[render::SHINE],
-            color: three(render::COLOR), back: [back[0] * o, back[1] * o, back[2] * o, o], point_size: now[render::POINTS], glows: now[render::GLOW] > 0.5,
-            power: now[render::POWER], shadows: now[render::SHADOWS], mirrors: now[render::MIRRORS], shows_around: now[render::BEHIND] > 0.5,
-            roll: now[render::ROLL], shadow_reach: now[render::SHADOW_REACH], fog: now[render::FOG], fog_from: now[render::FOG_FROM], mirrored: now[render::MIRRORED] > 0.5, mirror_at: now[render::MIRROR_AT], streaks: now[render::STREAKS],
+            around: now[render::AROUND],
+            above: now[render::ABOVE],
+            distance: now[render::DISTANCE],
+            lens: now[render::LENS],
+            look_at: [now[render::LOOK_ACROSS], now[render::LOOK_UP], 0.0],
+            light: now[render::LIGHT],
+            shade: now[render::SHADE],
+            shine: now[render::SHINE],
+            color: three(render::COLOR),
+            back: [back[0] * o, back[1] * o, back[2] * o, o],
+            point_size: now[render::POINTS],
+            glows: now[render::GLOW] > 0.5,
+            power: now[render::POWER],
+            shadows: now[render::SHADOWS],
+            mirrors: now[render::MIRRORS],
+            shows_around: now[render::BEHIND] > 0.5,
+            roll: now[render::ROLL],
+            shadow_reach: now[render::SHADOW_REACH],
+            fog: now[render::FOG],
+            fog_from: now[render::FOG_FROM],
+            mirrored: now[render::MIRRORED] > 0.5,
+            mirror_at: now[render::MIRROR_AT],
+            streaks: now[render::STREAKS],
         }
     }
 
@@ -64,7 +82,11 @@ impl View {
         let x = unit(cross([0.0, 1.0, 0.0], z));
         let y = cross(z, x);
         let (c, s) = (maths::cos(self.roll * DEGREE), maths::sin(self.roll * DEGREE));
-        let (x, y) = if self.roll == 0.0 { (x, y) } else { ([0, 1, 2].map(|k| x[k] * c + y[k] * s), [0, 1, 2].map(|k| y[k] * c - x[k] * s)) };
+        let (x, y) = if self.roll == 0.0 {
+            (x, y)
+        } else {
+            ([0, 1, 2].map(|k| x[k] * c + y[k] * s), [0, 1, 2].map(|k| y[k] * c - x[k] * s))
+        };
         let (near, far) = (0.02, 200.0);
         let half = self.lens.max(1.0).min(170.0) * DEGREE * 0.5;
         let f = maths::cos(half) / maths::sin(half);
@@ -99,14 +121,27 @@ impl View {
         it.extend_from_slice(&[lights.len() as f32, self.shadows, self.power, self.mirrors]);
         it.extend_from_slice(&if self.shadows > 0.0 { self.sun(light, away, meshes) } else { [0.0; 16] });
         for l in &lights {
-            it.extend_from_slice(&[l.at[0], l.at[1], l.at[2], l.how, l.from[0], l.from[1], l.from[2], l.cone, l.color[0], l.color[1], l.color[2], l.reach]);
+            it.extend_from_slice(&[
+                l.at[0], l.at[1], l.at[2], l.how, l.from[0], l.from[1], l.from[2], l.cone, l.color[0], l.color[1],
+                l.color[2], l.reach,
+            ]);
         }
         it.resize(156, 0.0);
-        it.extend_from_slice(&[(around != 0) as u32 as f32, (around != 0 && self.shows_around) as u32 as f32, self.fog, self.fog_from, self.mirrored as u32 as f32, self.mirror_at, self.streaks, 0.0]);
+        it.extend_from_slice(&[
+            (around != 0) as u32 as f32,
+            (around != 0 && self.shows_around) as u32 as f32,
+            self.fog,
+            self.fog_from,
+            self.mirrored as u32 as f32,
+            self.mirror_at,
+            self.streaks,
+            0.0,
+        ]);
         it
     }
 
-    /// Where things are for the picture that the light sees: across and up from -1 to 1, and from 0 for the nearest to 1.
+    /// Where things are for the picture that the light sees: across and up from -1 to 1, and from 0 for the nearest to
+    /// 1.
     fn sun(&self, light: Vec3, away: Vec3, meshes: &[&Mesh]) -> [f32; 16] {
         let (mut low, mut high) = ([f32::MAX; 3], [f32::MIN; 3]);
         for part in meshes.iter().flat_map(|it| it.parts.iter()) {
@@ -119,7 +154,10 @@ impl View {
                 }
             }
         }
-        let (mut middle, mut r) = ([0, 1, 2].map(|k| (low[k] + high[k]) * 0.5), { let d = minus(high, low); dot(d, d).sqrt() * 0.5 });
+        let (mut middle, mut r) = ([0, 1, 2].map(|k| (low[k] + high[k]) * 0.5), {
+            let d = minus(high, low);
+            dot(d, d).sqrt() * 0.5
+        });
         // A wide floor would leave few pixels for what stands on it.
         let most = self.distance * 1.2;
         if !(r <= most) {
@@ -134,20 +172,52 @@ impl View {
         let y = cross(light, x);
         let r = r.max(0.001);
         [
-            x[0] / r, y[0] / r, -light[0] * 0.25 / r, 0.0, x[1] / r, y[1] / r, -light[1] * 0.25 / r, 0.0, x[2] / r, y[2] / r, -light[2] * 0.25 / r, 0.0,
-            -dot(x, middle) / r, -dot(y, middle) / r, 0.5 + dot(light, middle) * 0.25 / r, 1.0,
+            x[0] / r,
+            y[0] / r,
+            -light[0] * 0.25 / r,
+            0.0,
+            x[1] / r,
+            y[1] / r,
+            -light[1] * 0.25 / r,
+            0.0,
+            x[2] / r,
+            y[2] / r,
+            -light[2] * 0.25 / r,
+            0.0,
+            -dot(x, middle) / r,
+            -dot(y, middle) / r,
+            0.5 + dot(light, middle) * 0.25 / r,
+            1.0,
         ]
     }
 }
 
 /// `buffers` are the copies and the points of this picture, which are written again each time.
-pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: &Value, around: u32, buffers: &mut Vec<u32>) {
+pub fn film(
+    target: u32,
+    aspect: f32,
+    view: &View,
+    meshes: &[&Mesh],
+    points: &Value,
+    around: u32,
+    buffers: &mut Vec<u32>,
+) {
     let mut jobs = Vec::new();
     for part in meshes.iter().flat_map(|it| it.parts.iter()) {
         if part.copies.is_empty() || part.geometry.indices.is_empty() {
             continue;
         }
-        jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies), part.image, part.stuff, part.raised_by, part.mirrors, part.shaded));
+        jobs.push((
+            part.geometry.buffers(),
+            part.geometry.indices.len(),
+            part.copies.len(),
+            written(buffers, jobs.len() + 1, &part.copies),
+            part.image,
+            part.stuff,
+            part.raised_by,
+            part.mirrors,
+            part.shaded,
+        ));
     }
     let dots = match points {
         Value::Points(it) if !it.is_empty() => Some((written(buffers, 0, it), it.len())),

@@ -14,14 +14,19 @@ export async function addFile(store: Store, node: number, file: File) {
   const it = await asset(file);
   store.edit((flow) => {
     let name = file.name;
-    for (let n = 2; flow.files[name] && flow.files[name].data !== it.data; n++) name = file.name.replace(/(\.[^.]*)?$/, ` ${n}$1`);
+    for (let n = 2; flow.files[name] && flow.files[name].data !== it.data; n++)
+      name = file.name.replace(/(\.[^.]*)?$/, ` ${n}$1`);
     return edits.set({ ...flow, files: { ...flow.files, [name]: it } }, node, 'file', name);
   });
 }
 
 const KINDS: [RegExp, string][] = [
-  [/\.(yggab|yggabz)$/i, 'animation'], [/\.(glb|gltf|obj)$/i, 'model'], [/\.(csv|tsv|json)$/i, 'table'], [/\.(mp4|webm|mov|m4v)$/i, 'video'],
-  [/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i, 'audio'], [/\.(png|jpe?g|gif|webp|avif|svg)$/i, 'picture'],
+  [/\.(yggab|yggabz)$/i, 'animation'],
+  [/\.(glb|gltf|obj)$/i, 'model'],
+  [/\.(csv|tsv|json)$/i, 'table'],
+  [/\.(mp4|webm|mov|m4v)$/i, 'video'],
+  [/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i, 'audio'],
+  [/\.(png|jpe?g|gif|webp|avif|svg)$/i, 'picture'],
 ];
 /** Makes the right node for each file that is dropped on the graph. */
 export async function dropFiles(store: Store, files: File[], [x, y]: [number, number]): Promise<string[]> {
@@ -47,12 +52,19 @@ export async function dropFiles(store: Store, files: File[], [x, y]: [number, nu
 
 // ── Opening and saving ──
 
-interface Handle { createWritable(): Promise<{ write(it: Blob): Promise<void>; close(): Promise<void> }>; name: string }
+interface Handle {
+  createWritable(): Promise<{ write(it: Blob): Promise<void>; close(): Promise<void> }>;
+  name: string;
+}
 let handle: Handle | null = null;
 
-export const forgetHandle = () => { handle = null; };
-const text = (flow: Flow) => new Blob([JSON.stringify(edits.withoutUnusedFiles(flow), null, 1)], { type: 'application/json' });
-const fileName = (flow: Flow, end: string) => `${flow.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'project'}.${end}`;
+export const forgetHandle = () => {
+  handle = null;
+};
+const text = (flow: Flow) =>
+  new Blob([JSON.stringify(edits.withoutUnusedFiles(flow), null, 1)], { type: 'application/json' });
+const fileName = (flow: Flow, end: string) =>
+  `${flow.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'project'}.${end}`;
 
 export function download(blob: Blob, name: string) {
   const a = document.createElement('a');
@@ -66,11 +78,16 @@ export const downloadVideo = (flow: Flow, blob: Blob) => download(blob, fileName
 
 /** Saves to the file that it was saved to before, or asks where. False if the person changed their mind. */
 export async function save(store: Store, isNew = false): Promise<boolean> {
-  const { flow } = store, pick = (window as unknown as { showSaveFilePicker?(o: object): Promise<Handle> }).showSaveFilePicker;
+  const { flow } = store;
+  const pick = (window as unknown as { showSaveFilePicker?(o: object): Promise<Handle> }).showSaveFilePicker;
   if (!pick) download(text(flow), fileName(flow, 'yggf'));
   else {
     try {
-      if (!handle || isNew) handle = await pick({ suggestedName: fileName(flow, 'yggf'), types: [{ description: 'ygg-flow project', accept: { 'application/json': ['.yggf'] } }] });
+      if (!handle || isNew)
+        handle = await pick({
+          suggestedName: fileName(flow, 'yggf'),
+          types: [{ description: 'ygg-flow project', accept: { 'application/json': ['.yggf'] } }],
+        });
       const to = await handle.createWritable();
       await to.write(text(flow));
       await to.close();
@@ -84,12 +101,13 @@ export async function save(store: Store, isNew = false): Promise<boolean> {
 }
 
 // What was open is there again next time. It can be larger than localStorage takes.
-const db = () => new Promise<IDBDatabase>((done, fail) => {
-  const it = indexedDB.open('ygg-flow', 1);
-  it.onupgradeneeded = () => it.result.createObjectStore('kept');
-  it.onsuccess = () => done(it.result);
-  it.onerror = () => fail(it.error);
-});
+const db = () =>
+  new Promise<IDBDatabase>((done, fail) => {
+    const it = indexedDB.open('ygg-flow', 1);
+    it.onupgradeneeded = () => it.result.createObjectStore('kept');
+    it.onsuccess = () => done(it.result);
+    it.onerror = () => fail(it.error);
+  });
 async function ask<T>(mode: IDBTransactionMode, job: (it: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const open = await db();
   try {
@@ -102,7 +120,8 @@ async function ask<T>(mode: IDBTransactionMode, job: (it: IDBObjectStore) => IDB
     open.close();
   }
 }
-export const keepOpen = ({ flow, isSaved }: Store) => ask('readwrite', (it) => it.put({ text: JSON.stringify(flow), isSaved }, 'open')).catch(() => {});
+export const keepOpen = ({ flow, isSaved }: Store) =>
+  ask('readwrite', (it) => it.put({ text: JSON.stringify(flow), isSaved }, 'open')).catch(() => {});
 export async function lastOpen(): Promise<{ flow: Flow; isSaved: boolean } | null> {
   try {
     const it = await ask<{ text: string; isSaved: boolean } | undefined>('readonly', (s) => s.get('open'));
@@ -113,13 +132,23 @@ export async function lastOpen(): Promise<{ flow: Flow; isSaved: boolean } | nul
 }
 
 /** A group that was kept in the library, with all that is inside. */
-export interface Saved { name: string; nodes: FlowNode[]; files: Flow['files'] }
-export const savedGroups = async (): Promise<Saved[]> => (await ask<Saved[] | undefined>('readonly', (it) => it.get('library')).catch(() => undefined)) ?? [];
+export interface Saved {
+  name: string;
+  nodes: FlowNode[];
+  files: Flow['files'];
+}
+export const savedGroups = async (): Promise<Saved[]> =>
+  (await ask<Saved[] | undefined>('readonly', (it) => it.get('library')).catch(() => undefined)) ?? [];
 export async function saveGroup(flow: Flow, id: number): Promise<Saved[]> {
-  const inside = edits.withInside(flow, [id]), nodes = flow.nodes.filter((it) => inside.has(it.id));
-  const files = Object.fromEntries(Object.entries(flow.files).filter(([name]) => nodes.some((it) => it.settings.file === name)));
+  const inside = edits.withInside(flow, [id]);
+  const nodes = flow.nodes.filter((it) => inside.has(it.id));
+  const files = Object.fromEntries(
+    Object.entries(flow.files).filter(([name]) => nodes.some((it) => it.settings.file === name)),
+  );
   const name = nodes.find((it) => it.id === id)?.name ?? 'Group';
-  const all = [...(await savedGroups()).filter((it) => it.name !== name), { name, nodes, files }].sort((a, b) => a.name.localeCompare(b.name));
+  const all = [...(await savedGroups()).filter((it) => it.name !== name), { name, nodes, files }].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
   await ask('readwrite', (it) => it.put(all, 'library'));
   return all;
 }
@@ -134,21 +163,51 @@ export function lastVolume(): [volume: number, isMuted: boolean] {
   try {
     const [volume, isMuted] = JSON.parse(localStorage.getItem('ygg-flow.volume') ?? '[1, false]');
     return [Math.max(0, Math.min(1, Number(volume))) || 1, !!isMuted];
-  } catch { return [1, false]; }
+  } catch {
+    return [1, false];
+  }
 }
 export function keepVolume(volume: number, isMuted: boolean) {
-  try { localStorage.setItem('ygg-flow.volume', JSON.stringify([volume, isMuted])); } catch { /* It is only not kept. */ }
+  try {
+    localStorage.setItem('ygg-flow.volume', JSON.stringify([volume, isMuted]));
+  } catch {
+    /* It is only not kept. */
+  }
 }
 
-export interface Example { file: string; name: string; about: string; picture?: string }
+export interface Example {
+  file: string;
+  name: string;
+  about: string;
+  picture?: string;
+}
 export const examples = async (): Promise<Example[]> => (await fetch('./examples/list.json')).json();
 /** What the Examples dialog shows, in this order. An example that isn't here still opens with `?example=`. */
 export const SECTIONS: { name: string; examples: string[] }[] = [
-  { name: 'Showcase', examples: ['opal', 'veil', 'tremor', 'loom', 'whorl', 'moss', 'paper', 'slipstream', 'poster', 'undertow', 'ember'] },
+  {
+    name: 'Showcase',
+    examples: ['opal', 'veil', 'tremor', 'loom', 'whorl', 'moss', 'paper', 'slipstream', 'poster', 'undertow', 'ember'],
+  },
   { name: 'Camera', examples: ['hands', 'echoes', 'camera'] },
   { name: 'Ygg Animation', examples: ['living-room', 'animation'] },
   { name: 'From ygg-drop', examples: ['black-hole', 'kaleido', 'tube'] },
-  { name: 'Other', examples: ['meadow', 'seedhead', 'sand-garden', 'ink', 'ribbons', 'swarm', 'kaleidoscope', 'coral', 'stained-glass', 'set-list', 'tab-music', 'earthquakes'] },
+  {
+    name: 'Other',
+    examples: [
+      'meadow',
+      'seedhead',
+      'sand-garden',
+      'ink',
+      'ribbons',
+      'swarm',
+      'kaleidoscope',
+      'coral',
+      'stained-glass',
+      'set-list',
+      'tab-music',
+      'earthquakes',
+    ],
+  },
 ];
 export async function openExample(file: string): Promise<Flow> {
   const answer = await fetch(`./examples/${file}`);

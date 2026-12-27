@@ -2,9 +2,9 @@
 
 use crate::kinds::extrude;
 use crate::maths::{self, TURN};
-use crate::outlines::{Flat, flat};
+use crate::outlines::{flat, Flat};
 use crate::shape::Shape;
-use crate::value::{Copy1, Geometry, Mesh, ONE, Part, Vertex};
+use crate::value::{Copy1, Geometry, Mesh, Part, Vertex, ONE};
 use std::rc::Rc;
 
 type Spot = [f64; 2];
@@ -18,10 +18,13 @@ fn side(a: Spot, b: Spot, c: Spot) -> f64 {
     p[0] * q[1] - p[1] * q[0]
 }
 fn area(ring: &[Spot]) -> f64 {
-    (0..ring.len()).map(|i| {
-        let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
-        a[0] * b[1] - a[1] * b[0]
-    }).sum::<f64>() * 0.5
+    (0..ring.len())
+        .map(|i| {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            a[0] * b[1] - a[1] * b[0]
+        })
+        .sum::<f64>()
+        * 0.5
 }
 fn holds(ring: &[Spot], p: Spot) -> bool {
     let mut is_in = false;
@@ -46,7 +49,11 @@ fn simpler(ring: &[Spot], least: f64) -> Vec<Spot> {
     if n < 4 {
         return ring.to_vec();
     }
-    let opposite = (0..n).fold(0, |best, i| if far(ring[i], ring[0], ring[0]) > far(ring[best], ring[0], ring[0]) { i } else { best });
+    let opposite =
+        (0..n).fold(
+            0,
+            |best, i| if far(ring[i], ring[0], ring[0]) > far(ring[best], ring[0], ring[0]) { i } else { best },
+        );
     let mut keeps = vec![false; n + 1];
     (keeps[0], keeps[opposite]) = (true, true);
     let mut waiting = vec![(0, opposite), (opposite, n)];
@@ -75,7 +82,12 @@ fn is_within(p: Spot, a: Spot, b: Spot, c: Spot) -> bool {
 fn triangles(points: &[Spot], ring: &[usize], holes: &[Vec<usize>]) -> Vec<[usize; 3]> {
     let mut ring = ring.to_vec();
     // Each hole is joined to the ring by a line there and back, the one furthest to the right first.
-    let mut holes: Vec<(usize, &Vec<usize>)> = holes.iter().map(|hole| ((0..hole.len()).fold(0, |best, i| if points[hole[i]][0] > points[hole[best]][0] { i } else { best }), hole)).collect();
+    let mut holes: Vec<(usize, &Vec<usize>)> = holes
+        .iter()
+        .map(|hole| {
+            ((0..hole.len()).fold(0, |best, i| if points[hole[i]][0] > points[hole[best]][0] { i } else { best }), hole)
+        })
+        .collect();
     holes.sort_by(|a, b| points[b.1[b.0]][0].total_cmp(&points[a.1[a.0]][0]));
     for (first, hole) in holes {
         let m = points[hole[first]];
@@ -98,7 +110,8 @@ fn triangles(points: &[Spot], ring: &[usize], holes: &[Vec<usize>]) -> Vec<[usiz
             let p = points[ring[i]];
             let is_between = if end[1] > m[1] { is_within(p, m, hit, end) } else { is_within(p, m, end, hit) };
             if p[0] > m[0] && p != end && is_between {
-                let (before, after) = (points[ring[(i + ring.len() - 1) % ring.len()]], points[ring[(i + 1) % ring.len()]]);
+                let (before, after) =
+                    (points[ring[(i + ring.len() - 1) % ring.len()]], points[ring[(i + 1) % ring.len()]]);
                 let steep = (p[1] - m[1]).abs() / (p[0] - m[0]);
                 if steep < flattest && side(before, p, after) <= 0.0 {
                     (flattest, to) = (steep, i);
@@ -117,10 +130,11 @@ fn triangles(points: &[Spot], ring: &[usize], holes: &[Vec<usize>]) -> Vec<[usiz
         let [a, b, c] = [(i + n - 1) % n, i, (i + 1) % n].map(|k| ring[k]);
         let [p, q, r] = [a, b, c].map(|k| points[k]);
         let turn = side(p, q, r);
-        let is_ear = turn > 0.0 && !ring.iter().any(|k| {
-            let it = points[*k];
-            it != p && it != q && it != r && is_within(it, p, q, r)
-        });
+        let is_ear = turn > 0.0
+            && !ring.iter().any(|k| {
+                let it = points[*k];
+                it != p && it != q && it != r && is_within(it, p, q, r)
+            });
         // Lines that cross have no ear at some point. Then any corner has to do.
         if is_ear || turn == 0.0 || misses > n {
             if turn > 0.0 {
@@ -146,12 +160,15 @@ const STEPS: usize = 4;
 
 fn solid(it: &Flat, size: f32, depth: f32, bevel: f32, forward: f32, aspect: f32) -> Geometry {
     // Up is up here, and what is inside is on the left of every line.
-    let mut rings: Vec<Vec<Spot>> = it.lines.iter().map(|line| line.iter().map(|p| [p[0] * size as f64, -p[1] * size as f64]).collect()).collect();
+    let mut rings: Vec<Vec<Spot>> =
+        it.lines.iter().map(|line| line.iter().map(|p| [p[0] * size as f64, -p[1] * size as f64]).collect()).collect();
     for ring in &mut rings {
         *ring = simpler(ring, size as f64 * 0.0003);
     }
     rings.retain(|it| it.len() > 2 && area(it).abs() > 1e-9);
-    let around: Vec<Vec<usize>> = (0..rings.len()).map(|i| (0..rings.len()).filter(|j| *j != i && holds(&rings[*j], rings[i][0])).collect()).collect();
+    let around: Vec<Vec<usize>> = (0..rings.len())
+        .map(|i| (0..rings.len()).filter(|j| *j != i && holds(&rings[*j], rings[i][0])).collect())
+        .collect();
     for i in 0..rings.len() {
         if (area(&rings[i]) > 0.0) != (around[i].len() % 2 == 0) {
             rings[i].reverse();
@@ -183,26 +200,37 @@ fn solid(it: &Flat, size: f32, depth: f32, bevel: f32, forward: f32, aspect: f32
     for ring in &rings {
         let n = ring.len();
         // Outward from each side.
-        let out: Vec<Spot> = (0..n).map(|i| {
-            let way = less(ring[(i + 1) % n], ring[i]);
-            let long = (way[0] * way[0] + way[1] * way[1]).sqrt();
-            [way[1] / long, -way[0] / long]
-        }).collect();
+        let out: Vec<Spot> = (0..n)
+            .map(|i| {
+                let way = less(ring[(i + 1) % n], ring[i]);
+                let long = (way[0] * way[0] + way[1] * way[1]).sqrt();
+                [way[1] / long, -way[0] / long]
+            })
+            .collect();
         // Outward at each corner, longer at a sharp one so that its sides move evenly.
-        let corner: Vec<(Spot, bool)> = (0..n).map(|i| {
-            let (a, b) = (out[(i + n - 1) % n], out[i]);
-            let together = a[0] * b[0] + a[1] * b[1];
-            let k = 1.0 / (1.0 + together).max(0.1);
-            ([(a[0] + b[0]) * k, (a[1] + b[1]) * k], together > ROUND)
-        }).collect();
+        let corner: Vec<(Spot, bool)> = (0..n)
+            .map(|i| {
+                let (a, b) = (out[(i + n - 1) % n], out[i]);
+                let together = a[0] * b[0] + a[1] * b[1];
+                let k = 1.0 / (1.0 + together).max(0.1);
+                ([(a[0] + b[0]) * k, (a[1] + b[1]) * k], together > ROUND)
+            })
+            .collect();
         let inner = |i: usize, far: f64| [ring[i][0] - corner[i].0[0] * far, ring[i][1] - corner[i].0[1] * far];
         for i in 0..n {
             let j = (i + 1) % n;
             let first = vertices.len() as u32;
-            for (at, looks) in [(i, if corner[i].1 { corner[i].0 } else { out[i] }), (j, if corner[j].1 { corner[j].0 } else { out[i] })] {
+            for (at, looks) in [
+                (i, if corner[i].1 { corner[i].0 } else { out[i] }),
+                (j, if corner[j].1 { corner[j].0 } else { out[i] }),
+            ] {
                 for [inside, z, outward, ahead] in &profile {
                     let p = inner(at, *inside);
-                    vertices.push(Vertex { at: [p[0] as f32, p[1] as f32, *z as f32 + forward], normal: [(looks[0] * outward) as f32, (looks[1] * outward) as f32, *ahead as f32], uv: uv(p) });
+                    vertices.push(Vertex {
+                        at: [p[0] as f32, p[1] as f32, *z as f32 + forward],
+                        normal: [(looks[0] * outward) as f32, (looks[1] * outward) as f32, *ahead as f32],
+                        uv: uv(p),
+                    });
                 }
             }
             let rows = profile.len() as u32;
@@ -217,12 +245,19 @@ fn solid(it: &Flat, size: f32, depth: f32, bevel: f32, forward: f32, aspect: f32
     let numbered = |i: usize| -> Vec<usize> { (starts[i]..starts[i] + rings[i].len()).collect() };
     let mut faces = Vec::new();
     for i in (0..rings.len()).filter(|i| around[*i].len() % 2 == 0) {
-        let holes: Vec<Vec<usize>> = (0..rings.len()).filter(|j| around[*j].len() == around[i].len() + 1 && around[*j].contains(&i)).map(numbered).collect();
+        let holes: Vec<Vec<usize>> = (0..rings.len())
+            .filter(|j| around[*j].len() == around[i].len() + 1 && around[*j].contains(&i))
+            .map(numbered)
+            .collect();
         faces.extend(triangles(&whole, &numbered(i), &holes));
     }
     for (z, ahead) in [(half, 1.0f32), (-half, -1.0)] {
         let first = vertices.len() as u32;
-        vertices.extend(lids.iter().map(|p| Vertex { at: [p[0] as f32, p[1] as f32, z as f32 + forward], normal: [0.0, 0.0, ahead], uv: uv(*p) }));
+        vertices.extend(lids.iter().map(|p| Vertex {
+            at: [p[0] as f32, p[1] as f32, z as f32 + forward],
+            normal: [0.0, 0.0, ahead],
+            uv: uv(*p),
+        }));
         for t in &faces {
             let [a, b, c] = t.map(|it| it as u32 + first);
             indices.extend_from_slice(&if ahead > 0.0 { [a, b, c] } else { [a, c, b] });
@@ -232,10 +267,21 @@ fn solid(it: &Flat, size: f32, depth: f32, bevel: f32, forward: f32, aspect: f32
 }
 
 pub fn extrude(now: &[f32], shape: &Shape, aspect: f32) -> Mesh {
-    let parts = flat(shape, aspect as f64).iter().enumerate().map(|(i, it)| {
-        let geometry = solid(it, now[extrude::SIZE], now[extrude::DEPTH].max(0.0001), now[extrude::BEVEL], i as f32 * now[extrude::RAISE], aspect);
-        let copy = Copy1 { own: now[extrude::KEEP], color: [it.color[0], it.color[1], it.color[2], 1.0], ..ONE };
-        Part { copies: Rc::new(vec![copy]), ..Part::of(geometry) }
-    }).collect();
+    let parts = flat(shape, aspect as f64)
+        .iter()
+        .enumerate()
+        .map(|(i, it)| {
+            let geometry = solid(
+                it,
+                now[extrude::SIZE],
+                now[extrude::DEPTH].max(0.0001),
+                now[extrude::BEVEL],
+                i as f32 * now[extrude::RAISE],
+                aspect,
+            );
+            let copy = Copy1 { own: now[extrude::KEEP], color: [it.color[0], it.color[1], it.color[2], 1.0], ..ONE };
+            Part { copies: Rc::new(vec![copy]), ..Part::of(geometry) }
+        })
+        .collect();
     Mesh { parts, ..Mesh::default() }
 }

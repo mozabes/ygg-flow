@@ -10,7 +10,8 @@ import * as files from './ui/files.ts';
 import { Session, SessionProvider } from './ui/session.ts';
 
 const root = createRoot(document.getElementById('root')!);
-const sorry = (title: string, description: string) => root.render(<EmptyState title={title} description={description} />);
+const sorry = (title: string, description: string) =>
+  root.render(<EmptyState title={title} description={description} />);
 
 async function open() {
   const examples = await files.examples();
@@ -25,7 +26,16 @@ async function open() {
   engine.sound.setVolume(...files.lastVolume());
   const session = new Session(store, engine);
   Object.assign(window, { flow: session });
-  void engine.gpu.device.lost.then((it) => { session.close(); sorry('The graphics card stopped', `${it.message} Reload the page to go on. Your work is kept.`); });
-  root.render(<ToastProvider><SessionProvider value={session}><App examples={examples} /></SessionProvider></ToastProvider>);
+  void engine.gpu.device.lost.then((it) => {
+    session.close();
+    sorry('The graphics card stopped', `${it.message} Reload the page to go on. Your work is kept.`);
+  });
+  root.render(
+    <ToastProvider>
+      <SessionProvider value={session}>
+        <App examples={examples} />
+      </SessionProvider>
+    </ToastProvider>,
+  );
 }
 open().catch((error: Error) => sorry('ygg-flow couldn’t start', error.message));

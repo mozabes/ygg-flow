@@ -4,11 +4,14 @@
 use std::rc::Rc;
 
 use shapes::affine::Affine;
-use shapes::boolean::{BooleanOp, combine_paths};
-use shapes::geometry::{Cubic, contour_lengths, cubic_point, cubic_sub, cubic_t_at_length, ellipse_path, from_flat, polystar_path, rect_path, segment_count, segment_of, transform_path};
+use shapes::boolean::{combine_paths, BooleanOp};
+use shapes::geometry::{
+    contour_lengths, cubic_point, cubic_sub, cubic_t_at_length, ellipse_path, from_flat, polystar_path, rect_path,
+    segment_count, segment_of, transform_path, Cubic,
+};
 use shapes::scene::Contour;
 
-use crate::shape::{ELLIPSE, Layer, PATH, Paint, RECTANGLE, STAR, Shape, Single, Trim};
+use crate::shape::{Layer, Paint, Shape, Single, Trim, ELLIPSE, PATH, RECTANGLE, STAR};
 
 /// The picture is this high here, as the player's geometry is made for pixels.
 const HIGH: f64 = 1000.0;
@@ -25,7 +28,14 @@ struct Leaf {
 fn own_outline(source: &[f32]) -> Vec<Contour> {
     let at = |i: usize| source.get(i + 4).copied().unwrap_or(0.0) as f64;
     match source[0] {
-        RECTANGLE => vec![rect_path(0.0, 0.0, at(0) * HIGH, at(1) * HIGH, at(2).clamp(0.0, 1.0) * at(0).min(at(1)) * HIGH / 2.0, 1)],
+        RECTANGLE => vec![rect_path(
+            0.0,
+            0.0,
+            at(0) * HIGH,
+            at(1) * HIGH,
+            at(2).clamp(0.0, 1.0) * at(0).min(at(1)) * HIGH / 2.0,
+            1,
+        )],
         ELLIPSE => vec![ellipse_path(0.0, 0.0, at(0) * HIGH, at(1) * HIGH, 1)],
         STAR => {
             let far = at(2) * HIGH / 2.0;
@@ -34,12 +44,14 @@ fn own_outline(source: &[f32]) -> Vec<Contour> {
         PATH => {
             let size = at(0) * HIGH;
             let mut from = 6;
-            (0..at(1) as usize).filter_map(|_| {
-                let (is_closed, end) = (*source.get(from)? > 0.0, from + 2 + *source.get(from + 1)? as usize * 6);
-                let corners: Vec<f64> = source.get(from + 2..end)?.iter().map(|it| *it as f64 * size).collect();
-                from = end;
-                Some(from_flat(&corners, is_closed))
-            }).collect()
+            (0..at(1) as usize)
+                .filter_map(|_| {
+                    let (is_closed, end) = (*source.get(from)? > 0.0, from + 2 + *source.get(from + 1)? as usize * 6);
+                    let corners: Vec<f64> = source.get(from + 2..end)?.iter().map(|it| *it as f64 * size).collect();
+                    from = end;
+                    Some(from_flat(&corners, is_closed))
+                })
+                .collect()
         }
         _ => Vec::new(),
     }
@@ -47,27 +59,39 @@ fn own_outline(source: &[f32]) -> Vec<Contour> {
 
 /// Goes through every outline that is drawn, each copy too. A mask doesn't change an outline, so it is left out.
 fn leaves(shape: &Shape, aspect: f64, m: &Affine, blend: f32, opacity: f32, into: &mut Vec<Leaf>) {
-    let placed = |x: f32, y: f32, turn: f32| m.translate(x as f64 * 0.5 * aspect * HIGH, y as f64 * -0.5 * HIGH).rotate((turn as f64).to_radians());
+    let placed = |x: f32, y: f32, turn: f32| {
+        m.translate(x as f64 * 0.5 * aspect * HIGH, y as f64 * -0.5 * HIGH).rotate((turn as f64).to_radians())
+    };
     match shape {
         Shape::Single(it) => {
             let m = placed(it.source[1], it.source[2], it.source[3]);
-            let outline = own_outline(&it.source).iter().filter(|it| !it.v.is_empty()).map(|it| transform_path(it, &m)).collect();
+            let outline =
+                own_outline(&it.source).iter().filter(|it| !it.v.is_empty()).map(|it| transform_path(it, &m)).collect();
             into.push(Leaf { blend, opacity, outline, trims: it.trims.clone(), paints: it.paints.clone() });
         }
-        Shape::Layers(all) => for it in all {
-            leaves(&it.shape, aspect, m, if it.blend > 0.0 { it.blend } else { blend }, opacity * it.opacity, into);
-        },
+        Shape::Layers(all) => {
+            for it in all {
+                leaves(&it.shape, aspect, m, if it.blend > 0.0 { it.blend } else { blend }, opacity * it.opacity, into);
+            }
+        }
         Shape::Masked { shape, .. } => leaves(shape, aspect, m, blend, opacity, into),
         Shape::Copies(it) => {
             let mut places = vec![(Affine::IDENTITY, 1.0)];
             for r in &it.repeats {
                 // The first copy is on top.
-                places = (0..r.count).rev().flat_map(|k| {
-                    let (n, grown) = (k as f64, (r.grow as f64).powi(k as i32));
-                    let step = Affine::IDENTITY.translate(r.step[0] as f64 * n * HIGH, r.step[1] as f64 * n * HIGH).scale(grown, grown).rotate((r.turn as f64 * n).to_radians());
-                    let seen = if r.count > 1 { 1.0 + (r.fade - 1.0) * k as f32 / (r.count - 1) as f32 } else { 1.0 };
-                    places.iter().map(move |(m, opacity)| (step.mul(m), opacity * seen)).collect::<Vec<_>>()
-                }).collect();
+                places = (0..r.count)
+                    .rev()
+                    .flat_map(|k| {
+                        let (n, grown) = (k as f64, (r.grow as f64).powi(k as i32));
+                        let step = Affine::IDENTITY
+                            .translate(r.step[0] as f64 * n * HIGH, r.step[1] as f64 * n * HIGH)
+                            .scale(grown, grown)
+                            .rotate((r.turn as f64 * n).to_radians());
+                        let seen =
+                            if r.count > 1 { 1.0 + (r.fade - 1.0) * k as f32 / (r.count - 1) as f32 } else { 1.0 };
+                        places.iter().map(move |(m, opacity)| (step.mul(m), opacity * seen)).collect::<Vec<_>>()
+                    })
+                    .collect();
             }
             let all = placed(it.place[0], it.place[1], it.place[2]);
             for (place, seen) in &places {
@@ -86,18 +110,28 @@ pub struct Flat {
 
 /// Lines that lie on each other are joined. A shape that has only an outline is filled with its color.
 pub fn flat(shape: &Shape, aspect: f64) -> Vec<Flat> {
-    all_leaves(shape, aspect).iter().map(|it| {
-        let paint = it.paints.iter().rev().find(|it| !it.is_outline).or(it.paints.last());
-        Flat {
-            lines: combine_paths(&[it.outline.clone()], BooleanOp::Add).iter().map(|line| along(line, 1).iter().map(|p| [p[0] / HIGH, p[1] / HIGH]).collect()).collect(),
-            color: paint.map_or([1.0; 3], |it| it.color),
-        }
-    }).collect()
+    all_leaves(shape, aspect)
+        .iter()
+        .map(|it| {
+            let paint = it.paints.iter().rev().find(|it| !it.is_outline).or(it.paints.last());
+            Flat {
+                lines: combine_paths(&[it.outline.clone()], BooleanOp::Add)
+                    .iter()
+                    .map(|line| along(line, 1).iter().map(|p| [p[0] / HIGH, p[1] / HIGH]).collect())
+                    .collect(),
+                color: paint.map_or([1.0; 3], |it| it.color),
+            }
+        })
+        .collect()
 }
 
 /// The outlines as they are drawn, each with whether it is closed. A line that isn't stays one.
 pub fn drawn_lines(shape: &Shape, aspect: f64) -> Vec<(bool, Vec<[f64; 2]>)> {
-    all_leaves(shape, aspect).iter().flat_map(|it| it.outline.iter()).map(|it| (it.closed, along(it, 12).iter().map(|p| [p[0] / HIGH, p[1] / HIGH]).collect())).collect()
+    all_leaves(shape, aspect)
+        .iter()
+        .flat_map(|it| it.outline.iter())
+        .map(|it| (it.closed, along(it, 12).iter().map(|p| [p[0] / HIGH, p[1] / HIGH]).collect()))
+        .collect()
 }
 
 fn all_leaves(shape: &Shape, aspect: f64) -> Vec<Leaf> {
@@ -133,10 +167,12 @@ fn shape_of(mut layers: Vec<Layer>) -> Shape {
 /// Twice what it goes around, which is less than 0 if it goes the other way.
 fn area(it: &Contour) -> f64 {
     let points = along(it, 8);
-    (0..points.len()).map(|i| {
-        let (a, b) = (points[i], points[(i + 1) % points.len()]);
-        a[0] * b[1] - a[1] * b[0]
-    }).sum()
+    (0..points.len())
+        .map(|i| {
+            let (a, b) = (points[i], points[(i + 1) % points.len()]);
+            a[0] * b[1] - a[1] * b[0]
+        })
+        .sum()
 }
 
 /// Points along each curve, evenly in the curve's own measure.
@@ -182,10 +218,20 @@ pub fn combine(how: f32, a: &Shape, b: &Shape, aspect: f64) -> Shape {
     let joined = |all: &[Leaf]| -> Vec<Contour> {
         let each: Vec<Vec<Contour>> = all.iter().map(|it| it.outline.clone()).collect();
         // Joining takes a while. Lines that all go the same way count as joined, wherever they lie on each other.
-        if each.len() < 2 || each.iter().flatten().all(|it| area(it) >= 0.0) { each.into_iter().flatten().collect() } else { combine_paths(&each, BooleanOp::Add) }
+        if each.len() < 2 || each.iter().flatten().all(|it| area(it) >= 0.0) {
+            each.into_iter().flatten().collect()
+        } else {
+            combine_paths(&each, BooleanOp::Add)
+        }
     };
     let painted = |it: &Leaf, outline: Vec<Contour>| Layer {
-        blend: it.blend, opacity: it.opacity, shape: Rc::new(Shape::Single(Single { source: source_of(&outline.iter().map(|it| transform_path(it, &larger)).collect::<Vec<_>>()), trims: Vec::new(), paints: it.paints.clone() })),
+        blend: it.blend,
+        opacity: it.opacity,
+        shape: Rc::new(Shape::Single(Single {
+            source: source_of(&outline.iter().map(|it| transform_path(it, &larger)).collect::<Vec<_>>()),
+            trims: Vec::new(),
+            paints: it.paints.clone(),
+        })),
     };
     let Some(first) = a.first() else { return Shape::Layers(Vec::new()) };
     let with = joined(&b);
@@ -195,7 +241,10 @@ pub fn combine(how: f32, a: &Shape, b: &Shape, aspect: f64) -> Shape {
             let op = if how == 1.0 { BooleanOp::Subtract } else { BooleanOp::Intersect };
             a.iter().map(|it| painted(it, combine_paths(&[it.outline.clone(), with.clone()], op))).collect()
         }
-        how => vec![painted(first, combine_paths(&[joined(&a), with], if how == 0 { BooleanOp::Add } else { BooleanOp::Exclude }))],
+        how => vec![painted(
+            first,
+            combine_paths(&[joined(&a), with], if how == 0 { BooleanOp::Add } else { BooleanOp::Exclude }),
+        )],
     })
 }
 
@@ -243,7 +292,11 @@ impl<'a> Measured<'a> {
     }
     fn t_at(&self, k: usize, place: f64) -> f64 {
         let share = (self.starts[k + 1] - self.starts[k]).max(1e-12);
-        cubic_t_at_length(&segment_of(self.line, k), (place - self.starts[k]) / share * self.lengths[k], self.lengths[k])
+        cubic_t_at_length(
+            &segment_of(self.line, k),
+            (place - self.starts[k]) / share * self.lengths[k],
+            self.lengths[k],
+        )
     }
     fn point(&self, place: f64) -> [f64; 2] {
         let k = self.curve_at(place);
@@ -256,17 +309,22 @@ impl<'a> Measured<'a> {
     }
     /// Corners at these places, which go from `start` once around. An open line also gets its end.
     fn cut(&self, places: &[f64], start: f64, is_closed: bool) -> Vec<[f64; 6]> {
-        let curves: Vec<Cubic> = (0..places.len()).map(|i| {
-            let (from, to) = (places[i] + start, places.get(i + 1).copied().unwrap_or(1.0) + start);
-            let whole = if (from + to) / 2.0 >= 1.0 { 1.0 } else { 0.0 };
-            self.between(from - whole, to - whole)
-        }).collect();
+        let curves: Vec<Cubic> = (0..places.len())
+            .map(|i| {
+                let (from, to) = (places[i] + start, places.get(i + 1).copied().unwrap_or(1.0) + start);
+                let whole = if (from + to) / 2.0 >= 1.0 { 1.0 } else { 0.0 };
+                self.between(from - whole, to - whole)
+            })
+            .collect();
         let n = curves.len();
         let handle = |c: &Cubic| [c[4] - c[6], c[5] - c[7]];
-        let mut corners: Vec<[f64; 6]> = (0..n).map(|i| {
-            let (c, before) = (&curves[i], if i > 0 || is_closed { handle(&curves[(i + n - 1) % n]) } else { [0.0; 2] });
-            [c[0], c[1], before[0], before[1], c[2] - c[0], c[3] - c[1]]
-        }).collect();
+        let mut corners: Vec<[f64; 6]> = (0..n)
+            .map(|i| {
+                let (c, before) =
+                    (&curves[i], if i > 0 || is_closed { handle(&curves[(i + n - 1) % n]) } else { [0.0; 2] });
+                [c[0], c[1], before[0], before[1], c[2] - c[0], c[3] - c[1]]
+            })
+            .collect();
         if let (false, Some(c)) = (is_closed, curves.last()) {
             let end = handle(c);
             corners.push([c[6], c[7], end[0], end[1], 0.0, 0.0]);
@@ -288,10 +346,13 @@ fn middle(it: &Contour) -> [f64; 2] {
 
 /// How far apart two lines are, each seen from its own middle.
 fn apart(a: &[[f64; 2]], b: impl Fn(usize) -> [f64; 2]) -> f64 {
-    a.iter().enumerate().map(|(i, p)| {
-        let q = b(i);
-        (p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2)
-    }).sum()
+    a.iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let q = b(i);
+            (p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2)
+        })
+        .sum()
 }
 
 fn line_between(a: &Contour, b: &Contour) -> Line {
@@ -300,10 +361,12 @@ fn line_between(a: &Contour, b: &Contour) -> Line {
     let (ma, mb) = (middle(a), middle(&b));
     let from = Measured::new(a);
     let seen = |it: &Measured, middle: [f64; 2], count: usize, span: f64| -> Vec<[f64; 2]> {
-        (0..count).map(|i| {
-            let p = it.point(i as f64 / span);
-            [p[0] - middle[0], p[1] - middle[1]]
-        }).collect()
+        (0..count)
+            .map(|i| {
+                let p = it.point(i as f64 / span);
+                [p[0] - middle[0], p[1] - middle[1]]
+            })
+            .collect()
     };
     let mut start = 0.0;
     if !a.closed && !b.closed {
@@ -321,7 +384,11 @@ fn line_between(a: &Contour, b: &Contour) -> Line {
         let mut best = f64::MAX;
         for k in 0..TRIED {
             let place = k as f64 / TRIED as f64;
-            let corner = to.starts[..to.starts.len() - 1].iter().copied().min_by(|x, y| (x - place).abs().total_cmp(&(y - place).abs())).unwrap_or(0.0);
+            let corner = to.starts[..to.starts.len() - 1]
+                .iter()
+                .copied()
+                .min_by(|x, y| (x - place).abs().total_cmp(&(y - place).abs()))
+                .unwrap_or(0.0);
             let is_near = (corner - place).abs() < 0.75 / TRIED as f64;
             let cost = apart(&ours, |i| theirs[(k + i * step) % TRIED]) * if is_near { 0.96 } else { 1.0 };
             if cost < best * 0.999 {
@@ -347,7 +414,18 @@ fn line_alone(it: &Contour, comes: bool) -> Line {
     Line { from, to, is_closed: it.closed }
 }
 fn corners_of(it: &Contour) -> Vec<[f64; 6]> {
-    (0..it.v.len()).map(|k| [it.v[k][0], it.v[k][1], it.i[k][0] - it.v[k][0], it.i[k][1] - it.v[k][1], it.o[k][0] - it.v[k][0], it.o[k][1] - it.v[k][1]]).collect()
+    (0..it.v.len())
+        .map(|k| {
+            [
+                it.v[k][0],
+                it.v[k][1],
+                it.i[k][0] - it.v[k][0],
+                it.i[k][1] - it.v[k][1],
+                it.o[k][0] - it.v[k][0],
+                it.o[k][1] - it.v[k][1],
+            ]
+        })
+        .collect()
 }
 
 /// How something is painted, where white is what the page gives to what has no color.
@@ -365,7 +443,9 @@ fn pair(a: &mut Leaf, b: &mut Leaf) -> Pair {
     let mut lines = Vec::new();
     // Holes go with holes.
     for is_hole in [false, true] {
-        let of = |it: &Leaf| -> Vec<Contour> { it.outline.iter().filter(|it| (it.closed && area(it) < 0.0) == is_hole).cloned().collect() };
+        let of = |it: &Leaf| -> Vec<Contour> {
+            it.outline.iter().filter(|it| (it.closed && area(it) < 0.0) == is_hole).cloned().collect()
+        };
         let (ours, theirs) = (of(a), of(b));
         for i in 0..ours.len().max(theirs.len()) {
             match (ours.get(i), theirs.get(i)) {
@@ -380,7 +460,8 @@ fn pair(a: &mut Leaf, b: &mut Leaf) -> Pair {
     let mut paints = Vec::new();
     // Fills go with fills, and what has no partner fades.
     for is_outline in [false, true] {
-        let of = |all: &[Paint]| -> Vec<Paint> { all.iter().filter(|it| it.is_outline == is_outline).copied().collect() };
+        let of =
+            |all: &[Paint]| -> Vec<Paint> { all.iter().filter(|it| it.is_outline == is_outline).copied().collect() };
         let (ours, theirs) = (of(&ours), of(&theirs));
         for i in 0..ours.len().max(theirs.len()) {
             if let Some(any) = ours.get(i).or(theirs.get(i)) {
@@ -389,11 +470,13 @@ fn pair(a: &mut Leaf, b: &mut Leaf) -> Pair {
             }
         }
     }
-    let trims = (0..a.trims.len().max(b.trims.len())).filter_map(|i| {
-        let any = a.trims.get(i).or(b.trims.get(i))?;
-        let whole = Trim { start: 0.0, end: 1.0, shift: any.shift, fills_too: any.fills_too };
-        Some([a.trims.get(i).copied().unwrap_or(whole), b.trims.get(i).copied().unwrap_or(whole)])
-    }).collect();
+    let trims = (0..a.trims.len().max(b.trims.len()))
+        .filter_map(|i| {
+            let any = a.trims.get(i).or(b.trims.get(i))?;
+            let whole = Trim { start: 0.0, end: 1.0, shift: any.shift, fills_too: any.fills_too };
+            Some([a.trims.get(i).copied().unwrap_or(whole), b.trims.get(i).copied().unwrap_or(whole)])
+        })
+        .collect();
     Pair { lines, blend: a.blend, opacity: [a.opacity, b.opacity], trims, paints }
 }
 
@@ -410,20 +493,54 @@ impl Morph {
     pub fn at(&self, amount: f32) -> Shape {
         let t = amount as f64;
         let mix = |a: f32, b: f32| a + (b - a) * amount;
-        shape_of(self.pairs.iter().map(|it| {
-            let outline: Vec<Contour> = it.lines.iter().map(|line| {
-                let corners: Vec<f64> = line.from.iter().zip(&line.to).flat_map(|(a, b)| std::array::from_fn::<f64, 6, _>(|k| a[k] + (b[k] - a[k]) * t)).collect();
-                from_flat(&corners, line.is_closed)
-            }).collect();
-            let single = Single {
-                source: source_of(&outline),
-                trims: it.trims.iter().map(|[a, b]| Trim { start: mix(a.start, b.start), end: mix(a.end, b.end), shift: mix(a.shift, b.shift), fills_too: a.fills_too }).collect(),
-                paints: it.paints.iter().map(|[a, b]| Paint {
-                    color: std::array::from_fn(|k| mix(a.color[k], b.color[k])), opacity: mix(a.opacity, b.opacity), width: mix(a.width, b.width), ..if amount < 0.5 { *a } else { *b }
-                }).collect(),
-            };
-            Layer { blend: it.blend, opacity: mix(it.opacity[0], it.opacity[1]), shape: Rc::new(Shape::Single(single)) }
-        }).collect())
+        shape_of(
+            self.pairs
+                .iter()
+                .map(|it| {
+                    let outline: Vec<Contour> = it
+                        .lines
+                        .iter()
+                        .map(|line| {
+                            let corners: Vec<f64> = line
+                                .from
+                                .iter()
+                                .zip(&line.to)
+                                .flat_map(|(a, b)| std::array::from_fn::<f64, 6, _>(|k| a[k] + (b[k] - a[k]) * t))
+                                .collect();
+                            from_flat(&corners, line.is_closed)
+                        })
+                        .collect();
+                    let single = Single {
+                        source: source_of(&outline),
+                        trims: it
+                            .trims
+                            .iter()
+                            .map(|[a, b]| Trim {
+                                start: mix(a.start, b.start),
+                                end: mix(a.end, b.end),
+                                shift: mix(a.shift, b.shift),
+                                fills_too: a.fills_too,
+                            })
+                            .collect(),
+                        paints: it
+                            .paints
+                            .iter()
+                            .map(|[a, b]| Paint {
+                                color: std::array::from_fn(|k| mix(a.color[k], b.color[k])),
+                                opacity: mix(a.opacity, b.opacity),
+                                width: mix(a.width, b.width),
+                                ..if amount < 0.5 { *a } else { *b }
+                            })
+                            .collect(),
+                    };
+                    Layer {
+                        blend: it.blend,
+                        opacity: mix(it.opacity[0], it.opacity[1]),
+                        shape: Rc::new(Shape::Single(single)),
+                    }
+                })
+                .collect(),
+        )
     }
 }
 
@@ -431,7 +548,8 @@ impl Morph {
 fn alone(it: &Leaf, comes: bool) -> Pair {
     Pair {
         lines: it.outline.iter().map(|it| line_alone(it, comes)).collect(),
-        blend: it.blend, opacity: [it.opacity; 2],
+        blend: it.blend,
+        opacity: [it.opacity; 2],
         trims: it.trims.iter().map(|it| [*it; 2]).collect(),
         paints: paints_of(it).into_iter().map(|it| [it; 2]).collect(),
     }

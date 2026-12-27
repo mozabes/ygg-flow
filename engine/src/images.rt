@@ -5,14 +5,17 @@ use crate::kinds::*;
 
 pub const NOISE_CODE: &str = "
 fn hash3(p: vec3f) -> vec3f {
-  let q = vec3f(dot(p, vec3f(127.1, 311.7, 74.7)), dot(p, vec3f(269.5, 183.3, 246.1)), dot(p, vec3f(113.5, 271.9, 124.6)));
+  let q = vec3f(dot(p, vec3f(127.1, 311.7, 74.7)), dot(p, vec3f(269.5, 183.3, 246.1)),
+    dot(p, vec3f(113.5, 271.9, 124.6)));
   return -1.0 + 2.0 * fract(sin(q) * 43758.5453);
 }
 fn smooth_noise(p: vec3f) -> f32 {
   let i = floor(p); let f = fract(p); let u = f * f * (3.0 - 2.0 * f);
   let c = vec2f(0.0, 1.0);
-  return mix(mix(mix(dot(hash3(i), f), dot(hash3(i + c.yxx), f - c.yxx), u.x), mix(dot(hash3(i + c.xyx), f - c.xyx), dot(hash3(i + c.yyx), f - c.yyx), u.x), u.y),
-    mix(mix(dot(hash3(i + c.xxy), f - c.xxy), dot(hash3(i + c.yxy), f - c.yxy), u.x), mix(dot(hash3(i + c.xyy), f - c.xyy), dot(hash3(i + c.yyy), f - c.yyy), u.x), u.y), u.z);
+  return mix(mix(mix(dot(hash3(i), f), dot(hash3(i + c.yxx), f - c.yxx), u.x),
+    mix(dot(hash3(i + c.xyx), f - c.xyx), dot(hash3(i + c.yyx), f - c.yyx), u.x), u.y),
+    mix(mix(dot(hash3(i + c.xxy), f - c.xxy), dot(hash3(i + c.yxy), f - c.yxy), u.x),
+      mix(dot(hash3(i + c.xyy), f - c.xyy), dot(hash3(i + c.yyy), f - c.yyy), u.x), u.y), u.z);
 }
 fn layered(p: vec3f) -> f32 {
   var sum = 0.0; var size = 0.5; var q = p;
@@ -37,7 +40,8 @@ fn color(uv: vec2f) -> vec4f {
     let at = uv + along * far * radius / size;
     if (n(3) > 0.0) {
       let half = n(3) * 0.25 / size;
-      sum += weight * 0.25 * (a(at + half) + a(at - half) + a(at + half * vec2f(1.0, -1.0)) + a(at + half * vec2f(-1.0, 1.0)));
+      sum += weight * 0.25 * (a(at + half) + a(at - half) + a(at + half * vec2f(1.0, -1.0))
+        + a(at + half * vec2f(-1.0, 1.0)));
     } else { sum += weight * a(at); }
     all += weight;
   }
@@ -57,7 +61,8 @@ fn color(uv: vec2f) -> vec4f {
   p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c) - vec2f(n(3), -n(4));
   let at = p / vec2f(aspect, 1.0) + 0.5;
   let inside = step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0);
-  return clamp(a(at) * n(0) * inside - select(0.0008, 0.0, n(5) > 0.5), vec4f(0.0), vec4f(select(60000.0, 1.0, n(6) > 0.5)));
+  return clamp(a(at) * n(0) * inside - select(0.0008, 0.0, n(5) > 0.5), vec4f(0.0),
+    vec4f(select(60000.0, 1.0, n(6) > 0.5)));
 }";
 
 /// A step of Grow. It keeps how much of the first liquid is gone, and how much there is of the second,
@@ -66,7 +71,8 @@ pub const GROW_STEP: &str = "
 fn speck(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233)) + n(4)) * 43758.5453); }
 fn color(uv: vec2f) -> vec4f {
   let e = 1.0 / size; let it = a(uv).rg;
-  let sides = a(uv + vec2f(e.x, 0.0)).rg + a(uv - vec2f(e.x, 0.0)).rg + a(uv + vec2f(0.0, e.y)).rg + a(uv - vec2f(0.0, e.y)).rg;
+  let sides = a(uv + vec2f(e.x, 0.0)).rg + a(uv - vec2f(e.x, 0.0)).rg + a(uv + vec2f(0.0, e.y)).rg
+    + a(uv - vec2f(0.0, e.y)).rg;
   let corners = a(uv + e).rg + a(uv - e).rg + a(uv + vec2f(e.x, -e.y)).rg + a(uv + vec2f(-e.x, e.y)).rg;
   let spread = sides * 0.2 + corners * 0.05 - it;
   let first = 1.0 - it.x; let second = it.y; let reacts = first * second * second;
@@ -81,7 +87,8 @@ pub const GROW_SHOW: &str = "
 fn high(uv: vec2f) -> f32 { return smoothstep(0.08, 0.36, a(uv).g); }
 fn color(uv: vec2f) -> vec4f {
   let e = 1.5 / size; let h = high(uv);
-  let slope = vec2f(high(uv + vec2f(e.x, 0.0)) - high(uv - vec2f(e.x, 0.0)), high(uv + vec2f(0.0, e.y)) - high(uv - vec2f(0.0, e.y)));
+  let slope = vec2f(high(uv + vec2f(e.x, 0.0)) - high(uv - vec2f(e.x, 0.0)), high(uv + vec2f(0.0, e.y))
+    - high(uv - vec2f(0.0, e.y)));
   let base = mix(vec3f(n(4), n(5), n(6)), vec3f(n(7), n(8), n(9)), h);
   return vec4f(max(base * (1.0 - 0.6 * (slope.x + slope.y)), vec3f(0.0)), 1.0);
 }";
@@ -90,7 +97,8 @@ fn color(uv: vec2f) -> vec4f {
 pub const SCAN_CODE: &str = "
 fn color(uv: vec2f) -> vec4f {
   let way = i32(n(0));
-  let at = select(select(uv.y, uv.x, way == 1), length((uv - 0.5) * vec2f(aspect, 1.0)) / length(vec2f(aspect, 1.0) * 0.5), way == 2);
+  let at = select(select(uv.y, uv.x, way == 1), length((uv - 0.5) * vec2f(aspect, 1.0))
+    / length(vec2f(aspect, 1.0) * 0.5), way == 2);
   // In brackets, as `at < …, … >` would be read as a type.
   let passed = select((at >= n(20)) || (at < n(21)), (at >= n(20)) && (at < n(21)), n(21) >= n(20));
   return select(b(uv), a(uv), passed);
@@ -98,7 +106,8 @@ fn color(uv: vec2f) -> vec4f {
 pub const SCAN_LINE: &str = "
 fn color(uv: vec2f) -> vec4f {
   let way = i32(n(0));
-  let at = select(select(uv.y, uv.x, way == 1), length((uv - 0.5) * vec2f(aspect, 1.0)) / length(vec2f(aspect, 1.0) * 0.5), way == 2);
+  let at = select(select(uv.y, uv.x, way == 1), length((uv - 0.5) * vec2f(aspect, 1.0))
+    / length(vec2f(aspect, 1.0) * 0.5), way == 2);
   let near = step(0.0, at - n(20)) * step(at - n(20), n(2)) * step(1e-6, n(2));
   return mix(a(uv), vec4f(n(3), n(4), n(5), 1.0), near);
 }";
@@ -115,8 +124,10 @@ fn soft(p: vec2f) -> f32 {
 fn color(uv: vec2f) -> vec4f {
   let t = n(1); let angle = radians(n(2)); let way = vec2f(cos(angle), -sin(angle));
   switch i32(n(0)) {
-    case 1: { let black = vec4f(0.0, 0.0, 0.0, 1.0); if t < 0.5 { return mix(a(uv), black, 2.0 * t); } return mix(black, b(uv), 2.0 * t - 1.0); }
-    case 2: { let p = dot(uv - 0.5, way) / (abs(way.x) + abs(way.y)) + 0.5; return mix(a(uv), b(uv), smoothstep(0.0, 0.06, t * 1.06 - p)); }
+    case 1: { let black = vec4f(0.0, 0.0, 0.0, 1.0); if t < 0.5 { return mix(a(uv), black, 2.0 * t); }
+      return mix(black, b(uv), 2.0 * t - 1.0); }
+    case 2: { let p = dot(uv - 0.5, way) / (abs(way.x) + abs(way.y)) + 0.5;
+      return mix(a(uv), b(uv), smoothstep(0.0, 0.06, t * 1.06 - p)); }
     case 3: {
       let along = select(vec2f(0.0, sign(way.y)), vec2f(sign(way.x), 0.0), abs(way.x) >= abs(way.y));
       let p = uv - along * t;
@@ -124,10 +135,13 @@ fn color(uv: vec2f) -> vec4f {
       return b(p + along);
     }
     case 4: {
-      let p = vec2f(uv.x * aspect, uv.y); let grain = soft(p * 5.0) * 0.55 + soft(p * 17.0) * 0.3 + soft(p * 60.0) * 0.15;
+      let p = vec2f(uv.x * aspect, uv.y);
+      let grain = soft(p * 5.0) * 0.55 + soft(p * 17.0) * 0.3 + soft(p * 60.0) * 0.15;
       return mix(a(uv), b(uv), smoothstep(0.0, 0.12, t * 1.12 - smoothstep(0.1, 0.9, grain)));
     }
-    case 5: { return mix(a((uv - 0.5) / (1.0 + t * 1.5) + 0.5), b((uv - 0.5) / (0.6 + 0.4 * t) + 0.5), smoothstep(0.2, 0.8, t)); }
+    case 5: {
+      return mix(a((uv - 0.5) / (1.0 + t * 1.5) + 0.5), b((uv - 0.5) / (0.6 + 0.4 * t) + 0.5),
+      smoothstep(0.2, 0.8, t)); }
     default: { return mix(a(uv), b(uv), t); }
   }
 }",
@@ -149,11 +163,13 @@ fn color(uv: vec2f) -> vec4f {
       var all = a(uv); var part = 1.0; var sum = 1.0; let count = i32(n(2)); let mode = i32(n(4));
       for (var i = 1; i <= count; i++) {
         part *= n(3); let it = frame(uv, round(n(27) * n(26) * f32(i) / f32(count)));
-        if mode == 0 { all = max(all, it * part); } else if mode == 1 { all = min(all, mix(vec4f(1.0), it, part)); } else { all += it * part; sum += part; }
+        if mode == 0 { all = max(all, it * part); } else if mode == 1 { all = min(all, mix(vec4f(1.0), it, part)); }
+        else { all += it * part; sum += part; }
       }
       return select(all, all / sum, mode == 2);
     }
-    case 2: { let angle = radians(n(5)); let way = vec2f(cos(angle), -sin(angle)); return moment(uv, n(27) * (dot(uv - 0.5, way) / (abs(way.x) + abs(way.y)) + 0.5)); }
+    case 2: { let angle = radians(n(5)); let way = vec2f(cos(angle), -sin(angle));
+      return moment(uv, n(27) * (dot(uv - 0.5, way) / (abs(way.x) + abs(way.y)) + 0.5)); }
     case 3: { return moment(uv, n(27) * clamp(dot(a(uv).rgb, vec3f(0.299, 0.587, 0.114)), 0.0, 1.0)); }
     default: { if n(27) <= 0.0 { return a(uv); } return frame(uv, round(n(27) * n(26))); }
   }
@@ -171,7 +187,8 @@ fn color(uv: vec2f) -> vec4f {
         // b is white where people are.
         PEOPLE => "
 fn color(uv: vec2f) -> vec4f {
-  let s = 0.002; let m = (b(uv).r * 2.0 + b(uv + s).r + b(uv - s).r + b(uv + vec2f(s, -s)).r + b(uv + vec2f(-s, s)).r) / 6.0;
+  let s = 0.002;
+  let m = (b(uv).r * 2.0 + b(uv + s).r + b(uv - s).r + b(uv + vec2f(s, -s)).r + b(uv + vec2f(-s, s)).r) / 6.0;
   let k = smoothstep(0.5 - n(1) - 0.01, 0.5 + n(1) + 0.01, m);
   switch i32(n(0)) { case 1: { return a(uv) * (1.0 - k); } case 2: { return vec4f(k); } default: { return a(uv) * k; } }
 }",
@@ -223,7 +240,8 @@ fn color(uv: vec2f) -> vec4f {
   switch i32(n(0)) {
     case 0: { let by = b(uv); p += (by.rg - 0.5 * by.a) * amount; }
     case 1: { p += amount * 0.5 * vec2f(sin(p.y * scale * 3.0 + t * 3.0), cos(p.x * scale * 3.0 + t * 2.3)); }
-    case 2: { let angle = amount * scale * exp(-d * 3.0) + t * amount; let c = cos(angle); let s = sin(angle); p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c); }
+    case 2: { let angle = amount * scale * exp(-d * 3.0) + t * amount; let c = cos(angle); let s = sin(angle);
+      p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c); }
     case 3: { p *= 1.0 - amount * exp(-d * d * scale); }
     default: {
       let part = 6.2831853 / max(round(scale), 1.0); let angle = atan2(p.y, p.x) + t * 0.3;
@@ -240,7 +258,8 @@ fn color(uv: vec2f) -> vec4f {
   var p = (uv - 0.5) * vec2f(aspect, 1.0) - 0.5 * vec2f(n(0), -n(1));
   p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c) / max(n(2), 1e-4);
   var at = p / vec2f(aspect, 1.0) + 0.5; var shown = 1.0;
-  if (n(4) < 0.5) { let edge = fwidth(at) + 1e-6; let near = min(at, 1.0 - at) / edge + 0.5; shown = clamp(min(near.x, near.y), 0.0, 1.0); }
+  if (n(4) < 0.5) { let edge = fwidth(at) + 1e-6; let near = min(at, 1.0 - at) / edge + 0.5;
+    shown = clamp(min(near.x, near.y), 0.0, 1.0); }
   else if (n(4) < 1.5) { at = fract(at); }
   else { at = 1.0 - abs(1.0 - (at - 2.0 * floor(at * 0.5))); }
   return a(at) * shown * n(5);
@@ -294,13 +313,18 @@ fn color(uv: vec2f) -> vec4f {
     case 1: {
       let turn = mat2x2f(0.866, 0.5, -0.5, 0.866); let q = turn * p / cell; let middle = floor(q) + 0.5;
       let dot_color = a(transpose(turn) * middle * cell / wide + 0.5);
-      let r = 0.72 * sqrt(clamp(max(dot_color.r, max(dot_color.g, dot_color.b)), 0.0, 1.0)); let soft = 720.0 / (size.y * n(1));
+      let r = 0.72 * sqrt(clamp(max(dot_color.r, max(dot_color.g, dot_color.b)), 0.0, 1.0));
+      let soft = 720.0 / (size.y * n(1));
       to = vec4f(dot_color.rgb * (1.0 - smoothstep(r - soft, r + soft, distance(q, middle))), dot_color.a);
     }
     case 2: { to = vec4f(it.rgb * (0.55 + 0.45 * cos(p.y / cell * 6.2831853)), it.a); }
-    case 3: { let last = max(n(2) - 1.0, 1.0); to = vec4f(floor(clamp(it.rgb, vec3f(0.0), vec3f(1.0)) * last + 0.5) / last, it.a); }
-    case 4: { let off = vec2f(cell, 0.0) / wide; let l = a(uv - off); let r = a(uv + off); to = vec4f(l.r, it.g, r.b, max(it.a, max(l.a, r.a))); }
-    case 5: { to = vec4f(max(it.rgb + (speck(floor(p / cell) + floor(time * 24.0) * 0.137) - 0.5) * 0.5 * it.a, vec3f(0.0)), it.a); }
+    case 3: { let last = max(n(2) - 1.0, 1.0);
+      to = vec4f(floor(clamp(it.rgb, vec3f(0.0), vec3f(1.0)) * last + 0.5) / last, it.a); }
+    case 4: { let off = vec2f(cell, 0.0) / wide; let l = a(uv - off); let r = a(uv + off);
+      to = vec4f(l.r, it.g, r.b, max(it.a, max(l.a, r.a))); }
+    case 5: {
+      to = vec4f(max(it.rgb + (speck(floor(p / cell) + floor(time * 24.0) * 0.137) - 0.5) * 0.5 * it.a, vec3f(0.0)),
+      it.a); }
     default: { let far = (uv - 0.5) * 2.0; to = vec4f(it.rgb * (1.0 - smoothstep(0.3, 2.0, dot(far, far))), it.a); }
   }
   return mix(it, to, n(3));
@@ -309,11 +333,13 @@ fn color(uv: vec2f) -> vec4f {
 fn color(uv: vec2f) -> vec4f {
   let angle = radians(n(4)); let c = cos(angle); let s = sin(angle); let cell = max(n(1), 0.002);
   var p = (uv - 0.5) * vec2f(aspect, 1.0); p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c);
-  let move_by = time * n(5) * 0.1; let share = clamp(n(2), 0.0, 1.0); let edge = max(n(3) * 0.5, 0.75 / (size.y * cell));
+  let move_by = time * n(5) * 0.1; let share = clamp(n(2), 0.0, 1.0);
+  let edge = max(n(3) * 0.5, 0.75 / (size.y * cell));
   var d = 0.0;
   switch i32(n(0)) {
     case 0: { d = share * 0.5 - abs(fract((p.x + move_by) / cell) - 0.5); }
-    case 1: { let q = abs(fract((p + move_by) / cell * 0.5) - 0.5) - 0.25; let far = min(abs(q.x), abs(q.y)) * 2.0; d = select(-far, far, q.x * q.y > 0.0) + share - 0.5; }
+    case 1: { let q = abs(fract((p + move_by) / cell * 0.5) - 0.5) - 0.25; let far = min(abs(q.x), abs(q.y)) * 2.0;
+      d = select(-far, far, q.x * q.y > 0.0) + share - 0.5; }
     case 2: { d = share * 0.7 - length(fract((p + vec2f(move_by, 0.0)) / cell) - 0.5); }
     case 3: { d = share * 0.5 - abs(fract((length(p) - move_by) / cell) - 0.5); }
     default: { let q = abs(fract((p + move_by) / cell) - 0.5); d = max(q.x, q.y) - 0.5 + share * 0.25; }
@@ -321,7 +347,8 @@ fn color(uv: vec2f) -> vec4f {
   return vec4f(mix(vec3f(n(6), n(7), n(8)), vec3f(n(9), n(10), n(11)), smoothstep(-edge, edge, d)), 1.0);
 }",
         CELLS => "
-fn hash2(p: vec2f) -> vec2f { return fract(sin(vec2f(dot(p, vec2f(127.1, 311.7)), dot(p, vec2f(269.5, 183.3))) + n(14) * 7.1) * 43758.5453); }
+fn hash2(p: vec2f) -> vec2f {
+  return fract(sin(vec2f(dot(p, vec2f(127.1, 311.7)), dot(p, vec2f(269.5, 183.3))) + n(14) * 7.1) * 43758.5453); }
 fn middle(cell: vec2f) -> vec2f { return 0.5 + 0.5 * n(3) * sin(time * n(2) * 2.0 + 6.2831853 * hash2(cell)); }
 fn color(uv: vec2f) -> vec4f {
   let p = (uv - 0.5) * vec2f(aspect, 1.0) * n(1) + 100.0; let i = floor(p); let f = p - i;
@@ -350,7 +377,8 @@ fn color(uv: vec2f) -> vec4f {
   var t = clamp(light, 0.0, 1.0) * n(13) + n(12);
   if (n(13) != 1.0 || n(12) != 0.0) { t = 1.0 - abs(1.0 - 2.0 * fract(t * 0.5)); }
   t = clamp(t, 0.0, 1.0) * 3.0;
-  let one = vec3f(n(0), n(1), n(2)); let two = vec3f(n(3), n(4), n(5)); let three = vec3f(n(6), n(7), n(8)); let four = vec3f(n(9), n(10), n(11));
+  let one = vec3f(n(0), n(1), n(2)); let two = vec3f(n(3), n(4), n(5)); let three = vec3f(n(6), n(7), n(8));
+  let four = vec3f(n(9), n(10), n(11));
   let to = mix(mix(one, two, clamp(t, 0.0, 1.0)), mix(three, four, clamp(t - 2.0, 0.0, 1.0)), clamp(t - 1.0, 0.0, 1.0));
   return vec4f(mix(it.rgb, to * it.a, n(14)), it.a);
 }",
@@ -360,7 +388,8 @@ fn color(uv: vec2f) -> vec4f {
   p.x += n(3) * (row - 2.0 * floor(row * 0.5));
   let tile = floor(p); var q = p - tile;
   let gap = n(4); q = (q - 0.5) / max(1.0 - gap, 0.01);
-  let shape = vec2f(aspect * counts.y / counts.x, 1.0); let angle = radians(n(5)); let c = cos(angle); let s = sin(angle);
+  let shape = vec2f(aspect * counts.y / counts.x, 1.0); let angle = radians(n(5)); let c = cos(angle);
+  let s = sin(angle);
   q *= shape; q = vec2f(q.x * c - q.y * s, q.x * s + q.y * c) / shape;
   let inside = step(abs(q.x), 0.5) * step(abs(q.y), 0.5);
   if (n(2) > 0.5) { let odd = tile - 2.0 * floor(tile * 0.5); q = select(q, -q, odd > vec2f(0.5)); }
@@ -385,14 +414,17 @@ fn color(uv: vec2f) -> vec4f {
     sum += it * smoothstep(n(2), n(2) + 0.2, light) * weight; all += weight; weight *= 0.965; at += way;
   }
   let glow = sum / all * n(1); let it = a(uv);
-  return select(vec4f(glow, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0)), vec4f(it.rgb + glow, max(it.a, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0))), n(5) > 0.5);
+  return select(vec4f(glow, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0)),
+    vec4f(it.rgb + glow, max(it.a, clamp(max(glow.r, max(glow.g, glow.b)), 0.0, 1.0))), n(5) > 0.5);
 }",
         EDGES => "
 fn light(at: vec2f) -> f32 { return dot(a(at).rgb, vec3f(0.299, 0.587, 0.114)); }
 fn color(uv: vec2f) -> vec4f {
   let e = n(1) / size;
-  let l = light(uv - vec2f(e.x, 0.0)); let r = light(uv + vec2f(e.x, 0.0)); let u = light(uv - vec2f(0.0, e.y)); let d = light(uv + vec2f(0.0, e.y));
-  let lu = light(uv - e); let rd = light(uv + e); let ru = light(uv + vec2f(e.x, -e.y)); let ld = light(uv + vec2f(-e.x, e.y));
+  let l = light(uv - vec2f(e.x, 0.0)); let r = light(uv + vec2f(e.x, 0.0)); let u = light(uv - vec2f(0.0, e.y));
+  let d = light(uv + vec2f(0.0, e.y));
+  let lu = light(uv - e); let rd = light(uv + e); let ru = light(uv + vec2f(e.x, -e.y));
+  let ld = light(uv + vec2f(-e.x, e.y));
   let gx = 2.0 * (r - l) + ru + rd - lu - ld; let gy = 2.0 * (d - u) + ld + rd - lu - ru;
   let line = clamp(length(vec2f(gx, gy)) * n(0) * 0.5, 0.0, 1.0); let it = a(uv);
   return vec4f(mix(it.rgb * n(2), vec3f(n(3), n(4), n(5)), line), max(line, mix(it.a, it.a * n(2), 0.5)));
@@ -408,13 +440,15 @@ fn color(uv: vec2f) -> vec4f {
 pub const FLUID_MOVE: &str = "
 fn turn(uv: vec2f) -> f32 {
   let e = 1.0 / size;
-  return (a(uv + vec2f(e.x, 0.0)).g - a(uv - vec2f(e.x, 0.0)).g) - (a(uv + vec2f(0.0, e.y)).r - a(uv - vec2f(0.0, e.y)).r);
+  return (a(uv + vec2f(e.x, 0.0)).g - a(uv - vec2f(e.x, 0.0)).g)
+    - (a(uv + vec2f(0.0, e.y)).r - a(uv - vec2f(0.0, e.y)).r);
 }
 fn color(uv: vec2f) -> vec4f {
   let e = 1.0 / size; let dt = n(0);
   let here = a(uv).rg;
   var flow = a(uv - here * vec2f(1.0 / aspect, 1.0) * dt).rg * n(1);
-  let slope = vec2f(abs(turn(uv + vec2f(e.x, 0.0))) - abs(turn(uv - vec2f(e.x, 0.0))), abs(turn(uv + vec2f(0.0, e.y))) - abs(turn(uv - vec2f(0.0, e.y))));
+  let slope = vec2f(abs(turn(uv + vec2f(e.x, 0.0))) - abs(turn(uv - vec2f(e.x, 0.0))), abs(turn(uv + vec2f(0.0, e.y)))
+    - abs(turn(uv - vec2f(0.0, e.y))));
   let way = slope / (length(slope) + 1e-4);
   flow += n(3) * dt * 30.0 * turn(uv) * vec2f(way.y, -way.x);
   flow.y -= dot(b(uv).rgb, vec3f(0.33)) * n(2) * dt;
@@ -427,37 +461,50 @@ fn color(uv: vec2f) -> vec4f {
 pub const FLUID_MEASURE: &str = "
 fn color(uv: vec2f) -> vec4f {
   let e = 1.0 / size; let it = a(uv);
-  let out = a(uv + vec2f(e.x, 0.0)).r - a(uv - vec2f(e.x, 0.0)).r + a(uv + vec2f(0.0, e.y)).g - a(uv - vec2f(0.0, e.y)).g;
+  let out = a(uv + vec2f(e.x, 0.0)).r - a(uv - vec2f(e.x, 0.0)).r + a(uv + vec2f(0.0, e.y)).g
+    - a(uv - vec2f(0.0, e.y)).g;
   return vec4f(it.rg, it.b, out * 0.5);
 }";
 pub const FLUID_PRESS: &str = "
 fn color(uv: vec2f) -> vec4f {
   let e = 1.0 / size; let it = a(uv);
-  let around = a(uv + vec2f(e.x, 0.0)).b + a(uv - vec2f(e.x, 0.0)).b + a(uv + vec2f(0.0, e.y)).b + a(uv - vec2f(0.0, e.y)).b;
+  let around = a(uv + vec2f(e.x, 0.0)).b + a(uv - vec2f(e.x, 0.0)).b + a(uv + vec2f(0.0, e.y)).b
+    + a(uv - vec2f(0.0, e.y)).b;
   return vec4f(it.rg, (around - it.a) * 0.25, it.a);
 }";
 pub const FLUID_LEVEL: &str = "
 fn color(uv: vec2f) -> vec4f {
   let e = 1.0 / size; let it = a(uv);
-  let slope = vec2f(a(uv + vec2f(e.x, 0.0)).b - a(uv - vec2f(e.x, 0.0)).b, a(uv + vec2f(0.0, e.y)).b - a(uv - vec2f(0.0, e.y)).b);
+  let slope = vec2f(a(uv + vec2f(e.x, 0.0)).b - a(uv - vec2f(e.x, 0.0)).b, a(uv + vec2f(0.0, e.y)).b
+    - a(uv - vec2f(0.0, e.y)).b);
   return vec4f(it.rg - slope * 0.5, it.b, 0.0);
 }";
 /// The ink goes with the water, which is `b`.
 pub const FLUID_CARRY: &str = "
 fn color(uv: vec2f) -> vec4f { return a(uv - b(uv).rg * vec2f(1.0 / aspect, 1.0) * n(0)) * n(1); }";
 pub const FLUID_INK: &str = "
-fn color(uv: vec2f) -> vec4f { let it = b(uv); return max(a(uv), mix(a(uv), it, n(0) * clamp(max(it.a, max(it.r, max(it.g, it.b))), 0.0, 1.0))); }";
+fn color(uv: vec2f) -> vec4f {
+  let it = b(uv); let shows = clamp(max(it.a, max(it.r, max(it.g, it.b))), 0.0, 1.0);
+  return max(a(uv), mix(a(uv), it, n(0) * shows));
+}";
 
 /// Nothing goes through a wall, which is what is bright in `b`.
 pub const FLUID_WALLS: &str = "
-fn color(uv: vec2f) -> vec4f { let it = b(uv); let open = 1.0 - smoothstep(0.2, 0.6, max(it.r, max(it.g, it.b))); let water = a(uv); return select(vec4f(water.rg * open, water.ba), water * open, n(0) > 0.5); }";
+fn color(uv: vec2f) -> vec4f {
+  let it = b(uv); let open = 1.0 - smoothstep(0.2, 0.6, max(it.r, max(it.g, it.b))); let water = a(uv);
+  return select(vec4f(water.rg * open, water.ba), water * open, n(0) > 0.5);
+}";
 /// Where the water goes, as an image: half is still, and all is one height of the image in a second.
 pub const FLUID_FLOW: &str = "
 fn color(uv: vec2f) -> vec4f { return vec4f(0.5 + 0.5 * a(uv).rg, 0.5, 1.0); }";
 
-// Distance: each place first knows itself if it is bright, and then asks others, nearer in each step, for the nearest that they know.
+// Distance: each place first knows itself if it is bright, and then asks others, nearer in each step, for the nearest
+// that they know.
 pub const DISTANCE_START: &str = "
-fn color(uv: vec2f) -> vec4f { let it = a(uv); let is = max(it.r, max(it.g, it.b)) >= n(0); return select(vec4f(-9.0, -9.0, 0.0, 1.0), vec4f(uv, 0.0, 1.0), is == (n(1) < 0.5)); }";
+fn color(uv: vec2f) -> vec4f {
+  let it = a(uv); let is = max(it.r, max(it.g, it.b)) >= n(0);
+  return select(vec4f(-9.0, -9.0, 0.0, 1.0), vec4f(uv, 0.0, 1.0), is == (n(1) < 0.5));
+}";
 pub const DISTANCE_STEP: &str = "
 fn color(uv: vec2f) -> vec4f {
   let last = vec2i(size) - 1; let here = vec2i(uv * size); var best = vec4f(-9.0, -9.0, 0.0, 1.0); var least = 1e9;
@@ -471,7 +518,8 @@ fn color(uv: vec2f) -> vec4f {
 pub const DISTANCE_SHOW: &str = "
 fn color(uv: vec2f) -> vec4f {
   // Between four places, or the edges would have steps.
-  let whole = vec2f(textureDimensions(image_a)); let p = uv * whole - 0.5; let i = vec2i(floor(p)); let f = fract(p); let last = vec2i(whole) - 1;
+  let whole = vec2f(textureDimensions(image_a)); let p = uv * whole - 0.5; let i = vec2i(floor(p)); let f = fract(p);
+  let last = vec2i(whole) - 1;
   var far = 0.0; var nearest = vec2f(-9.0); var least = 1e9;
   for (var k = 0; k < 4; k++) {
     let c = vec2i(k & 1, k >> 1); let it = textureLoad(image_a, clamp(i + c, vec2i(0), last), 0).xy;
@@ -490,7 +538,8 @@ fn color(uv: vec2f) -> vec4f {
 /// Moves each place by a formula. `LINES` are its steps, and the rest are lines of it or what they are without one.
 pub const MOVE_CODE: &str = "
 fn color(uv: vec2f) -> vec4f {
-  let x = uv.x * 2.0 - 1.0; let y = 1.0 - uv.y * 2.0; let far = length(vec2f(x * aspect, y)); let angle = atan2(y, x * aspect);
+  let x = uv.x * 2.0 - 1.0; let y = 1.0 - uv.y * 2.0; let far = length(vec2f(x * aspect, y));
+  let angle = atan2(y, x * aspect);
 LINES
   let spin = radians(SPIN); let c = cos(spin); let s = sin(spin); let scale = vec2f(WIDE, HIGH) * (ZOOM);
   var p = (uv - 0.5) * vec2f(aspect, 1.0) / select(vec2f(0.01), scale, abs(scale) > vec2f(0.01));
@@ -502,7 +551,8 @@ LINES
 }
 fn formula_part(a: f32, b: f32) -> f32 { return select(a / select(b, 1.0, b == 0.0), 0.0, b == 0.0); }
 fn formula_rest(a: f32, b: f32) -> f32 { return a - b * floor(formula_part(a, b)); }
-fn formula_pow(a: f32, b: f32) -> f32 { if (a == 0.0) { return select(0.0, 1.0, b == 0.0); } let is_odd = a < 0.0 && fract(b * 0.5) != 0.0; return select(1.0, -1.0, is_odd) * pow(abs(a), b); }
+fn formula_pow(a: f32, b: f32) -> f32 { if (a == 0.0) { return select(0.0, 1.0, b == 0.0); }
+  let is_odd = a < 0.0 && fract(b * 0.5) != 0.0; return select(1.0, -1.0, is_odd) * pow(abs(a), b); }
 fn formula_log(a: f32) -> f32 { return log(max(a, 1e-30)); }
 fn formula_sqrt(a: f32) -> f32 { return sqrt(max(a, 0.0)); }
 fn formula_tan(a: f32) -> f32 { return formula_part(sin(a), cos(a)); }
@@ -511,9 +561,12 @@ fn formula_acos(a: f32) -> f32 { return acos(clamp(a, -1.0, 1.0)); }
 fn formula_atan2(a: f32, b: f32) -> f32 { return select(atan2(a, b), 0.0, a == 0.0 && b == 0.0); }
 fn formula_round(a: f32) -> f32 { return sign(a) * floor(abs(a) + 0.5); }
 fn formula_clamp(a: f32, b: f32, c: f32) -> f32 { return min(max(a, b), c); }
-fn formula_smoothstep(a: f32, b: f32, c: f32) -> f32 { let t = formula_clamp(formula_part(c - a, b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
-fn formula_random(a: f32) -> f32 { var h = bitcast<u32>(a) * 2654435769u; h = (h ^ (h >> 15u)) * 739982445u; h = (h ^ (h >> 12u)) * 695872825u; h ^= h >> 15u; return f32(h >> 8u) / 16777216.0; }
-fn formula_noise(a: f32) -> f32 { let i = floor(a); let f = a - i; let g = formula_random(i) * 2.0 - 1.0; let h = formula_random(i + 1.0) * 2.0 - 1.0; return mix(g * f, h * (f - 1.0), f * f * (3.0 - 2.0 * f)) * 2.0; }
+fn formula_smoothstep(a: f32, b: f32, c: f32) -> f32 { let t = formula_clamp(formula_part(c - a, b - a), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t); }
+fn formula_random(a: f32) -> f32 { var h = bitcast<u32>(a) * 2654435769u; h = (h ^ (h >> 15u)) * 739982445u;
+  h = (h ^ (h >> 12u)) * 695872825u; h ^= h >> 15u; return f32(h >> 8u) / 16777216.0; }
+fn formula_noise(a: f32) -> f32 { let i = floor(a); let f = a - i; let g = formula_random(i) * 2.0 - 1.0;
+  let h = formula_random(i + 1.0) * 2.0 - 1.0; return mix(g * f, h * (f - 1.0), f * f * (3.0 - 2.0 * f)) * 2.0; }
 ";
 
 /// Drift. Its settings are `num(0)` and on, in the catalog's order.
@@ -523,10 +576,14 @@ fn point(last: Point, i: u32) -> Point {
   let age = fract(time / life + mine); let was = fract((time - dt) / life + mine); let turn = u32(frame);
   let bursts = event > 0.0 && age < 0.35;
   if (is_new || bursts || (dt > 0.0 && was > age)) {
-    let r = vec4f(random(i, turn * 5u + 1u), random(i, turn * 5u + 2u), random(i, turn * 5u + 3u), random(i, turn * 5u + 4u));
-    let up = r.x * 2.0 - 1.0; let out = sqrt(1.0 - up * up); let way = vec3f(cos(r.y * 6.2831853) * out, up, sin(r.y * 6.2831853) * out);
-    p.at = (r.zwx - 0.5) * vec3f(num(2) * select(1.0, aspect, told.coming == 0.0), num(2), num(3)); p.speed = way * num(4) * (0.4 + 0.6 * r.w);
-    if (told.coming > 0.0) { let from_ = coming(u32(r.z * told.coming)); p.at = from_.at; p.speed += from_.speed * 0.3; }
+    let r = vec4f(random(i, turn * 5u + 1u), random(i, turn * 5u + 2u), random(i, turn * 5u + 3u),
+      random(i, turn * 5u + 4u));
+    let up = r.x * 2.0 - 1.0; let out = sqrt(1.0 - up * up);
+    let way = vec3f(cos(r.y * 6.2831853) * out, up, sin(r.y * 6.2831853) * out);
+    p.at = (r.zwx - 0.5) * vec3f(num(2) * select(1.0, aspect, told.coming == 0.0), num(2), num(3));
+    p.speed = way * num(4) * (0.4 + 0.6 * r.w);
+    if (told.coming > 0.0) { let from_ = coming(u32(r.z * told.coming)); p.at = from_.at;
+      p.speed += from_.speed * 0.3; }
     if (bursts) { p.speed += way * max(num(4), 0.3) * 4.0; }
   }
   // An image that isn't wired is empty, and that is no flow.

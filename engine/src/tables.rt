@@ -71,7 +71,8 @@ impl Table {
     }
     /// The first column with a number in each row.
     pub fn first_numbers(&self) -> Option<usize> {
-        (0..self.columns.len()).find(|c| !self.rows.is_empty() && self.rows.iter().all(|row| number(&row[*c]).is_some()))
+        (0..self.columns.len())
+            .find(|c| !self.rows.is_empty() && self.rows.iter().all(|row| number(&row[*c]).is_some()))
     }
 
     pub fn filtered(&self, now: &[f32], words: &[String]) -> Table {
@@ -84,7 +85,13 @@ impl Table {
             1 => cell.trim() != wanted,
             2 => cell.to_lowercase().contains(&wanted.to_lowercase()),
             _ => match (number(cell), limit) {
-                (Some(a), Some(b)) => if test == 3 { a > b } else { a < b },
+                (Some(a), Some(b)) => {
+                    if test == 3 {
+                        a > b
+                    } else {
+                        a < b
+                    }
+                }
                 _ => false,
             },
         };
@@ -118,7 +125,9 @@ impl Table {
         for (i, row) in other.rows.iter().enumerate() {
             places.entry(row[theirs].trim()).or_insert(i);
         }
-        let others = |row: &[String]| -> Vec<String> { row.iter().enumerate().filter(|it| it.0 != theirs).map(|it| it.1.clone()).collect() };
+        let others = |row: &[String]| -> Vec<String> {
+            row.iter().enumerate().filter(|it| it.0 != theirs).map(|it| it.1.clone()).collect()
+        };
         let mut it = self.clone();
         it.columns.extend(others(&other.columns));
         let blank = vec![String::new(); other.columns.len()];
@@ -160,17 +169,20 @@ impl Table {
         }
         let how = now[tally::HOW] as u32;
         let label = ["count", "sum", "average", "highest", "lowest"][how.min(4) as usize];
-        let rows = all.iter().map(|(name, list, count)| {
-            let sum: f32 = list.iter().sum();
-            let value = match how {
-                0 => *count as f32,
-                1 => sum,
-                2 => sum / list.len().max(1) as f32,
-                3 => list.iter().copied().reduce(f32::max).unwrap_or(0.0),
-                _ => list.iter().copied().reduce(f32::min).unwrap_or(0.0),
-            };
-            vec![name.to_string(), value.to_string()]
-        }).collect();
+        let rows = all
+            .iter()
+            .map(|(name, list, count)| {
+                let sum: f32 = list.iter().sum();
+                let value = match how {
+                    0 => *count as f32,
+                    1 => sum,
+                    2 => sum / list.len().max(1) as f32,
+                    3 => list.iter().copied().reduce(f32::max).unwrap_or(0.0),
+                    _ => list.iter().copied().reduce(f32::min).unwrap_or(0.0),
+                };
+                vec![name.to_string(), value.to_string()]
+            })
+            .collect();
         Table { columns: vec![self.columns[by].clone(), label.to_string()], rows }
     }
 }

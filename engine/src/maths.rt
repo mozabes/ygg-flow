@@ -16,11 +16,23 @@ pub fn mix(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 pub fn power(x: f32, y: f32) -> f32 {
-    if y == 1.0 || x == 0.0 && y > 0.0 { x } else if y == 2.0 { x * x } else if y == 0.5 { x.max(0.0).sqrt() } else { x.powf(y) }
+    if y == 1.0 || x == 0.0 && y > 0.0 {
+        x
+    } else if y == 2.0 {
+        x * x
+    } else if y == 0.5 {
+        x.max(0.0).sqrt()
+    } else {
+        x.powf(y)
+    }
 }
 /// How far to go to a new value in `dt`, when it should mostly be there after `seconds`.
 pub fn share(dt: f32, seconds: f32) -> f32 {
-    if seconds <= 0.0 { 1.0 } else { 1.0 - (-3.0 * dt / seconds).exp() }
+    if seconds <= 0.0 {
+        1.0
+    } else {
+        1.0 - (-3.0 * dt / seconds).exp()
+    }
 }
 
 pub fn hash(a: u32, b: u32) -> u32 {
@@ -43,7 +55,13 @@ fn eased(t: f32) -> f32 {
 fn slope(x: i32, y: i32, z: i32, dx: f32, dy: f32, dz: f32) -> f32 {
     let h = hash((x as u32).wrapping_mul(73).wrapping_add(z as u32), y as u32) & 15;
     let u = if h < 8 { dx } else { dy };
-    let v = if h < 4 { dy } else if h == 12 || h == 14 { dx } else { dz };
+    let v = if h < 4 {
+        dy
+    } else if h == 12 || h == 14 {
+        dx
+    } else {
+        dz
+    };
     (if h & 1 == 0 { u } else { -u }) + (if h & 2 == 0 { v } else { -v })
 }
 
@@ -53,7 +71,8 @@ pub fn noise(x: f32, y: f32, z: f32) -> f32 {
     let (i, j, k) = (fx as i32, fy as i32, fz as i32);
     let (dx, dy, dz) = (x - fx, y - fy, z - fz);
     let (u, v, w) = (eased(dx), eased(dy), eased(dz));
-    let row = |j: i32, k: i32, dy: f32, dz: f32| mix(slope(i, j, k, dx, dy, dz), slope(i + 1, j, k, dx - 1.0, dy, dz), u);
+    let row =
+        |j: i32, k: i32, dy: f32, dz: f32| mix(slope(i, j, k, dx, dy, dz), slope(i + 1, j, k, dx - 1.0, dy, dz), u);
     let near = mix(row(j, k, dy, dz), row(j + 1, k, dy - 1.0, dz), v);
     let far = mix(row(j, k + 1, dy, dz - 1.0), row(j + 1, k + 1, dy - 1.0, dz - 1.0), v);
     mix(near, far, w)
@@ -72,5 +91,9 @@ pub fn cross(a: Vec3, b: Vec3) -> Vec3 {
 }
 pub fn unit(a: Vec3) -> Vec3 {
     let size = dot(a, a).sqrt();
-    if size < 1e-9 { [0.0, 1.0, 0.0] } else { [a[0] / size, a[1] / size, a[2] / size] }
+    if size < 1e-9 {
+        [0.0, 1.0, 0.0]
+    } else {
+        [a[0] / size, a[1] / size, a[2] / size]
+    }
 }

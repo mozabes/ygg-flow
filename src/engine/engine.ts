@@ -47,7 +47,13 @@ export class Engine {
   private spread!: Spread;
   private ids = new Map<string, number>();
 
-  private constructor(readonly gpu: Gpu, readonly sound: Sound, readonly sources: Sources, private program: Program, private app: number) {}
+  private constructor(
+    readonly gpu: Gpu,
+    readonly sound: Sound,
+    readonly sources: Sources,
+    private program: Program,
+    private app: number,
+  ) {}
 
   static async open(flow: Flow, wasm: string): Promise<Engine | null> {
     const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
@@ -60,19 +66,29 @@ export class Engine {
       else engine.problems.delete(node);
       engine.onProblems();
     };
-    const gpu = new Gpu(device, problem, (node, pixels, columns, rows) => engine?.given(pixels, (p, app) => p.take_pixels(app, node, columns, rows)),
-      (node, points) => engine?.given(points, (p, app) => p.take_points(app, node)));
+    const gpu = new Gpu(
+      device,
+      problem,
+      (node, pixels, columns, rows) => engine?.given(pixels, (p, app) => p.take_pixels(app, node, columns, rows)),
+      (node, points) => engine?.given(points, (p, app) => p.take_points(app, node)),
+    );
     const sound = new Sound(problem);
-    const sources = new Sources(flow, gpu, sound, {
-      table: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_table(app, node)),
-      drawing: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_drawing(app, node)),
-      model: (node, corners, indices) => {
-        const all = new Uint8Array(corners.byteLength + indices.byteLength);
-        all.set(new Uint8Array(corners.buffer));
-        all.set(new Uint8Array(indices.buffer), corners.byteLength);
-        engine?.given(all, (p, app) => p.take_model(app, node, corners.length / 8));
+    const sources = new Sources(
+      flow,
+      gpu,
+      sound,
+      {
+        table: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_table(app, node)),
+        drawing: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_drawing(app, node)),
+        model: (node, corners, indices) => {
+          const all = new Uint8Array(corners.byteLength + indices.byteLength);
+          all.set(new Uint8Array(corners.buffer));
+          all.set(new Uint8Array(indices.buffer), corners.byteLength);
+          engine?.given(all, (p, app) => p.take_model(app, node, corners.length / 8));
+        },
       },
-    }, problem);
+      problem,
+    );
 
     let memory: WebAssembly.Memory;
     // Wasm's memory is a new buffer each time it grows, so this looks it up each time.
@@ -80,19 +96,26 @@ export class Engine {
       bytes: (from, size) => new Uint8Array(memory.buffer as ArrayBuffer, from, size),
       floats: (from, count) => new Float32Array(memory.buffer as ArrayBuffer, from, count),
     };
-    const host = createHost({ write: (_: number, part: Uint8Array) => console.error(new TextDecoder().decode(part).trimEnd()) });
+    const host = createHost({
+      write: (_: number, part: Uint8Array) => console.error(new TextDecoder().decode(part).trimEnd()),
+    });
     const env = {
       ...gpu.imports(at),
-      host_texture: (node: number, from: number, count: number, time: number, picture: number) => sources.texture(node, at.floats(from, count).slice(), time, picture),
-      host_shape: (node: number, from: number, count: number, isSmall: number) => sources.shapes.draw(node, at.floats(from, count).slice(), !!isSmall),
-      host_words: (node: number, from: number, size: number) => sources.takeWords(node, new TextDecoder().decode(at.bytes(from, size).slice())),
+      host_texture: (node: number, from: number, count: number, time: number, picture: number) =>
+        sources.texture(node, at.floats(from, count).slice(), time, picture),
+      host_shape: (node: number, from: number, count: number, isSmall: number) =>
+        sources.shapes.draw(node, at.floats(from, count).slice(), !!isSmall),
+      host_words: (node: number, from: number, size: number) =>
+        sources.takeWords(node, new TextDecoder().decode(at.bytes(from, size).slice())),
       host_signal: (node: number, from: number, count: number, time: number, dt: number, room: number, size: number) =>
         sources.signal(node, at.floats(from, count).slice(), time, dt, at.floats(room, size)),
       host_speak: (node: number, left: number, right: number, count: number, volume: number) => {
         // Record only has sound for its video. Speaker is for the ears.
-        if (sound.captured || !sources.isRecord(node)) sound.speak(node, at.floats(left, count).slice(), at.floats(right, count).slice(), volume);
+        if (sound.captured || !sources.isRecord(node))
+          sound.speak(node, at.floats(left, count).slice(), at.floats(right, count).slice(), volume);
       },
-      host_problem: (node: number, from: number, size: number) => problem(node, new TextDecoder().decode(at.bytes(from, size).slice())),
+      host_problem: (node: number, from: number, size: number) =>
+        problem(node, new TextDecoder().decode(at.bytes(from, size).slice())),
     };
     const { instance } = await WebAssembly.instantiateStreaming(fetch(wasm), { env, rattle: host.rattle });
     const program = instance.exports as unknown as Program;
@@ -174,17 +197,26 @@ export class Engine {
     const list = new Float32Array(this.program.memory.buffer, this.program.list_at(this.app), size);
     switch (list[0]) {
       case 1: {
-        const shown = list[2], lines: number[][] = [];
-        for (let at = 3 + shown; at < size; at += 1 + list[at]) lines.push([...list.subarray(at + 1, at + 1 + list[at])]);
+        const shown = list[2];
+        const lines: number[][] = [];
+        for (let at = 3 + shown; at < size; at += 1 + list[at])
+          lines.push([...list.subarray(at + 1, at + 1 + list[at])]);
         return { type: 'signal', count: list[1], last: [...list.subarray(3, 3 + shown)], lines };
       }
-      case 2: return { type: 'event', count: list[1], strength: list[2] };
-      case 3: return { type: 'image' };
-      case 4: return { type: 'points', count: list[1] };
-      case 5: return { type: 'mesh', triangles: list[1], copies: list[2] };
-      case 6: return { type: 'table', rows: list[1], columns: list[2] };
-      case 7: return { type: 'shape', count: list[1] };
-      default: return { type: 'nothing' };
+      case 2:
+        return { type: 'event', count: list[1], strength: list[2] };
+      case 3:
+        return { type: 'image' };
+      case 4:
+        return { type: 'points', count: list[1] };
+      case 5:
+        return { type: 'mesh', triangles: list[1], copies: list[2] };
+      case 6:
+        return { type: 'table', rows: list[1], columns: list[2] };
+      case 7:
+        return { type: 'shape', count: list[1] };
+      default:
+        return { type: 'nothing' };
     }
   }
 }

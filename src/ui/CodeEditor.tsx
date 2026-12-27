@@ -23,8 +23,13 @@ const FromProject = Annotation.define<boolean>();
 
 /** WGSL with colors. Undo in here is about what was typed. Escape and then Tab leaves it. */
 export default function CodeEditor({ kind, label, value, problem, onChange }: CodeEditorProps) {
-  const host = useRef<HTMLDivElement>(null), view = useRef<EditorView>(null), change = useRef(onChange), first = useRef(value);
-  useEffect(() => { change.current = onChange; });
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView>(null);
+  const change = useRef(onChange);
+  const first = useRef(value);
+  useEffect(() => {
+    change.current = onChange;
+  });
 
   useEffect(() => {
     const it = new EditorView({
@@ -32,26 +37,47 @@ export default function CodeEditor({ kind, label, value, problem, onChange }: Co
       state: EditorState.create({
         doc: first.current,
         extensions: [
-          lineNumbers(), history(), indentOnInput(), bracketMatching(), closeBrackets(), autocompletion({ icons: false }), wgsl(kind), look,
+          lineNumbers(),
+          history(),
+          indentOnInput(),
+          bracketMatching(),
+          closeBrackets(),
+          autocompletion({ icons: false }),
+          wgsl(kind),
+          look,
           keymap.of([...closeBracketsKeymap, ...completionKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.contentAttributes.of({ 'aria-label': label }),
-          EditorView.updateListener.of((u) => { if (u.docChanged && !u.transactions.some((one) => one.annotation(FromProject))) change.current(u.state.doc.toString()); }),
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged && !u.transactions.some((one) => one.annotation(FromProject)))
+              change.current(u.state.doc.toString());
+          }),
         ],
       }),
     });
     view.current = it;
-    return () => { first.current = it.state.doc.toString(); it.destroy(); };
+    return () => {
+      first.current = it.state.doc.toString();
+      it.destroy();
+    };
   }, [kind, label]);
 
   useEffect(() => {
     const it = view.current!;
-    if (it.state.doc.toString() !== value) it.dispatch({ changes: { from: 0, to: it.state.doc.length, insert: value }, annotations: FromProject.of(true) });
+    if (it.state.doc.toString() !== value)
+      it.dispatch({ changes: { from: 0, to: it.state.doc.length, insert: value }, annotations: FromProject.of(true) });
   }, [value]);
 
   useEffect(() => {
-    const it = view.current!, { doc } = it.state, [, number, message] = /^Line (\d+): ([^]*)/.exec(problem ?? '') ?? [];
+    const it = view.current!;
+    const { doc } = it.state;
+    const [, number, message] = /^Line (\d+): ([^]*)/.exec(problem ?? '') ?? [];
     const line = number && doc.line(Math.min(Number(number), doc.lines));
-    it.dispatch(setDiagnostics(it.state, line ? [{ from: line.from + /^\s*/.exec(line.text)![0].length, to: line.to, severity: 'error', message }] : []));
+    it.dispatch(
+      setDiagnostics(
+        it.state,
+        line ? [{ from: line.from + /^\s*/.exec(line.text)![0].length, to: line.to, severity: 'error', message }] : [],
+      ),
+    );
   }, [problem, kind, label]);
 
   return <div className={styles.editor} ref={host} />;

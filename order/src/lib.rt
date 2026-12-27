@@ -41,7 +41,11 @@ pub fn rank(sources: &[u32], goals: &[u32], ranks: &mut [u32])
         let before = next;
         let mut node = 0;
         while node < ranks.len() {
-            if ranks[node] == 0 && next < 1_000_000 && node < 1_000_000 && is_ready(node as u32, sources, goals, ranks) {
+            if ranks[node] == 0
+                && next < 1_000_000
+                && node < 1_000_000
+                && is_ready(node as u32, sources, goals, ranks)
+            {
                 ranks[node] = next;
                 next += 1;
             }

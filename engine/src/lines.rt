@@ -1,10 +1,11 @@
 //! Signal line: a sound or the bands of a spectrum as a line, a ring or bars.
 
 use crate::kinds::{point_line, signal_line::*};
-use crate::maths::{self, TURN, mix};
+use crate::maths::{self, mix, TURN};
 use crate::value::{Point, Signal};
 
-/// Where a piece of a line starts and ends, and its color. Up goes from -1 to 1, and across as far as the image is wide.
+/// Where a piece of a line starts and ends, and its color. Up goes from -1 to 1, and across as far as the image is
+/// wide.
 pub type Piece = [f32; 8];
 
 /// One number for each place: the samples of a sound, all sides together, or a channel for each place.
@@ -34,7 +35,13 @@ pub fn pieces(now: &[f32], it: &Signal, aspect: f32) -> (Vec<Piece>, f32) {
     let is_round = how == 1 || how == 4;
     let place = |i: usize, value: f32| {
         // Bars have room on both sides, and a line goes from edge to edge.
-        let t = if how >= 3 { (i as f32 + 0.5) / count as f32 } else if is_round { i as f32 / count as f32 } else { i as f32 / (count - 1) as f32 };
+        let t = if how >= 3 {
+            (i as f32 + 0.5) / count as f32
+        } else if is_round {
+            i as f32 / count as f32
+        } else {
+            i as f32 / (count - 1) as f32
+        };
         if is_round {
             let (turn, far) = (t * TURN, long + value * height);
             [maths::sin(turn) * far, maths::cos(turn) * far]
@@ -55,10 +62,12 @@ pub fn pieces(now: &[f32], it: &Signal, aspect: f32) -> (Vec<Piece>, f32) {
     let mut list = Vec::with_capacity(count);
     let part = |i: usize| i as f32 / (count.max(2) - 1) as f32;
     match how {
-        3 | 4 => for (i, value) in first.iter().enumerate() {
-            let low = if now[BOTH] > 0.5 { -value } else { 0.0 };
-            list.push(piece(place(i, low), place(i, *value), part(i)));
-        },
+        3 | 4 => {
+            for (i, value) in first.iter().enumerate() {
+                let low = if now[BOTH] > 0.5 { -value } else { 0.0 };
+                list.push(piece(place(i, low), place(i, *value), part(i)));
+            }
+        }
         2 => {
             let second = values(it, Some(1), most);
             let at = |i: usize| [first[i] * height, second[i.min(second.len() - 1)] * height];
@@ -71,7 +80,11 @@ pub fn pieces(now: &[f32], it: &Signal, aspect: f32) -> (Vec<Piece>, f32) {
             let value = |i: usize| {
                 let t = i as f32 / count as f32;
                 let k = ((t - 0.85) / 0.15).max(0.0);
-                if how == 1 && k > 0.0 { mix(first[i], first[0], k * k * (3.0 - 2.0 * k)) } else { first[i] }
+                if how == 1 && k > 0.0 {
+                    mix(first[i], first[0], k * k * (3.0 - 2.0 * k))
+                } else {
+                    first[i]
+                }
             };
             for i in 1..count {
                 list.push(piece(place(i - 1, value(i - 1)), place(i, value(i)), part(i)));
@@ -93,7 +106,9 @@ pub fn pieces(now: &[f32], it: &Signal, aspect: f32) -> (Vec<Piece>, f32) {
 
 /// From point to point. 1 is half as high as the image.
 pub fn through(now: &[f32], points: &[Point]) -> Vec<Piece> {
-    let piece = |a: &Point, b: &Point| [a.at[0], a.at[1], b.at[0], b.at[1], b.color[0], b.color[1], b.color[2], b.color[3].max(0.0).min(1.0)];
+    let piece = |a: &Point, b: &Point| {
+        [a.at[0], a.at[1], b.at[0], b.at[1], b.color[0], b.color[1], b.color[2], b.color[3].max(0.0).min(1.0)]
+    };
     if now[point_line::DOTS] > 0.5 {
         return points.iter().map(|it| piece(it, it)).collect();
     }

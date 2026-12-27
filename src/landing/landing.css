@@ -5,26 +5,75 @@
   --side: clamp(1.25rem, 6vw, 5rem);
   --night: var(--ygg-body-background-color);
 }
-html { scroll-behavior: smooth; }
-body { overflow: visible; background: var(--night); color: var(--ygg-body-color); font-family: var(--ygg-font-sans); }
-main p { margin: 0; }
+html {
+  scroll-behavior: smooth;
+}
+body {
+  overflow: visible;
+  background: var(--night);
+  color: var(--ygg-body-color);
+  font-family: var(--ygg-font-sans);
+}
+main p {
+  margin: 0;
+}
 
-.title, .hero-title, .last-title {
+.title,
+.hero-title,
+.last-title {
   margin: 0;
   font-family: var(--display);
   color: var(--ygg-text-strong);
   text-wrap: balance;
 }
-.title { font-size: clamp(2rem, 3.6vw, 3.25rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; }
-.words { max-width: 34rem; line-height: 1.6; text-wrap: pretty; }
-.actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-block-start: 0.75rem; }
-.page { max-width: 80rem; margin-inline: auto; padding: 5rem var(--side) 0; }
-.intro { display: grid; gap: 1.25rem; margin-block-end: 3rem; }
+.title {
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.words {
+  max-width: 34rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block-start: 0.75rem;
+}
+.page {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 5rem var(--side) 0;
+}
+.intro {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-end: 3rem;
+}
 
 /* ── The first screen, and what is behind it ── */
-.film { position: sticky; top: 0; height: 100vh; overflow: clip; background: var(--night); }
-.film-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 900ms ease; }
-.film[data-changing] .film-picture { opacity: 0; transition-duration: 450ms; }
+.film {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: clip;
+  background: var(--night);
+}
+.film-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 900ms ease;
+}
+.film[data-changing] .film-picture {
+  opacity: 0;
+  transition-duration: 450ms;
+}
 .film-shade {
   position: absolute;
   inset: 0;
@@ -32,7 +81,13 @@ main p { margin: 0; }
     linear-gradient(to top, color-mix(in srgb, var(--night) 88%, transparent), transparent 55%),
     linear-gradient(to right, color-mix(in srgb, var(--night) 82%, transparent), transparent 65%);
 }
-.film-shade::after { position: absolute; inset: 0; background: var(--night); opacity: calc(var(--arrived, 0) * 0.62); content: ''; }
+.film-shade::after {
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+  opacity: calc(var(--arrived, 0) * 0.62);
+  content: '';
+}
 .film-bar {
   position: absolute;
   right: clamp(1rem, 3vw, 2rem);
@@ -46,8 +101,13 @@ main p { margin: 0; }
   background: color-mix(in srgb, var(--night) 78%, transparent);
   backdrop-filter: blur(10px);
 }
-.film-name { min-width: 3.75rem; text-align: center; }
-p.film-bar { padding-inline: 1.25rem; }
+.film-name {
+  min-width: 3.75rem;
+  text-align: center;
+}
+p.film-bar {
+  padding-inline: 1.25rem;
+}
 
 .hero {
   position: relative;
@@ -61,94 +121,345 @@ p.film-bar { padding-inline: 1.25rem; }
   padding: 6rem var(--side) clamp(5.5rem, 12vh, 8rem);
   pointer-events: none;
 }
-.hero a { pointer-events: auto; }
-.hero-title { font-size: clamp(4rem, 14vw, 13rem); font-weight: 700; line-height: 1; letter-spacing: -0.065em; margin-inline-start: -0.04em; white-space: nowrap; }
-.hero .hero-lede { max-width: 38rem; line-height: 1.25; }
-.hero .hero-sub { max-width: 36rem; line-height: 1.6; }
+.hero a {
+  pointer-events: auto;
+}
+.hero-title {
+  font-size: clamp(4rem, 14vw, 13rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.065em;
+  margin-inline-start: -0.04em;
+  white-space: nowrap;
+}
+.hero .hero-lede {
+  max-width: 38rem;
+  line-height: 1.25;
+}
+.hero .hero-sub {
+  max-width: 36rem;
+  line-height: 1.6;
+}
 
-.inside { position: relative; height: 340vh; pointer-events: none; }
-.inside-words .words { max-width: 60rem; }
-.inside-words { position: sticky; top: 0; display: grid; gap: 1.25rem; padding: clamp(2rem, 5vh, 3.5rem) var(--side) 0; }
+.inside {
+  position: relative;
+  height: 340vh;
+  pointer-events: none;
+}
+.inside-words .words {
+  max-width: 60rem;
+}
+.inside-words {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(2rem, 5vh, 3.5rem) var(--side) 0;
+}
 
 /* The graph is as high as the room under the words, and goes from its left end to its right one. */
-.along { --room: 72vh; position: absolute; inset: auto 0 2vh; height: var(--room); opacity: clamp(0, (var(--arrived) - 0.35) * 2, 1); }
+.along {
+  --room: 72vh;
+  position: absolute;
+  inset: auto 0 2vh;
+  height: var(--room);
+  opacity: clamp(0, (var(--arrived) - 0.35) * 2, 1);
+}
 .along-graph {
   --scale: min(1.1, tan(atan2(var(--room), calc(var(--high) * 1px))));
   position: absolute;
   top: 50%;
   left: 0;
   transform-origin: 0 50%;
-  transform: translate(calc(var(--side) + var(--along) * (100vw - 2 * var(--side) - var(--wide) * var(--scale) * 1px)), -50%) scale(var(--scale));
+  transform: translate(
+      calc(var(--side) + var(--along) * (100vw - 2 * var(--side) - var(--wide) * var(--scale) * 1px)),
+      -50%
+    )
+    scale(var(--scale));
 }
 
 /* ── One from the beginning ── */
-.story { position: relative; }
-.stage { position: sticky; top: 0; height: 100vh; overflow: clip; background: var(--night); }
-.stage-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.stage-shade { position: absolute; inset: 0; background: linear-gradient(to right, var(--night) 8%, color-mix(in srgb, var(--night) 12%, transparent) 55%); }
-.stage-shade::before, .stage-shade::after { position: absolute; inset-inline: 0; height: 18vh; content: ''; }
-.stage-shade::before { top: 0; background: linear-gradient(var(--night), transparent); }
-.stage-shade::after { bottom: 0; background: linear-gradient(transparent, var(--night)); }
-.stage-room { position: absolute; inset: 7vh var(--side) 7vh 38%; display: grid; grid-template-rows: 1fr 0; gap: 1.5rem; transition: grid-template-rows 700ms ease; }
-.stage-room[data-timed] { grid-template-rows: 1fr 14.5rem; }
-.stage-graph { position: relative; min-height: 0; }
-.stage-camera { position: absolute; top: 0; left: 0; transform-origin: 0 0; transition: transform 1100ms cubic-bezier(0.3, 0, 0.1, 1); }
-.stage-timeline { min-height: 0; overflow: hidden; border-radius: var(--ygg-border-radius-large); }
-.stage-timeline [class*='stats'] { visibility: hidden; }
+.story {
+  position: relative;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: clip;
+  background: var(--night);
+}
+.stage-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stage-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--night) 8%, color-mix(in srgb, var(--night) 12%, transparent) 55%);
+}
+.stage-shade::before,
+.stage-shade::after {
+  position: absolute;
+  inset-inline: 0;
+  height: 18vh;
+  content: '';
+}
+.stage-shade::before {
+  top: 0;
+  background: linear-gradient(var(--night), transparent);
+}
+.stage-shade::after {
+  bottom: 0;
+  background: linear-gradient(transparent, var(--night));
+}
+.stage-room {
+  position: absolute;
+  inset: 7vh var(--side) 7vh 38%;
+  display: grid;
+  grid-template-rows: 1fr 0;
+  gap: 1.5rem;
+  transition: grid-template-rows 700ms ease;
+}
+.stage-room[data-timed] {
+  grid-template-rows: 1fr 14.5rem;
+}
+.stage-graph {
+  position: relative;
+  min-height: 0;
+}
+.stage-camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition: transform 1100ms cubic-bezier(0.3, 0, 0.1, 1);
+}
+.stage-timeline {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--ygg-border-radius-large);
+}
+.stage-timeline [class*='stats'] {
+  visibility: hidden;
+}
 /* The graph ends where its nodes do, which its dots would show. */
-:is(.along, .stage) [role='application'] { background-image: none; }
-.stage-camera section { animation: node-in 700ms 250ms cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
-.stage-camera svg path { animation: wire-in 900ms 450ms ease-out backwards; }
-@keyframes node-in { from { opacity: 0; scale: 0.85; } }
-@keyframes wire-in { from { opacity: 0; } }
+:is(.along, .stage) [role='application'] {
+  background-image: none;
+}
+.stage-camera section {
+  animation: node-in 700ms 250ms cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+}
+.stage-camera svg path {
+  animation: wire-in 900ms 450ms ease-out backwards;
+}
+@keyframes node-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+@keyframes wire-in {
+  from {
+    opacity: 0;
+  }
+}
 
-.steps { position: relative; margin: -100vh 0 0; padding: 0; list-style: none; pointer-events: none; }
-.steps li { display: grid; align-content: center; justify-items: start; gap: 1.25rem; width: min(30%, 27rem); min-height: 100vh; margin-inline-start: var(--side); opacity: 0.25; transition: opacity 400ms ease; }
-.steps li[data-now] { opacity: 1; }
-.steps button { margin-block-start: 0.5rem; pointer-events: auto; }
-.steps .steps-before { color: var(--ygg-text-muted); }
+.steps {
+  position: relative;
+  margin: -100vh 0 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.steps li {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.25rem;
+  width: min(30%, 27rem);
+  min-height: 100vh;
+  margin-inline-start: var(--side);
+  opacity: 0.25;
+  transition: opacity 400ms ease;
+}
+.steps li[data-now] {
+  opacity: 1;
+}
+.steps button {
+  margin-block-start: 0.5rem;
+  pointer-events: auto;
+}
+.steps .steps-before {
+  color: var(--ygg-text-muted);
+}
 
 /* ── The kinds of wire ── */
-.wire-list { display: grid; margin: 0; padding: 0; list-style: none; }
-.wire-list li { display: grid; grid-template-columns: 17rem minmax(0, 1fr); align-items: center; gap: 3.5rem; padding-block: 1.5rem; }
-.wire-preview { position: relative; height: 8.5rem; border-radius: var(--ygg-border-radius-large); background: var(--flow-stage); }
-.wire-preview > * { border-radius: inherit; }
+.wire-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wire-list li {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  align-items: center;
+  gap: 3.5rem;
+  padding-block: 1.5rem;
+}
+.wire-preview {
+  position: relative;
+  height: 8.5rem;
+  border-radius: var(--ygg-border-radius-large);
+  background: var(--flow-stage);
+}
+.wire-preview > * {
+  border-radius: inherit;
+}
 /* A wire runs out of each one, to its name. */
-.wire-preview::after { position: absolute; top: calc(50% - 1px); left: 100%; width: 3.5rem; height: 2px; background: var(--wire); content: ''; }
-.wire-words { position: relative; display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; gap: 1.5rem; padding-inline-start: 1.25rem; }
-.wire-words::before { position: absolute; top: calc(50% - 6px); left: -6px; width: 12px; height: 12px; border-radius: var(--ygg-border-radius-circle); background: var(--wire); content: ''; }
-.wire-list .wire-name { margin: 0; font-family: var(--display); font-size: 1.5rem; }
+.wire-preview::after {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 100%;
+  width: 3.5rem;
+  height: 2px;
+  background: var(--wire);
+  content: '';
+}
+.wire-words {
+  position: relative;
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 1.5rem;
+  padding-inline-start: 1.25rem;
+}
+.wire-words::before {
+  position: absolute;
+  top: calc(50% - 6px);
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ygg-border-radius-circle);
+  background: var(--wire);
+  content: '';
+}
+.wire-list .wire-name {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.5rem;
+}
 
 /* ── In and out, and the end ── */
-.in-out { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem clamp(3rem, 8vw, 7rem); }
-.ways dl { display: grid; gap: 1.75rem; margin: 2.25rem 0 0; }
-.ways dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 1.5rem; }
-.ways dt { color: var(--ygg-text-strong); font-weight: var(--ygg-font-weight-medium); line-height: 1.6; }
-.ways dd { margin: 0; line-height: 1.6; }
+.in-out {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem clamp(3rem, 8vw, 7rem);
+}
+.ways dl {
+  display: grid;
+  gap: 1.75rem;
+  margin: 2.25rem 0 0;
+}
+.ways dl > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 1.5rem;
+}
+.ways dt {
+  color: var(--ygg-text-strong);
+  font-weight: var(--ygg-font-weight-medium);
+  line-height: 1.6;
+}
+.ways dd {
+  margin: 0;
+  line-height: 1.6;
+}
 
-.last { display: grid; justify-items: start; gap: 1.75rem; padding-block: 8rem; }
-.last-title { font-size: clamp(3rem, 9vw, 8rem); font-weight: 700; line-height: 0.95; letter-spacing: -0.05em; }
+.last {
+  display: grid;
+  justify-items: start;
+  gap: 1.75rem;
+  padding-block: 8rem;
+}
+.last-title {
+  font-size: clamp(3rem, 9vw, 8rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
 
 @media (max-width: 60rem) {
-  .stage-room { inset: 5rem var(--side) 48vh; }
-  .stage-room[data-timed] { grid-template-rows: 1fr 0; }
-  .stage-shade { background: linear-gradient(transparent 20%, var(--night) 60%); }
-  .stage-picture { height: 62vh; }
-  .steps li { box-sizing: border-box; width: auto; align-content: end; margin-inline-end: var(--side); padding-block-end: 12vh; }
-  .in-out { grid-template-columns: 1fr; }
-  .wire-list li { grid-template-columns: 9rem minmax(0, 1fr); gap: 2rem; }
-  .wire-preview { height: 6rem; }
-  .wire-preview::after { width: 2rem; }
-  .wire-words { grid-template-columns: 1fr; gap: 0.35rem; }
-  .along { --room: 56vh; }
+  .stage-room {
+    inset: 5rem var(--side) 48vh;
+  }
+  .stage-room[data-timed] {
+    grid-template-rows: 1fr 0;
+  }
+  .stage-shade {
+    background: linear-gradient(transparent 20%, var(--night) 60%);
+  }
+  .stage-picture {
+    height: 62vh;
+  }
+  .steps li {
+    box-sizing: border-box;
+    width: auto;
+    align-content: end;
+    margin-inline-end: var(--side);
+    padding-block-end: 12vh;
+  }
+  .in-out {
+    grid-template-columns: 1fr;
+  }
+  .wire-list li {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .wire-preview {
+    height: 6rem;
+  }
+  .wire-preview::after {
+    width: 2rem;
+  }
+  .wire-words {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+  .along {
+    --room: 56vh;
+  }
 }
 @media (max-width: 40rem) {
-  .hero { padding-block-end: 7rem; }
-  .film-shade { background: linear-gradient(to top, var(--night), color-mix(in srgb, var(--night) 72%, transparent) 60%, transparent 85%); }
-  .page { padding-block-start: 4.5rem; }
+  .hero {
+    padding-block-end: 7rem;
+  }
+  .film-shade {
+    background: linear-gradient(
+      to top,
+      var(--night),
+      color-mix(in srgb, var(--night) 72%, transparent) 60%,
+      transparent 85%
+    );
+  }
+  .page {
+    padding-block-start: 4.5rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .stage-camera, .stage-room, .film-picture { transition: none; }
-  .stage-camera :is(section, path) { animation: none; }
+  html {
+    scroll-behavior: auto;
+  }
+  .stage-camera,
+  .stage-room,
+  .film-picture {
+    transition: none;
+  }
+  .stage-camera :is(section, path) {
+    animation: none;
+  }
 }

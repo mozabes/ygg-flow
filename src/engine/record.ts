@@ -1,4 +1,15 @@
-import { AudioBufferSource, BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH, VideoSample, VideoSampleSource, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec } from 'mediabunny';
+import {
+  AudioBufferSource,
+  BufferTarget,
+  CanvasSource,
+  Mp4OutputFormat,
+  Output,
+  QUALITY_HIGH,
+  VideoSample,
+  VideoSampleSource,
+  getFirstEncodableAudioCodec,
+  getFirstEncodableVideoCodec,
+} from 'mediabunny';
 import { HdrFrames, hdrCodec } from './hdr.ts';
 import type { FlowNode, Flow } from '../flow/types.ts';
 import type { Engine } from './engine.ts';
@@ -10,17 +21,31 @@ export const RATES = [24, 30, 60];
  * Makes an MP4 of the timeline, one frame after the other, however long each takes. Nodes forget what
  * they knew first, so the same project gives the same video.
  */
-export async function record(engine: Engine, flow: Flow, node: FlowNode, onShare: (share: number) => void, signal: AbortSignal): Promise<Blob> {
+export async function record(
+  engine: Engine,
+  flow: Flow,
+  node: FlowNode,
+  onShare: (share: number) => void,
+  signal: AbortSignal,
+): Promise<Blob> {
   // Most encoders want even sizes.
-  const width = flow.width & ~1, height = flow.height & ~1;
-  const fps = RATES[Number(node.settings.fps)] ?? 60, bitrate = Number(node.settings.quality) * 1e6;
-  const isHdr = !!node.settings.hdr, wide = isHdr ? await hdrCodec(width, height, bitrate, fps) : null, peak = Number(node.settings.bright ?? 4);
+  const width = flow.width & ~1;
+  const height = flow.height & ~1;
+  const fps = RATES[Number(node.settings.fps)] ?? 60;
+  const bitrate = Number(node.settings.quality) * 1e6;
+  const isHdr = !!node.settings.hdr;
+  const wide = isHdr ? await hdrCodec(width, height, bitrate, fps) : null;
+  const peak = Number(node.settings.bright ?? 4);
   if (isHdr && !wide) throw new Error('This browser can’t make an HDR video of that size.');
-  const codec = wide?.name ?? await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width, height, bitrate });
+  const codec =
+    wide?.name ?? (await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width, height, bitrate }));
   if (!codec) throw new Error('This browser can’t make a video of that size.');
-  const canvas = new OffscreenCanvas(width, height), context = engine.gpu.openCanvas(canvas);
+  const canvas = new OffscreenCanvas(width, height);
+  const context = engine.gpu.openCanvas(canvas);
   const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
-  const video = wide ? new VideoSampleSource({ codec, bitrate, fullCodecString: wide.config.codec }) : new CanvasSource(canvas, { codec, bitrate });
+  const video = wide
+    ? new VideoSampleSource({ codec, bitrate, fullCodecString: wide.config.codec })
+    : new CanvasSource(canvas, { codec, bitrate });
   const frames10 = wide && new HdrFrames(engine.gpu.device, width, height);
   output.addVideoTrack(video, { frameRate: fps });
   let audio: AudioBufferSource | null = null;
@@ -62,7 +87,8 @@ export async function record(engine: Engine, flow: Flow, node: FlowNode, onShare
         sample.close();
       }
       if (audio && (captured.left.length >= fps || i === frames - 1) && captured.left.length) {
-        const size = captured.left.reduce((n, it) => n + it.length, 0), buffer = new AudioBuffer({ length: size, numberOfChannels: 2, sampleRate: RATE });
+        const size = captured.left.reduce((n, it) => n + it.length, 0);
+        const buffer = new AudioBuffer({ length: size, numberOfChannels: 2, sampleRate: RATE });
         [captured.left, captured.right].forEach((list, c) => {
           let at = 0;
           for (const it of list.splice(0)) {

@@ -1,33 +1,117 @@
-/** Shapes as the engine gives them (`Shape::write` in `engine/src/shape.rt`), and the ygga animation that each one is. */
+/**
+ * Shapes as the engine gives them (`Shape::write` in `engine/src/shape.rt`), and the ygga animation that each one is.
+ */
 import {
-  AnimationT, FillRule, FilterItem, FilterT, GaussianBlurFilterT, MatteType, RepeaterShapeT, EllipseShapeT, FillShapeT, GroupShapeT, LayerContent, LayerT, PathShapeT, PathValue, PolystarShapeT, PolystarType, PrecompLayerT, PrecompT, RectShapeT, ScalarValue,
-  ColorValue, ShapeItem, ShapeLayerT, ShapeT, StaticColorT, StaticPathT, StaticScalarT, StaticVectorT, StrokeShapeT, TransformT, TrimShapeT, VectorValue, packAnimation,
+  AnimationT,
+  FillRule,
+  FilterItem,
+  FilterT,
+  GaussianBlurFilterT,
+  MatteType,
+  RepeaterShapeT,
+  EllipseShapeT,
+  FillShapeT,
+  GroupShapeT,
+  LayerContent,
+  LayerT,
+  PathShapeT,
+  PathValue,
+  PolystarShapeT,
+  PolystarType,
+  PrecompLayerT,
+  PrecompT,
+  RectShapeT,
+  ScalarValue,
+  ColorValue,
+  ShapeItem,
+  ShapeLayerT,
+  ShapeT,
+  StaticColorT,
+  StaticPathT,
+  StaticScalarT,
+  StaticVectorT,
+  StrokeShapeT,
+  TransformT,
+  TrimShapeT,
+  VectorValue,
+  packAnimation,
 } from 'ygg-animation';
 
-export interface Trim { start: number; end: number; shift: number; fillsToo: boolean }
-export interface Paint { isOutline: boolean; color: [number, number, number]; opacity: number; width: number; ends: number; corners: number; isEvenOdd: boolean }
-export interface Single { source: number[]; trims: Trim[]; paints: Paint[] }
+export interface Trim {
+  start: number;
+  end: number;
+  shift: number;
+  fillsToo: boolean;
+}
+export interface Paint {
+  isOutline: boolean;
+  color: [number, number, number];
+  opacity: number;
+  width: number;
+  ends: number;
+  corners: number;
+  isEvenOdd: boolean;
+}
+export interface Single {
+  source: number[];
+  trims: Trim[];
+  paints: Paint[];
+}
 /** The steps are down and not up, in heights of the picture. */
-export interface Repeat { count: number; x: number; y: number; turn: number; grow: number; fade: number }
+export interface Repeat {
+  count: number;
+  x: number;
+  y: number;
+  turn: number;
+  grow: number;
+  fade: number;
+}
 /** The first of the `copies` is moved by `first`. The second list of copies repeats what the first one made. */
-export interface Copies { place: [number, number, number]; first: [number, number]; copies: Repeat[]; shape: Shape }
-export interface Masked { isInverted: boolean; soft: number; masked: Shape; mask: Shape }
+export interface Copies {
+  place: [number, number, number];
+  first: [number, number];
+  copies: Repeat[];
+  shape: Shape;
+}
+export interface Masked {
+  isInverted: boolean;
+  soft: number;
+  masked: Shape;
+  mask: Shape;
+}
 /** The first layer is the lowest. */
-export interface Layers { layers: { blend: number; opacity: number; shape: Shape }[] }
+export interface Layers {
+  layers: { blend: number; opacity: number; shape: Shape }[];
+}
 export type Shape = Single | Layers | Copies | Masked;
 
 export function readShape(list: ArrayLike<number>): Shape {
   let at = 0;
-  const next = () => list[at++], many = <T>(make: () => T): T[] => Array.from({ length: next() }, make);
+  const next = () => list[at++];
+  const many = <T>(make: () => T): T[] => Array.from({ length: next() }, make);
   const read = (): Shape => {
     const what = next();
     if (what === 1) return { layers: many(() => ({ blend: next(), opacity: next(), shape: read() })) };
-    if (what === 2) return { place: [next(), next(), next()], first: [next(), next()], copies: many(() => ({ count: next(), x: next(), y: next(), turn: next(), grow: next(), fade: next() })), shape: read() };
+    if (what === 2)
+      return {
+        place: [next(), next(), next()],
+        first: [next(), next()],
+        copies: many(() => ({ count: next(), x: next(), y: next(), turn: next(), grow: next(), fade: next() })),
+        shape: read(),
+      };
     if (what === 3) return { isInverted: next() > 0, soft: next(), masked: read(), mask: read() };
     return {
       source: many(next),
       trims: many(() => ({ start: next(), end: next(), shift: next(), fillsToo: next() > 0 })),
-      paints: many(() => ({ isOutline: next() > 0, color: [next(), next(), next()], opacity: next(), width: next(), ends: next(), corners: next(), isEvenOdd: next() > 0 })),
+      paints: many(() => ({
+        isOutline: next() > 0,
+        color: [next(), next(), next()],
+        opacity: next(),
+        width: next(),
+        ends: next(),
+        corners: next(),
+        isEvenOdd: next() > 0,
+      })),
     };
   };
   return read();
@@ -47,28 +131,77 @@ function placed(x: number, y: number, turn: number, opacity = 1, size = 1): Tran
   return it;
 }
 
-/** The outlines of a shape around 0, 0, in pixels of a picture this high. The second says whether none of them is closed. */
+/**
+ * The outlines of a shape around 0, 0, in pixels of a picture this high. The second says whether none of them is
+ * closed.
+ */
 function outlines([what, , , , ...own]: number[], high: number): [ShapeT[], boolean] {
   switch (what) {
     case 0: {
       const [width, height, corners] = own;
-      return [[item(ShapeItem.RectShape, new RectShapeT(...vector(0, 0), ...vector(width * high, height * high), ...scalar((within(corners) * Math.min(width, height) * high) / 2)))], false];
+      return [
+        [
+          item(
+            ShapeItem.RectShape,
+            new RectShapeT(
+              ...vector(0, 0),
+              ...vector(width * high, height * high),
+              ...scalar((within(corners) * Math.min(width, height) * high) / 2),
+            ),
+          ),
+        ],
+        false,
+      ];
     }
-    case 1: return [[item(ShapeItem.EllipseShape, new EllipseShapeT(...vector(0, 0), ...vector(own[0] * high, own[1] * high)))], false];
+    case 1:
+      return [
+        [item(ShapeItem.EllipseShape, new EllipseShapeT(...vector(0, 0), ...vector(own[0] * high, own[1] * high)))],
+        false,
+      ];
     case 2: {
-      const [shape, points, size, inside, round] = own, far = (size * high) / 2;
-      return [[item(ShapeItem.PolystarShape, new PolystarShapeT(
-        shape === 1 ? PolystarType.Polygon : PolystarType.Star, ...vector(0, 0), ...scalar(Math.max(3, Math.round(points))), ...scalar(0), ...scalar(far), ...scalar(round * 100), ...scalar(far * inside), ...scalar(round * 100),
-      ))], false];
+      const [shape, points, size, inside, round] = own;
+      const far = (size * high) / 2;
+      return [
+        [
+          item(
+            ShapeItem.PolystarShape,
+            new PolystarShapeT(
+              shape === 1 ? PolystarType.Polygon : PolystarType.Star,
+              ...vector(0, 0),
+              ...scalar(Math.max(3, Math.round(points))),
+              ...scalar(0),
+              ...scalar(far),
+              ...scalar(round * 100),
+              ...scalar(far * inside),
+              ...scalar(round * 100),
+            ),
+          ),
+        ],
+        false,
+      ];
     }
     default: {
-      const [size, count, ...rest] = own, made: ShapeT[] = [];
-      let at = 0, isOpen = true;
+      const [size, count, ...rest] = own;
+      const made: ShapeT[] = [];
+      let at = 0;
+      let isOpen = true;
       for (let i = 0; i < count; i++) {
-        const [isClosed, corners] = [rest[at] > 0, rest[at + 1]], from = at + 2;
+        const [isClosed, corners] = [rest[at] > 0, rest[at + 1]];
+        const from = at + 2;
         at = from + corners * 6;
         if (isClosed) isOpen = false;
-        made.push(item(ShapeItem.PathShape, new PathShapeT(PathValue.StaticPath, new StaticPathT(rest.slice(from, at).map((it) => it * size * high), isClosed))));
+        made.push(
+          item(
+            ShapeItem.PathShape,
+            new PathShapeT(
+              PathValue.StaticPath,
+              new StaticPathT(
+                rest.slice(from, at).map((it) => it * size * high),
+                isClosed,
+              ),
+            ),
+          ),
+        );
       }
       return [made, isOpen];
     }
@@ -76,35 +209,74 @@ function outlines([what, , , , ...own]: number[], high: number): [ShapeT[], bool
 }
 
 function painted(it: Paint, high: number): ShapeT {
-  const color = [ColorValue.StaticColor, new StaticColorT(...it.color.map(within) as [number, number, number], 1)] as const, opacity = scalar(within(it.opacity) * 100);
+  const color = [
+    ColorValue.StaticColor,
+    new StaticColorT(...(it.color.map(within) as [number, number, number]), 1),
+  ] as const;
+  const opacity = scalar(within(it.opacity) * 100);
   return it.isOutline
-    ? item(ShapeItem.StrokeShape, new StrokeShapeT(...color, ...opacity, ...scalar(Math.max(0, it.width) * high), it.ends, it.corners))
-    : item(ShapeItem.FillShape, new FillShapeT(...color, ...opacity, it.isEvenOdd ? FillRule.EvenOdd : FillRule.NonZero));
+    ? item(
+        ShapeItem.StrokeShape,
+        new StrokeShapeT(...color, ...opacity, ...scalar(Math.max(0, it.width) * high), it.ends, it.corners),
+      )
+    : item(
+        ShapeItem.FillShape,
+        new FillShapeT(...color, ...opacity, it.isEvenOdd ? FillRule.EvenOdd : FillRule.NonZero),
+      );
 }
 
 /** One outline with its colors, as a group in the middle of what it draws. */
 function drawing(it: Single, wide: number, high: number): ShapeT {
-  const [, x, y, turn] = it.source, [paths, isOpen] = outlines(it.source, high);
+  const [, x, y, turn] = it.source;
+  const [paths, isOpen] = outlines(it.source, high);
   // What has no color yet is white, so that it can be seen.
-  const paints: Paint[] = it.paints.length ? it.paints : [{ isOutline: isOpen, color: [1, 1, 1], opacity: 1, width: 0.01, ends: 1, corners: 1, isEvenOdd: false }];
+  const paints: Paint[] = it.paints.length
+    ? it.paints
+    : [{ isOutline: isOpen, color: [1, 1, 1], opacity: 1, width: 0.01, ends: 1, corners: 1, isEvenOdd: false }];
   const groups: ShapeT[] = [];
   let last = '';
   // In a file the first is on top.
   for (const paint of [...paints].reverse()) {
-    const trims = it.trims.filter((t) => paint.isOutline || t.fillsToo), key = trims.map((t) => it.trims.indexOf(t)).join();
+    const trims = it.trims.filter((t) => paint.isOutline || t.fillsToo);
+    const key = trims.map((t) => it.trims.indexOf(t)).join();
     // Colors with the same trims share their outlines.
-    if (groups.length && key === last) (groups[groups.length - 1].item as GroupShapeT).shapes.push(painted(paint, high));
+    if (groups.length && key === last)
+      (groups[groups.length - 1].item as GroupShapeT).shapes.push(painted(paint, high));
     else {
-      groups.push(item(ShapeItem.GroupShape, new GroupShapeT([
-        ...paths, ...trims.map((t) => item(ShapeItem.TrimShape, new TrimShapeT(...scalar(within(t.start) * 100), ...scalar(within(t.end) * 100), ...scalar(t.shift * 360)))), painted(paint, high),
-      ], placed(0, 0, 0))));
+      groups.push(
+        item(
+          ShapeItem.GroupShape,
+          new GroupShapeT(
+            [
+              ...paths,
+              ...trims.map((t) =>
+                item(
+                  ShapeItem.TrimShape,
+                  new TrimShapeT(
+                    ...scalar(within(t.start) * 100),
+                    ...scalar(within(t.end) * 100),
+                    ...scalar(t.shift * 360),
+                  ),
+                ),
+              ),
+              painted(paint, high),
+            ],
+            placed(0, 0, 0),
+          ),
+        ),
+      );
     }
     last = key;
   }
-  return item(ShapeItem.GroupShape, new GroupShapeT(groups, placed((0.5 + x * 0.5) * wide, (0.5 - y * 0.5) * high, turn)));
+  return item(
+    ShapeItem.GroupShape,
+    new GroupShapeT(groups, placed((0.5 + x * 0.5) * wide, (0.5 - y * 0.5) * high, turn)),
+  );
 }
 
-/** All that is drawn of a shape as one list, with the first on top, or null if a part of it has to be blended or masked. */
+/**
+ * All that is drawn of a shape as one list, with the first on top, or null if a part of it has to be blended or masked.
+ */
 function plain(shape: Shape, wide: number, high: number): ShapeT[] | null {
   if ('source' in shape) return [drawing(shape, wide, high)];
   if ('masked' in shape) return null;
@@ -112,7 +284,11 @@ function plain(shape: Shape, wide: number, high: number): ShapeT[] | null {
     const all = shape.layers.map((it) => (it.blend === 0 && it.opacity >= 1 ? plain(it.shape, wide, high) : null));
     return all.every((it) => it !== null) ? all.reverse().flat() : null;
   }
-  const inside = plain(shape.shape, wide, high), { place: [x, y, turn], first } = shape;
+  const inside = plain(shape.shape, wide, high);
+  const {
+    place: [x, y, turn],
+    first,
+  } = shape;
   if (!inside) return null;
   const repeats = shape.copies.map((it) => {
     const made = new RepeaterShapeT();
@@ -122,8 +298,16 @@ function plain(shape: Shape, wide: number, high: number): ShapeT[] | null {
     [made.endOpacityType, made.endOpacity] = scalar(it.count > 1 ? within(it.fade) * 100 : 100);
     return item(ShapeItem.RepeaterShape, made);
   });
-  const moved = item(ShapeItem.GroupShape, new GroupShapeT(inside, placed(first[0] * high - wide / 2, first[1] * high - high / 2, 0)));
-  return [item(ShapeItem.GroupShape, new GroupShapeT([moved, ...repeats], placed((0.5 + x * 0.5) * wide, (0.5 - y * 0.5) * high, turn)))];
+  const moved = item(
+    ShapeItem.GroupShape,
+    new GroupShapeT(inside, placed(first[0] * high - wide / 2, first[1] * high - high / 2, 0)),
+  );
+  return [
+    item(
+      ShapeItem.GroupShape,
+      new GroupShapeT([moved, ...repeats], placed((0.5 + x * 0.5) * wide, (0.5 - y * 0.5) * high, turn)),
+    ),
+  ];
 }
 
 /** Where each copy goes, with the first on top, for shapes that a repeater can't take. */
@@ -131,16 +315,36 @@ function places({ place: [x, y, turn], first, copies }: Copies, wide: number, hi
   type Place = { x: number; y: number; turn: number; size: number; opacity: number };
   const moved = (it: Place, dx: number, dy: number) => {
     const a = (it.turn * Math.PI) / 180;
-    return { ...it, x: it.x + it.size * (dx * Math.cos(a) - dy * Math.sin(a)), y: it.y + it.size * (dx * Math.sin(a) + dy * Math.cos(a)) };
+    return {
+      ...it,
+      x: it.x + it.size * (dx * Math.cos(a) - dy * Math.sin(a)),
+      y: it.y + it.size * (dx * Math.sin(a) + dy * Math.cos(a)),
+    };
   };
   let all: Place[] = [{ x: 0, y: 0, turn: 0, size: 1, opacity: 1 }];
-  for (const it of copies) all = Array.from({ length: it.count }, (_, k) => {
-    const step: Place = { x: it.x * k * high, y: it.y * k * high, turn: it.turn * k, size: it.grow ** k, opacity: it.count > 1 ? 1 + (within(it.fade) - 1) * (k / (it.count - 1)) : 1 };
-    return all.map((p) => ({ ...moved(step, p.x, p.y), turn: step.turn + p.turn, size: step.size * p.size, opacity: step.opacity * p.opacity }));
-  }).flat();
+  for (const it of copies)
+    all = Array.from({ length: it.count }, (_, k) => {
+      const step: Place = {
+        x: it.x * k * high,
+        y: it.y * k * high,
+        turn: it.turn * k,
+        size: it.grow ** k,
+        opacity: it.count > 1 ? 1 + (within(it.fade) - 1) * (k / (it.count - 1)) : 1,
+      };
+      return all.map((p) => ({
+        ...moved(step, p.x, p.y),
+        turn: step.turn + p.turn,
+        size: step.size * p.size,
+        opacity: step.opacity * p.opacity,
+      }));
+    }).flat();
   const whole: Place = { x: (0.5 + x * 0.5) * wide, y: (0.5 - y * 0.5) * high, turn, size: 1, opacity: 1 };
   return all.map((p) => {
-    const at = moved({ ...moved(whole, p.x, p.y), turn: turn + p.turn, size: p.size, opacity: p.opacity }, first[0] * high - wide / 2, first[1] * high - high / 2);
+    const at = moved(
+      { ...moved(whole, p.x, p.y), turn: turn + p.turn, size: p.size, opacity: p.opacity },
+      first[0] * high - wide / 2,
+      first[1] * high - high / 2,
+    );
     return placed(at.x, at.y, at.turn, at.opacity, at.size);
   });
 }
@@ -155,7 +359,8 @@ export function animationOf(shape: Shape, wide: number, high: number): Animation
   };
   /** The lowest first, though in a file the first is on top. */
   const layers = (shape: Shape, blend = 0, opacity = 1): LayerT[] => {
-    if ('source' in shape) return [layerOf(LayerContent.ShapeLayer, new ShapeLayerT([drawing(shape, wide, high)]), blend, opacity)];
+    if ('source' in shape)
+      return [layerOf(LayerContent.ShapeLayer, new ShapeLayerT([drawing(shape, wide, high)]), blend, opacity)];
     const inside = 'layers' in shape ? together(shape) : 'masked' in shape ? masked(shape) : copied(shape);
     if (blend === 0 && opacity >= 1) return inside;
     return [alone(inside, blend, opacity)];
@@ -185,15 +390,18 @@ export function animationOf(shape: Shape, wide: number, high: number): Animation
     if (list) return [layerOf(LayerContent.ShapeLayer, new ShapeLayerT(list), 0, 1)];
     alone(layers(shape.shape));
     const which = it.precomps.length - 1;
-    return places(shape, wide, high).reverse().map((place) => {
-      const layer = layerOf(LayerContent.PrecompLayer, new PrecompLayerT(which), 0, 1);
-      layer.transform = place;
-      return layer;
-    });
+    return places(shape, wide, high)
+      .reverse()
+      .map((place) => {
+        const layer = layerOf(LayerContent.PrecompLayer, new PrecompLayerT(which), 0, 1);
+        layer.transform = place;
+        return layer;
+      });
   };
   const masked = ({ masked: shape, mask, isInverted, soft }: Masked) => {
     const one = (all: LayerT[]) => (all.length === 1 && all[0].blendMode === 0 ? all[0] : alone(all));
-    const shown = one(layers(shape)), over = one(layers(mask));
+    const shown = one(layers(shape));
+    const over = one(layers(mask));
     shown.matteType = isInverted ? MatteType.InvertedAlpha : MatteType.Alpha;
     over.isMatteSource = true;
     if (soft > 0) {
@@ -208,8 +416,12 @@ export function animationOf(shape: Shape, wide: number, high: number): Animation
   return it;
 }
 function numbered(layers: LayerT[]): LayerT[] {
-  layers.forEach((it, i) => { it.index = i + 1; it.uid = i + 1; });
+  layers.forEach((it, i) => {
+    it.index = i + 1;
+    it.uid = i + 1;
+  });
   return layers;
 }
 
-export const fileOf = (shape: Shape, wide: number, high: number): Uint8Array => packAnimation(animationOf(shape, wide, high));
+export const fileOf = (shape: Shape, wide: number, high: number): Uint8Array =>
+  packAnimation(animationOf(shape, wide, high));

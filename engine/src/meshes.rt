@@ -1,10 +1,10 @@
 //! The nodes that make and change meshes.
 
 use crate::kinds::*;
-use crate::maths::{self, TURN, Vec3, cross, minus, unit};
-use crate::scene::LIGHTS;
-use crate::value::{Copy1, Geometry, Light, Mesh, ONE, PLAIN, Part, Point, Stuff, Vertex, Shaded};
+use crate::maths::{self, cross, minus, unit, Vec3, TURN};
 use crate::points::{Near, Place};
+use crate::scene::LIGHTS;
+use crate::value::{Copy1, Geometry, Light, Mesh, Part, Point, Shaded, Stuff, Vertex, ONE, PLAIN};
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -65,21 +65,29 @@ pub fn shape(now: &[f32]) -> Mesh {
     let (w, h, d) = (now[shapes::WIDTH] * 0.5, now[shapes::HEIGHT] * 0.5, now[shapes::DEPTH] * 0.5);
     let detail = now[shapes::DETAIL].max(3.0) as usize;
     let around = |u: f32| (maths::cos(u * TURN), maths::sin(u * TURN));
-    let lid = |y: f32, up: bool| sheet(detail, 1, |u, v| {
-        let (c, s) = around(if up { 1.0 - u } else { u });
-        [c * v * w, y, s * v * d]
-    });
+    let lid = |y: f32, up: bool| {
+        sheet(detail, 1, |u, v| {
+            let (c, s) = around(if up { 1.0 - u } else { u });
+            [c * v * w, y, s * v * d]
+        })
+    };
     let mut it = match now[shapes::SHAPE] as u32 {
         0 => {
             // The sides are split, so that a Deform has something to bend.
             let n = (detail / 4).max(1);
-            let side = |f: fn(f32, f32) -> Vec3| sheet(n, n, |u, v| {
-                let at = f(2.0 * u - 1.0, 2.0 * v - 1.0);
-                [at[0] * w, at[1] * h, at[2] * d]
-            });
+            let side = |f: fn(f32, f32) -> Vec3| {
+                sheet(n, n, |u, v| {
+                    let at = f(2.0 * u - 1.0, 2.0 * v - 1.0);
+                    [at[0] * w, at[1] * h, at[2] * d]
+                })
+            };
             joined(vec![
-                side(|x, y| [x, -y, 1.0]), side(|x, y| [-x, -y, -1.0]), side(|x, y| [1.0, -y, -x]),
-                side(|x, y| [-1.0, -y, x]), side(|x, y| [x, 1.0, y]), side(|x, y| [x, -1.0, -y]),
+                side(|x, y| [x, -y, 1.0]),
+                side(|x, y| [-x, -y, -1.0]),
+                side(|x, y| [1.0, -y, -x]),
+                side(|x, y| [-1.0, -y, x]),
+                side(|x, y| [x, 1.0, y]),
+                side(|x, y| [x, -1.0, -y]),
             ])
         }
         1 => sheet(2 * detail, detail, |u, v| {
@@ -95,8 +103,21 @@ pub fn shape(now: &[f32]) -> Mesh {
                 [c * far * w, up * thick * h * 0.5, s * far * d]
             })
         }
-        3 => joined(vec![sheet(detail, 1, |u, v| { let (c, s) = around(-u); [c * w, h * (1.0 - 2.0 * v), s * d] }), lid(h, false), lid(-h, true)]),
-        4 => joined(vec![sheet(detail, detail / 2, |u, v| { let (c, s) = around(-u); [c * w * v, h * (1.0 - 2.0 * v), s * d * v] }), lid(-h, true)]),
+        3 => joined(vec![
+            sheet(detail, 1, |u, v| {
+                let (c, s) = around(-u);
+                [c * w, h * (1.0 - 2.0 * v), s * d]
+            }),
+            lid(h, false),
+            lid(-h, true),
+        ]),
+        4 => joined(vec![
+            sheet(detail, detail / 2, |u, v| {
+                let (c, s) = around(-u);
+                [c * w * v, h * (1.0 - 2.0 * v), s * d * v]
+            }),
+            lid(-h, true),
+        ]),
         _ => sheet(detail, detail, |u, v| [(2.0 * u - 1.0) * w, 0.0, (2.0 * v - 1.0) * d]),
     };
     straighten(&mut it);
@@ -111,8 +132,10 @@ pub fn shape(now: &[f32]) -> Mesh {
 
 /// A mesh from the page: 8 numbers for each corner, moved to the middle and scaled to a size.
 pub fn model(numbers: &[f32], indices: &[u32], size: f32) -> Mesh {
-    let mut vertices: Vec<Vertex> = numbers.chunks(8)
-        .map(|n| Vertex { at: [n[0], n[1], n[2]], normal: [n[3], n[4], n[5]], uv: [n[6], n[7]] }).collect();
+    let mut vertices: Vec<Vertex> = numbers
+        .chunks(8)
+        .map(|n| Vertex { at: [n[0], n[1], n[2]], normal: [n[3], n[4], n[5]], uv: [n[6], n[7]] })
+        .collect();
     let (mut low, mut high) = ([f32::MAX; 3], [f32::MIN; 3]);
     for v in &vertices {
         for k in 0..3 {
@@ -149,56 +172,105 @@ pub fn deform(now: &[f32], mesh: &Mesh, time: f32) -> Mesh {
                 let (c, s) = (maths::cos(angle), maths::sin(angle));
                 [at[0] * c - at[2] * s, at[1], at[0] * s + at[2] * c]
             }
-            2 => [at[0], at[1] + amount * 0.5 * maths::sin(at[0] * scale * 2.0 + t * 3.0) * maths::cos(at[2] * scale * 2.0 + t * 2.0), at[2]],
+            2 => [
+                at[0],
+                at[1]
+                    + amount
+                        * 0.5
+                        * maths::sin(at[0] * scale * 2.0 + t * 3.0)
+                        * maths::cos(at[2] * scale * 2.0 + t * 2.0),
+                at[2],
+            ],
             _ => {
                 let round = unit(at);
                 [0, 1, 2].map(|k| maths::mix(at[k], round[k] * 0.6, amount))
             }
         }
     };
-    let parts = mesh.parts.iter().map(|part| {
-        let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: bent(v.at), ..*v }).collect();
-        let mut it = Geometry::new(vertices, part.geometry.indices.clone());
-        straighten(&mut it);
-        Part { geometry: Rc::new(it), ..part.clone() }
-    }).collect();
+    let parts = mesh
+        .parts
+        .iter()
+        .map(|part| {
+            let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: bent(v.at), ..*v }).collect();
+            let mut it = Geometry::new(vertices, part.geometry.indices.clone());
+            straighten(&mut it);
+            Part { geometry: Rc::new(it), ..part.clone() }
+        })
+        .collect();
     Mesh { parts, lights: mesh.lights.clone() }
 }
 
 pub fn copies(now: &[f32], mesh: &Mesh, points: &[Point], time: f32) -> Mesh {
     let size = now[copies::SIZE];
     let stands = now[copies::STAND] > 0.5;
-    let all: Vec<Copy1> = points.iter().filter(|it| it.size > 0.0).map(|it| {
-        let s = size * it.size;
-        let faces = if now[copies::FACE] > 0.5 { (-it.speed[0]).atan2(-it.speed[2]) } else { 0.0 };
-        let turn = faces + TURN * (time * now[copies::SPIN] + it.random * now[copies::VARY]);
-        // A bar is centered between the floor and its point.
-        let (y, tall) = if stands { (it.at[1] * 0.5, it.at[1].abs().max(0.002)) } else { (it.at[1], s) };
-        Copy1 { at: [it.at[0], y, it.at[2]], turn, scale: [s, tall, s], own: 1.0, color: it.color }
-    }).collect();
+    let all: Vec<Copy1> = points
+        .iter()
+        .filter(|it| it.size > 0.0)
+        .map(|it| {
+            let s = size * it.size;
+            let faces = if now[copies::FACE] > 0.5 { (-it.speed[0]).atan2(-it.speed[2]) } else { 0.0 };
+            let turn = faces + TURN * (time * now[copies::SPIN] + it.random * now[copies::VARY]);
+            // A bar is centered between the floor and its point.
+            let (y, tall) = if stands { (it.at[1] * 0.5, it.at[1].abs().max(0.002)) } else { (it.at[1], s) };
+            Copy1 { at: [it.at[0], y, it.at[2]], turn, scale: [s, tall, s], own: 1.0, color: it.color }
+        })
+        .collect();
     let all = Rc::new(all);
-    let lights = points.iter().filter(|it| it.size > 0.0).take(LIGHTS).flat_map(|p| mesh.lights.iter().map(move |it| Light { at: [0, 1, 2].map(|k| it.at[k] * size * p.size + p.at[k]), ..*it })).collect();
+    let lights = points
+        .iter()
+        .filter(|it| it.size > 0.0)
+        .take(LIGHTS)
+        .flat_map(|p| {
+            mesh.lights.iter().map(move |it| Light { at: [0, 1, 2].map(|k| it.at[k] * size * p.size + p.at[k]), ..*it })
+        })
+        .collect();
     Mesh { parts: mesh.parts.iter().map(|it| Part { copies: all.clone(), ..it.clone() }).collect(), lights }
 }
 
 pub fn moved(now: &[f32], mesh: &Mesh) -> Mesh {
     let place = Place::of(now);
-    let parts = mesh.parts.iter().map(|part| {
-        // One mesh is turned itself. Of many copies, their places are, as each one can only turn around.
-        if part.copies.len() == 1 && part.copies[0].at == [0.0; 3] && part.copies[0].turn == 0.0 && part.copies[0].scale == [1.0; 3] {
-            let vertices = part.geometry.vertices.iter().map(|v| Vertex { at: place.at(v.at), normal: place.turned(v.normal), uv: v.uv }).collect();
-            Part { geometry: Rc::new(Geometry::new(vertices, part.geometry.indices.clone())), ..part.clone() }
-        } else {
-            let copies = part.copies.iter().map(|c| Copy1 { at: place.at(c.at), turn: c.turn + place.around, scale: c.scale.map(|x| x * place.scale), ..*c }).collect();
-            Part { copies: Rc::new(copies), ..part.clone() }
-        }
-    }).collect();
-    let lights = mesh.lights.iter().map(|it| Light { at: place.at(it.at), from: place.turned(it.from), ..*it }).collect();
+    let parts = mesh
+        .parts
+        .iter()
+        .map(|part| {
+            // One mesh is turned itself. Of many copies, their places are, as each one can only turn around.
+            if part.copies.len() == 1
+                && part.copies[0].at == [0.0; 3]
+                && part.copies[0].turn == 0.0
+                && part.copies[0].scale == [1.0; 3]
+            {
+                let vertices = part
+                    .geometry
+                    .vertices
+                    .iter()
+                    .map(|v| Vertex { at: place.at(v.at), normal: place.turned(v.normal), uv: v.uv })
+                    .collect();
+                Part { geometry: Rc::new(Geometry::new(vertices, part.geometry.indices.clone())), ..part.clone() }
+            } else {
+                let copies = part
+                    .copies
+                    .iter()
+                    .map(|c| Copy1 {
+                        at: place.at(c.at),
+                        turn: c.turn + place.around,
+                        scale: c.scale.map(|x| x * place.scale),
+                        ..*c
+                    })
+                    .collect();
+                Part { copies: Rc::new(copies), ..part.clone() }
+            }
+        })
+        .collect();
+    let lights =
+        mesh.lights.iter().map(|it| Light { at: place.at(it.at), from: place.turned(it.from), ..*it }).collect();
     Mesh { parts, lights }
 }
 
 pub fn together(all: &[Rc<Mesh>]) -> Mesh {
-    Mesh { parts: all.iter().flat_map(|it| it.parts.iter().cloned()).collect(), lights: all.iter().flat_map(|it| it.lights.iter().copied()).collect() }
+    Mesh {
+        parts: all.iter().flat_map(|it| it.parts.iter().cloned()).collect(),
+        lights: all.iter().flat_map(|it| it.lights.iter().copied()).collect(),
+    }
 }
 
 /// A line as two thin sheets that cross, which can be seen from everywhere.
@@ -244,21 +316,37 @@ pub fn links(now: &[f32], points: &[Point]) -> Mesh {
         }
     }
     let color = [now[links::COLOR], now[links::COLOR + 1], now[links::COLOR + 2], 1.0];
-    Mesh { parts: vec![Part { copies: Rc::new(vec![Copy1 { own: 1.0, color, ..ONE }]), ..Part::of(Geometry::new(vertices, indices)) }], ..Mesh::default() }
+    Mesh {
+        parts: vec![Part {
+            copies: Rc::new(vec![Copy1 { own: 1.0, color, ..ONE }]),
+            ..Part::of(Geometry::new(vertices, indices))
+        }],
+        ..Mesh::default()
+    }
 }
 
 pub fn wireframe(now: &[f32], mesh: &Mesh) -> Mesh {
-    let parts = mesh.parts.iter().map(|part| {
-        let (mut vertices, mut indices, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
-        for t in part.geometry.indices.chunks(3) {
-            for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
-                if seen.len() < LINES && seen.insert((a.min(b), a.max(b))) {
-                    line(part.geometry.vertices[a as usize].at, part.geometry.vertices[b as usize].at, now[wireframe::WIDTH], &mut vertices, &mut indices);
+    let parts = mesh
+        .parts
+        .iter()
+        .map(|part| {
+            let (mut vertices, mut indices, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+            for t in part.geometry.indices.chunks(3) {
+                for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                    if seen.len() < LINES && seen.insert((a.min(b), a.max(b))) {
+                        line(
+                            part.geometry.vertices[a as usize].at,
+                            part.geometry.vertices[b as usize].at,
+                            now[wireframe::WIDTH],
+                            &mut vertices,
+                            &mut indices,
+                        );
+                    }
                 }
             }
-        }
-        Part { geometry: Rc::new(Geometry::new(vertices, indices)), ..part.clone() }
-    }).collect();
+            Part { geometry: Rc::new(Geometry::new(vertices, indices)), ..part.clone() }
+        })
+        .collect();
     Mesh { parts, lights: mesh.lights.clone() }
 }
 
@@ -267,12 +355,20 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
     let (count, sides) = ((now[tube::COUNT].max(1.0) as usize).min(500), now[tube::SIDES].max(3.0) as usize);
     let closed = now[tube::CLOSED] > 0.5;
     let mut parts = Vec::new();
-    let circle: Vec<[f32; 2]> = (0..=sides).map(|s| s as f32 / sides as f32 * TURN).map(|it| [maths::cos(it), maths::sin(it)]).collect();
+    let circle: Vec<[f32; 2]> =
+        (0..=sides).map(|s| s as f32 / sides as f32 * TURN).map(|it| [maths::cos(it), maths::sin(it)]).collect();
     for k in 0..count {
         let mut path: Vec<&Point> = Vec::new();
         for it in points.iter().skip(k).step_by(count).take(4000) {
             // A point in the same place has no direction.
-            if path.last().map(|last| { let gap = minus(it.at, last.at); maths::dot(gap, gap) > 1e-9 }).unwrap_or(true) {
+            if path
+                .last()
+                .map(|last| {
+                    let gap = minus(it.at, last.at);
+                    maths::dot(gap, gap) > 1e-9
+                })
+                .unwrap_or(true)
+            {
                 path.push(it);
             }
         }
@@ -282,10 +378,15 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
         let n = path.len();
         let mut side: Vec3 = [0.0; 3];
         let rings = if closed && n > 2 { n + 1 } else { n };
-        let (mut vertices, mut indices) = (Vec::with_capacity(rings * (sides + 1)), Vec::with_capacity(rings * sides * 6));
+        let (mut vertices, mut indices) =
+            (Vec::with_capacity(rings * (sides + 1)), Vec::with_capacity(rings * sides * 6));
         for r in 0..rings {
             let i = r % n;
-            let (before, after) = if closed && n > 2 { ((i + n - 1) % n, (i + 1) % n) } else { (i.saturating_sub(1), (i + 1).min(n - 1)) };
+            let (before, after) = if closed && n > 2 {
+                ((i + n - 1) % n, (i + 1) % n)
+            } else {
+                (i.saturating_sub(1), (i + 1).min(n - 1))
+            };
             let way = unit(minus(path[after].at, path[before].at));
             // The side is carried along, so that the tube doesn't twist.
             if r == 0 {
@@ -299,7 +400,11 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
             for s in 0..=sides {
                 let [c, d] = circle[s];
                 let normal = [0, 1, 2].map(|k| side[k] * c + up[k] * d);
-                vertices.push(Vertex { at: [0, 1, 2].map(|k| path[i].at[k] + normal[k] * far), normal, uv: [s as f32 / sides as f32, r as f32 / rings as f32] });
+                vertices.push(Vertex {
+                    at: [0, 1, 2].map(|k| path[i].at[k] + normal[k] * far),
+                    normal,
+                    uv: [s as f32 / sides as f32, r as f32 / rings as f32],
+                });
             }
         }
         let row = sides as u32 + 1;
@@ -310,7 +415,10 @@ pub fn tube(now: &[f32], points: &[Point]) -> Mesh {
             }
         }
         let c = path[0].color;
-        parts.push(Part { copies: Rc::new(vec![Copy1 { own: 1.0, color: [c[0], c[1], c[2], 1.0], ..ONE }]), ..Part::of(Geometry::new(vertices, indices)) });
+        parts.push(Part {
+            copies: Rc::new(vec![Copy1 { own: 1.0, color: [c[0], c[1], c[2], 1.0], ..ONE }]),
+            ..Part::of(Geometry::new(vertices, indices))
+        });
     }
     Mesh { parts, ..Mesh::default() }
 }
@@ -322,19 +430,41 @@ pub fn wrapped(mesh: &Mesh, image: u32) -> Mesh {
 
 /// The same mesh, raised by an image. The graphics card does that, so it can be as fine as the image is.
 pub fn raised(now: &[f32], mesh: &Mesh, image: u32) -> Mesh {
-    let parts = mesh.parts.iter().map(|it| Part { raised_by: image, stuff: Stuff { relief: now[relief::AMOUNT], level: now[relief::LEVEL], ..it.stuff }, ..it.clone() }).collect();
+    let parts = mesh
+        .parts
+        .iter()
+        .map(|it| Part {
+            raised_by: image,
+            stuff: Stuff { relief: now[relief::AMOUNT], level: now[relief::LEVEL], ..it.stuff },
+            ..it.clone()
+        })
+        .collect();
     Mesh { parts, lights: mesh.lights.clone() }
 }
 
 /// The same mesh, as a mirror of an image that was filmed for it.
 pub fn mirroring(now: &[f32], mesh: &Mesh, image: u32) -> Mesh {
-    let parts = mesh.parts.iter().map(|it| Part { mirrors: image, stuff: Stuff { mirror: now[reflect::AMOUNT], bend: now[reflect::BEND], ..it.stuff }, ..it.clone() }).collect();
+    let parts = mesh
+        .parts
+        .iter()
+        .map(|it| Part {
+            mirrors: image,
+            stuff: Stuff { mirror: now[reflect::AMOUNT], bend: now[reflect::BEND], ..it.stuff },
+            ..it.clone()
+        })
+        .collect();
     Mesh { parts, lights: mesh.lights.clone() }
 }
 
 /// `lines` are outlines with whether they are closed, in heights of the picture and down. `rows` keeps how uneven each
 /// ring is, by its number: a ring stays the same while a route goes by.
-pub fn sweep(now: &[f32], lines: &[(bool, Vec<[f64; 2]>)], points: &[Point], made_with: &mut Vec<f32>, rows: &mut Vec<f32>) -> Mesh {
+pub fn sweep(
+    now: &[f32],
+    lines: &[(bool, Vec<[f64; 2]>)],
+    points: &[Point],
+    made_with: &mut Vec<f32>,
+    rows: &mut Vec<f32>,
+) -> Mesh {
     use sweep::*;
     let corners = now[CORNERS].max(2.0).min(400.0) as usize;
     let points = &points[..points.len().min(200_000 / corners)];
@@ -344,7 +474,10 @@ pub fn sweep(now: &[f32], lines: &[(bool, Vec<[f64; 2]>)], points: &[Point], mad
     let n = points.len();
     // Room for each number of a ring. Where they are wider apart, some are left out.
     let room = n.max(1024);
-    let step = { let d = minus(points[1].at, points[0].at); maths::dot(d, d).sqrt().max(1e-4) };
+    let step = {
+        let d = minus(points[1].at, points[0].at);
+        maths::dot(d, d).sqrt().max(1e-4)
+    };
     let uneven = now[UNEVEN];
     // Each row has its number first, and then a value for each corner of each line.
     let wide = 1 + corners + 1;
@@ -358,7 +491,8 @@ pub fn sweep(now: &[f32], lines: &[(bool, Vec<[f64; 2]>)], points: &[Point], mad
     let mut parts = Vec::new();
     for (l, (is_closed, line)) in lines.iter().enumerate() {
         // The same distance between all corners.
-        let mut line: Vec<[f32; 2]> = line.iter().map(|p| [p[0] as f32 * now[SIZE], -p[1] as f32 * now[SIZE]]).collect();
+        let mut line: Vec<[f32; 2]> =
+            line.iter().map(|p| [p[0] as f32 * now[SIZE], -p[1] as f32 * now[SIZE]]).collect();
         if *is_closed && line.first() != line.last() {
             line.push(line[0]);
         }
@@ -372,21 +506,30 @@ pub fn sweep(now: &[f32], lines: &[(bool, Vec<[f64; 2]>)], points: &[Point], mad
             continue;
         }
         let mut k = 0;
-        let ring: Vec<[f32; 2]> = (0..=corners).map(|c| {
-            let at = long * c as f32 / corners as f32;
-            while k + 2 < far.len() && far[k + 1] < at {
-                k += 1;
-            }
-            let t = ((at - far[k]) / (far[k + 1] - far[k]).max(1e-6)).min(1.0);
-            [maths::mix(line[k][0], line[k + 1][0], t), maths::mix(line[k][1], line[k + 1][1], t)]
-        }).collect();
-        let out: Vec<[f32; 2]> = (0..=corners).map(|c| {
-            let (before, after) = if *is_closed && (c == 0 || c == corners) { (corners - 1, 1) } else { (c.saturating_sub(1), (c + 1).min(corners)) };
-            let (x, y) = (ring[after][0] - ring[before][0], ring[after][1] - ring[before][1]);
-            let size = (x * x + y * y).sqrt().max(1e-6);
-            [-y / size, x / size]
-        }).collect();
-        let (mut vertices, mut indices) = (Vec::with_capacity(n * (corners + 1)), Vec::with_capacity((n - 1) * corners * 6));
+        let ring: Vec<[f32; 2]> = (0..=corners)
+            .map(|c| {
+                let at = long * c as f32 / corners as f32;
+                while k + 2 < far.len() && far[k + 1] < at {
+                    k += 1;
+                }
+                let t = ((at - far[k]) / (far[k + 1] - far[k]).max(1e-6)).min(1.0);
+                [maths::mix(line[k][0], line[k + 1][0], t), maths::mix(line[k][1], line[k + 1][1], t)]
+            })
+            .collect();
+        let out: Vec<[f32; 2]> = (0..=corners)
+            .map(|c| {
+                let (before, after) = if *is_closed && (c == 0 || c == corners) {
+                    (corners - 1, 1)
+                } else {
+                    (c.saturating_sub(1), (c + 1).min(corners))
+                };
+                let (x, y) = (ring[after][0] - ring[before][0], ring[after][1] - ring[before][1]);
+                let size = (x * x + y * y).sqrt().max(1e-6);
+                [-y / size, x / size]
+            })
+            .collect();
+        let (mut vertices, mut indices) =
+            (Vec::with_capacity(n * (corners + 1)), Vec::with_capacity((n - 1) * corners * 6));
         let mut along = 0.0;
         let mut number = first;
         for (r, it) in points.iter().enumerate() {
@@ -408,15 +551,26 @@ pub fn sweep(now: &[f32], lines: &[(bool, Vec<[f64; 2]>)], points: &[Point], mad
                 for c in 0..=corners {
                     let around = c as f32 / corners as f32;
                     // A closed one has to end as it starts.
-                    let (x, y) = if *is_closed { let far = long / now[SCALE].max(0.01) / TURN; (maths::cos(around * TURN) * far, maths::sin(around * TURN) * far) } else { (around * long / now[SCALE].max(0.01), 0.0) };
-                    row[1 + c] = maths::noise(x + seed, y, along) + 0.45 * maths::noise(x * 2.1 + seed, y * 2.1 + 5.0, along * 2.1) + 0.2 * maths::noise(x * 4.7 + seed, y * 4.7 + 9.0, along * 4.7);
+                    let (x, y) = if *is_closed {
+                        let far = long / now[SCALE].max(0.01) / TURN;
+                        (maths::cos(around * TURN) * far, maths::sin(around * TURN) * far)
+                    } else {
+                        (around * long / now[SCALE].max(0.01), 0.0)
+                    };
+                    row[1 + c] = maths::noise(x + seed, y, along)
+                        + 0.45 * maths::noise(x * 2.1 + seed, y * 2.1 + 5.0, along * 2.1)
+                        + 0.2 * maths::noise(x * 4.7 + seed, y * 4.7 + 9.0, along * 4.7);
                 }
             }
             let v = -(now[SLIDE] + along) / now[TILE].max(0.01);
             for c in 0..=corners {
                 let push = if uneven > 0.0 { row[1 + c] * uneven } else { 0.0 };
                 let (x, y) = (ring[c][0] * it.size + out[c][0] * push, ring[c][1] * it.size + out[c][1] * push);
-                vertices.push(Vertex { at: [0, 1, 2].map(|k| it.at[k] + side[k] * x + up[k] * y), normal: [0.0; 3], uv: [c as f32 / corners as f32, v] });
+                vertices.push(Vertex {
+                    at: [0, 1, 2].map(|k| it.at[k] + side[k] * x + up[k] * y),
+                    normal: [0.0; 3],
+                    uv: [c as f32 / corners as f32, v],
+                });
             }
         }
         let row = corners as u32 + 1;
@@ -436,14 +590,50 @@ pub fn sweep(now: &[f32], lines: &[(bool, Vec<[f64; 2]>)], points: &[Point], mad
 /// The same mesh, made of something else.
 pub fn made_of(now: &[f32], mesh: &Mesh) -> Mesh {
     let c = material::COLOR;
-    let stuff = Stuff { color: [now[c], now[c + 1], now[c + 2]], own: now[material::OWN], rough: now[material::ROUGH], metal: now[material::METAL], glow: now[material::GLOW], clear: now[material::CLEAR], is_set: 1.0, ..PLAIN };
-    Mesh { parts: mesh.parts.iter().map(|it| Part { stuff: Stuff { color: stuff.color, own: stuff.own, rough: stuff.rough, metal: stuff.metal, glow: stuff.glow, clear: stuff.clear, is_set: 1.0, ..it.stuff }, ..it.clone() }).collect(), lights: mesh.lights.clone() }
+    let stuff = Stuff {
+        color: [now[c], now[c + 1], now[c + 2]],
+        own: now[material::OWN],
+        rough: now[material::ROUGH],
+        metal: now[material::METAL],
+        glow: now[material::GLOW],
+        clear: now[material::CLEAR],
+        is_set: 1.0,
+        ..PLAIN
+    };
+    Mesh {
+        parts: mesh
+            .parts
+            .iter()
+            .map(|it| Part {
+                stuff: Stuff {
+                    color: stuff.color,
+                    own: stuff.own,
+                    rough: stuff.rough,
+                    metal: stuff.metal,
+                    glow: stuff.glow,
+                    clear: stuff.clear,
+                    is_set: 1.0,
+                    ..it.stuff
+                },
+                ..it.clone()
+            })
+            .collect(),
+        lights: mesh.lights.clone(),
+    }
 }
 
 /// With a person's own code. Any clearness at all makes it one that is drawn after the others.
 pub fn shaded(mesh: &Mesh, it: Shaded, is_clear: bool) -> Mesh {
     let least = if is_clear { 1e-6 } else { 0.0 };
-    let parts = mesh.parts.iter().map(|part| Part { shaded: Some(it), stuff: Stuff { clear: part.stuff.clear.max(least), ..part.stuff }, ..part.clone() }).collect();
+    let parts = mesh
+        .parts
+        .iter()
+        .map(|part| Part {
+            shaded: Some(it),
+            stuff: Stuff { clear: part.stuff.clear.max(least), ..part.stuff },
+            ..part.clone()
+        })
+        .collect();
     Mesh { parts, lights: mesh.lights.clone() }
 }
 
@@ -456,10 +646,17 @@ pub fn light(now: &[f32], points: Option<&[Point]>) -> Mesh {
         Some(it) => it.iter().take(LIGHTS).map(|p| (p.at, [0, 1, 2].map(|k| p.color[k] * own[k]))).collect(),
         None => vec![(at, own)],
     };
-    let lights: Vec<Light> = places.iter().map(|(at, color)| Light {
-        at: *at, how: now[HOW], from: unit(minus(*at, [now[AIM_X], now[AIM_Y], now[AIM_Z]])), cone: maths::cos(now[CONE] * 0.5 * TURN / 360.0),
-        color: color.map(|x| x * strength), reach: now[REACH],
-    }).collect();
+    let lights: Vec<Light> = places
+        .iter()
+        .map(|(at, color)| Light {
+            at: *at,
+            how: now[HOW],
+            from: unit(minus(*at, [now[AIM_X], now[AIM_Y], now[AIM_Z]])),
+            cone: maths::cos(now[CONE] * 0.5 * TURN / 360.0),
+            color: color.map(|x| x * strength),
+            reach: now[REACH],
+        })
+        .collect();
     let bulb = now[BULB];
     if bulb <= 0.0 || now[HOW] > 1.5 {
         return Mesh { parts: Vec::new(), lights };
@@ -469,7 +666,16 @@ pub fn light(now: &[f32], points: Option<&[Point]>) -> Mesh {
         [maths::sin(b) * maths::cos(a), maths::cos(b), maths::sin(b) * maths::sin(a)]
     });
     straighten(&mut ball);
-    let copies = places.iter().map(|(at, color)| Copy1 { at: *at, scale: [bulb; 3], own: 1.0, color: [color[0], color[1], color[2], 1.0], ..ONE }).collect();
+    let copies = places
+        .iter()
+        .map(|(at, color)| Copy1 {
+            at: *at,
+            scale: [bulb; 3],
+            own: 1.0,
+            color: [color[0], color[1], color[2], 1.0],
+            ..ONE
+        })
+        .collect();
     let stuff = Stuff { glow: 1.0, is_set: 1.0, ..PLAIN };
     Mesh { parts: vec![Part { copies: Rc::new(copies), stuff, ..Part::of(ball) }], lights }
 }

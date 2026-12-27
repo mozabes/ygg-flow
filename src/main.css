@@ -26,4 +26,7 @@
   --yggc-series-7: #6a4ce2;
   --yggc-series-8: #ec4647;
 }
-body { margin: 0; overflow: hidden; }
+body {
+  margin: 0;
+  overflow: hidden;
+}

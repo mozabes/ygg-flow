@@ -3,10 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "type": "module",
   "bin": {
     "yggf": "bin/yggf"
   },
+  "type": "module",
   "scripts": {
     "generate": "node --experimental-strip-types --no-warnings scripts/generate.ts",
     "engine": "npm run -s generate && npm --prefix ../ygg-rattle-wasm run -s build -- $PWD/engine/src/main.rt $PWD/public/engine.wasm --with order=$PWD/order/src/lib.rt --with shapes=$PWD/../ygg-animation-rattle/app/src/shapes.rt",
@@ -14,6 +14,8 @@
     "dev": "npm run engine && vite",
     "build": "npm run engine && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint && oxfmt --check && node --experimental-strip-types --no-warnings scripts/lines.ts",
+    "format": "oxfmt && rustfmt --config skip_children=true $(git ls-files engine/src)",
     "check": "tsc --noEmit && ygg-ui check",
     "coverage": "node --experimental-strip-types --no-warnings docs/coverage.ts",
     "pictures": "node --experimental-strip-types --no-warnings scripts/pictures.ts",
@@ -56,6 +58,8 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^4.3.0",
     "@webgpu/types": "^0.1.60",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "puppeteer-core": "^26.3.0",
     "typescript": "^5.6.0",
     "vite": "^6.0.0"

@@ -51,7 +51,10 @@ export class Session {
   private playListeners = new Set<() => void>();
   private unsubscribe: () => void;
 
-  constructor(readonly store: Store, readonly engine: Engine) {
+  constructor(
+    readonly store: Store,
+    readonly engine: Engine,
+  ) {
     let { flow, opened } = store;
     this.unsubscribe = store.subscribe(() => {
       if (store.flow === flow && store.opened === opened) return;
@@ -73,7 +76,8 @@ export class Session {
     this.last = now;
     if (this.isPaused || passed <= 0) return;
     const from = performance.now();
-    // A whole number of samples, so that the sound of one frame ends where the next one starts. The rest is for the next frame.
+    // A whole number of samples, so that the sound of one frame ends where the next one starts. The rest is for the
+    // next frame.
     const samples = Math.floor(passed * RATE + this.rest);
     this.rest = passed * RATE + this.rest - samples;
     this.frame(this.isPlaying ? samples / RATE : 0);
@@ -87,7 +91,8 @@ export class Session {
 
   /** Runs and draws one frame. With no `dt`, what is shown follows the settings but nothing moves on. */
   frame(dt: number) {
-    const { engine, store } = this, { flow } = store;
+    const { engine, store } = this;
+    const { flow } = store;
     const seen = this.isShow ? [] : [...this.previews].filter((it) => it.isVisible);
     const screen = flow.nodes.find((it) => it.kind === 'screen');
     const wanted = new Set(seen.map((it) => this.at(it).node));
@@ -105,15 +110,19 @@ export class Session {
     this.count++;
     let turn = 0;
     for (const it of seen) {
-      const mine = this.count + turn++, { node, output } = this.at(it);
+      const mine = this.count + turn++;
+      const { node, output } = this.at(it);
       if (it.context && mine % 2 === 0) {
-        if (it.camera) engine.gpu.show(engine.smallView(node, it.camera.around, it.camera.above, it.camera.distance), it.context);
+        if (it.camera)
+          engine.gpu.show(engine.smallView(node, it.camera.around, it.camera.above, it.camera.distance), it.context);
         else if (it.isShape) engine.gpu.show(engine.smallView(node), it.context);
         else engine.gpu.show(engine.image(node, output), it.context);
       }
     }
     const from = performance.now();
-    for (const it of seen.filter((s) => s.onSummary && this.count - (s.told ?? 0) >= 5).sort((a, b) => (a.told ?? 0) - (b.told ?? 0))) {
+    for (const it of seen
+      .filter((s) => s.onSummary && this.count - (s.told ?? 0) >= 5)
+      .sort((a, b) => (a.told ?? 0) - (b.told ?? 0))) {
       it.told = this.count;
       const { node, output } = this.at(it);
       it.onSummary!(engine.summary(node, output));
@@ -140,9 +149,18 @@ export class Session {
     this.engine.sound.hush();
     this.frameListeners.forEach((it) => it());
   }
-  onFrame = (it: () => void) => { this.frameListeners.add(it); return () => void this.frameListeners.delete(it); };
-  onSlow = (it: () => void) => { this.slowListeners.add(it); return () => void this.slowListeners.delete(it); };
-  onPlay = (it: () => void) => { this.playListeners.add(it); return () => void this.playListeners.delete(it); };
+  onFrame = (it: () => void) => {
+    this.frameListeners.add(it);
+    return () => void this.frameListeners.delete(it);
+  };
+  onSlow = (it: () => void) => {
+    this.slowListeners.add(it);
+    return () => void this.slowListeners.delete(it);
+  };
+  onPlay = (it: () => void) => {
+    this.playListeners.add(it);
+    return () => void this.playListeners.delete(it);
+  };
 
   close() {
     cancelAnimationFrame(this.request);
@@ -158,7 +176,8 @@ export class Session {
 
   /** What a node's picture is of. An output node shows what goes into it. */
   typeOf(id: number, output = 0) {
-    const nodes = byId(this.store.flow), node = nodes.get(id);
+    const nodes = byId(this.store.flow);
+    const node = nodes.get(id);
     if (!node || isFold(node)) return 'any';
     if (node.kind === 'screen' || node.kind === 'record') return 'image';
     if (node.kind === 'speaker') return 'signal';

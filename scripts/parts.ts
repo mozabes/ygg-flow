@@ -1,4 +1,6 @@
-/** What the script of Poster is built with: adding nodes by name, folding parts into groups, and listening to the music. */
+/**
+ * What the script of Poster is built with: adding nodes by name, folding parts into groups, and listening to the music.
+ */
 import { writeFileSync } from 'node:fs';
 import { Build as Plain } from '../src/flow/build.ts';
 export { rgb } from '../nodes/catalog.ts';
@@ -8,46 +10,132 @@ export type { Ref } from '../src/flow/build.ts';
 export const LENGTH = 128;
 
 export class Build extends Plain {
-  constructor(name: string) { super(name, { length: LENGTH, width: 1920, height: 1080 }); }
+  constructor(name: string) {
+    super(name, { length: LENGTH, width: 1920, height: 1080 });
+  }
   write(file: string) {
     if (this.flow.nodes.some((it) => it.kind === 'shader')) throw new Error('This one is made without shaders.');
     writeFileSync(`public/examples/${file}.yggf`, this.toString());
   }
 }
 
-/** Each part of the music as a signal of its own, by what the song did in the last seconds, so that other music works too. */
+/**
+ * Each part of the music as a signal of its own, by what the song did in the last seconds, so that other music works
+ * too.
+ */
 export function listen(b: Build, music: number) {
-  const RANGE = 'From lowest to highest', list = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
-  const silent = b.part('Is it silent?', () => b.formula('Silence', { x: 'step(a, 0.01)' }, [b.add('overTime', { how: 'Highest', seconds: 3 }, [b.add('loudness', { gain: 3 }, [music])])]));
+  const RANGE = 'From lowest to highest';
+  const list = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+  const silent = b.part('Is it silent?', () =>
+    b.formula('Silence', { x: 'step(a, 0.01)' }, [
+      b.add('overTime', { how: 'Highest', seconds: 3 }, [b.add('loudness', { gain: 3 }, [music])]),
+    ]),
+  );
   const [kick, kicks] = b.part('Kick', () => {
-    const thump = b.add('overTime', { how: RANGE, seconds: 12 }, [b.add('spectrum', { bands: 1, low: 110, high: 200, gain: 1.4, fall: 0.05 }, [music], 'Thump')]);
+    const thump = b.add('overTime', { how: RANGE, seconds: 12 }, [
+      b.add('spectrum', { bands: 1, low: 110, high: 200, gain: 1.4, fall: 0.05 }, [music], 'Thump'),
+    ]);
     const beat = b.add('beat', { jump: 1.05, gap: 0.2, floor: 0.75 }, [thump], 'Each kick');
     return [b.add('envelope', { rise: 0.02, fall: 0.3, curve: 1.6 }, [beat], 'Push'), beat];
   });
-  const calm = b.part('Quiet part', () => b.add('smooth', { rise: 1.4, fall: 0.15 }, [b.formula('No drums', { x: '(1 - a) * (1 - b)' }, [b.add('envelope', { rise: 0.05, stay: 0.7, fall: 1.2, curve: 1 }, [kicks], 'Drums go on'), silent])], 'Calm'));
-  const bass = b.part('Bass', () => b.add('smooth', { rise: 0.05, fall: 0.3 }, [b.add('overTime', { how: RANGE, seconds: 12 }, [b.add('spectrum', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.15 }, [music], 'Low notes')])], 'How heavy'));
+  const calm = b.part('Quiet part', () =>
+    b.add(
+      'smooth',
+      { rise: 1.4, fall: 0.15 },
+      [
+        b.formula('No drums', { x: '(1 - a) * (1 - b)' }, [
+          b.add('envelope', { rise: 0.05, stay: 0.7, fall: 1.2, curve: 1 }, [kicks], 'Drums go on'),
+          silent,
+        ]),
+      ],
+      'Calm',
+    ),
+  );
+  const bass = b.part('Bass', () =>
+    b.add(
+      'smooth',
+      { rise: 0.05, fall: 0.3 },
+      [
+        b.add('overTime', { how: RANGE, seconds: 12 }, [
+          b.add('spectrum', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.15 }, [music], 'Low notes'),
+        ]),
+      ],
+      'How heavy',
+    ),
+  );
   const hats = b.part('Hi-hats', () => {
     const hiss = b.add('spectrum', { bands: 1, low: 7000, high: 15000, gain: 3, fall: 0.03 }, [music], 'Hiss');
-    const range = b.formula('0 to 1', { x: 'a / max(b, 0.1)' }, [hiss, b.add('overTime', { how: 'Highest', seconds: 12 }, [hiss])]);
-    return b.add('envelope', { rise: 0.01, fall: 0.35, curve: 1.6 }, [b.add('beat', { jump: 1.15, gap: 0.1, floor: 0.3 }, [range], 'Each hi-hat')], 'Shiver');
+    const range = b.formula('0 to 1', { x: 'a / max(b, 0.1)' }, [
+      hiss,
+      b.add('overTime', { how: 'Highest', seconds: 12 }, [hiss]),
+    ]);
+    return b.add(
+      'envelope',
+      { rise: 0.01, fall: 0.35, curve: 1.6 },
+      [b.add('beat', { jump: 1.15, gap: 0.1, floor: 0.3 }, [range], 'Each hi-hat')],
+      'Shiver',
+    );
   });
   // How much of the sound each pitch has, now and lately. When those differ the most, the chord has changed.
   const harmony = b.part('Harmony', () => {
-    const chord = b.add('smooth', { rise: 0.3, fall: 0.3 }, [b.add('spectrum', { bands: 24, low: 240, high: 640, gain: 2, fall: 0.3 }, [music], 'Pitches')], 'Chord');
-    const share = b.formula('Share of each', Object.fromEntries(list(24).map((i) => [`n${i}`, `a${i} / max(b, 0.05)`])), [chord, b.add('channels', { how: 'Sum', first: 1, count: 24 }, [chord])]);
-    const differs = b.formula('How different', { x: list(24).map((i) => `abs(a${i} - b${i})`).join(' + ') }, [share, b.add('smooth', { rise: 1.5, fall: 1.5 }, [share], 'Lately')]);
-    const isNew = b.formula('Is it new?', { x: 'step(max(0.12, 0.7 * b), a)' }, [differs, b.add('overTime', { how: 'Highest', seconds: 4 }, [differs])]);
+    const chord = b.add(
+      'smooth',
+      { rise: 0.3, fall: 0.3 },
+      [b.add('spectrum', { bands: 24, low: 240, high: 640, gain: 2, fall: 0.3 }, [music], 'Pitches')],
+      'Chord',
+    );
+    const share = b.formula(
+      'Share of each',
+      Object.fromEntries(list(24).map((i) => [`n${i}`, `a${i} / max(b, 0.05)`])),
+      [chord, b.add('channels', { how: 'Sum', first: 1, count: 24 }, [chord])],
+    );
+    const differs = b.formula(
+      'How different',
+      {
+        x: list(24)
+          .map((i) => `abs(a${i} - b${i})`)
+          .join(' + '),
+      },
+      [share, b.add('smooth', { rise: 1.5, fall: 1.5 }, [share], 'Lately')],
+    );
+    const isNew = b.formula('Is it new?', { x: 'step(max(0.12, 0.7 * b), a)' }, [
+      differs,
+      b.add('overTime', { how: 'Highest', seconds: 4 }, [differs]),
+    ]);
     const turns = b.add('logic', { test: 'A is more than B', b: 0.5 }, [isNew]);
-    const count = b.add('count', { step: 1, until: 4 }, [b.add('someEvents', { gap: 3.2 }, [[turns, 1]], 'New chord')], 'Which of four');
+    const count = b.add(
+      'count',
+      { step: 1, until: 4 },
+      [b.add('someEvents', { gap: 3.2 }, [[turns, 1]], 'New chord')],
+      'Which of four',
+    );
     // Without music it goes on by itself.
     return b.formula('One of four', { x: 'a * (1 - b) + b * (floor(t / 6) - 4 * floor(t / 24))' }, [count, silent]);
   });
   const melody = b.part('Melody', () => {
-    const tune = b.add('spectrum', { bands: 16, low: 480, high: 1400, gain: 3, fall: 0.06 }, [music], 'Tune'), top = b.add('channels', { how: 'Largest', first: 1, count: 16 }, [tune]);
+    const tune = b.add('spectrum', { bands: 16, low: 480, high: 1400, gain: 3, fall: 0.06 }, [music], 'Tune');
+    const top = b.add('channels', { how: 'Largest', first: 1, count: 16 }, [tune]);
     const loud = (i: number) => `pow(a${i} / max(b, 0.001), 5)`;
-    const note = b.formula('Which note', { up: list(16).map((i) => `${((i - 0.5) / 16).toFixed(3)} * ${loud(i)}`).join(' + '), all: list(16).map(loud).join(' + ') }, [tune, top]);
-    const way = b.add('smooth', { rise: 0.12, fall: 0.12 }, [b.formula('Note, 0 to 1', { x: '(a + 0.05) / (a2 + 0.1)' }, [note])], 'Which way it goes');
-    const both = b.add('mix', { how: 'Side by side' }, [b.add('overTime', { how: 'Highest', seconds: 10 }, [way]), b.add('overTime', { how: 'Lowest', seconds: 10 }, [way])]);
+    const note = b.formula(
+      'Which note',
+      {
+        up: list(16)
+          .map((i) => `${((i - 0.5) / 16).toFixed(3)} * ${loud(i)}`)
+          .join(' + '),
+        all: list(16).map(loud).join(' + '),
+      },
+      [tune, top],
+    );
+    const way = b.add(
+      'smooth',
+      { rise: 0.12, fall: 0.12 },
+      [b.formula('Note, 0 to 1', { x: '(a + 0.05) / (a2 + 0.1)' }, [note])],
+      'Which way it goes',
+    );
+    const both = b.add('mix', { how: 'Side by side' }, [
+      b.add('overTime', { how: 'Highest', seconds: 10 }, [way]),
+      b.add('overTime', { how: 'Lowest', seconds: 10 }, [way]),
+    ]);
     // Without music it wanders.
     return b.formula('As wide as it goes', { x: 'clamp((a - b2) / max(b - b2, 0.2), 0, 1)' }, [way, both]);
   });

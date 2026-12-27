@@ -1,7 +1,7 @@
 //! The nodes whose result is a signal or an event.
 
 use crate::kinds::*;
-use crate::maths::{self, TURN, mix};
+use crate::maths::{self, mix, TURN};
 use crate::value::Signal;
 use std::rc::Rc;
 
@@ -14,31 +14,40 @@ pub struct Memory {
 
 pub fn wave(now: &[f32], time: f32) -> Signal {
     let count = now[wave::CHANNELS].max(1.0) as usize;
-    let values: Vec<f32> = (0..count).map(|c| {
-        let t = time * now[wave::SPEED] + now[wave::PHASE] + c as f32 * now[wave::SPREAD];
-        let t = t - t.floor();
-        let y = match now[wave::SHAPE] as u32 {
-            0 => 0.5 - 0.5 * maths::cos(t * TURN),
-            1 => 1.0 - (2.0 * t - 1.0).abs(),
-            2 => t,
-            _ => (t < 0.5) as u32 as f32,
-        };
-        mix(now[wave::LOW], now[wave::HIGH], y)
-    }).collect();
+    let values: Vec<f32> = (0..count)
+        .map(|c| {
+            let t = time * now[wave::SPEED] + now[wave::PHASE] + c as f32 * now[wave::SPREAD];
+            let t = t - t.floor();
+            let y = match now[wave::SHAPE] as u32 {
+                0 => 0.5 - 0.5 * maths::cos(t * TURN),
+                1 => 1.0 - (2.0 * t - 1.0).abs(),
+                2 => t,
+                _ => (t < 0.5) as u32 as f32,
+            };
+            mix(now[wave::LOW], now[wave::HIGH], y)
+        })
+        .collect();
     Signal::of(&values)
 }
 
 pub fn noise(now: &[f32], time: f32) -> Signal {
     let count = now[noise::CHANNELS].max(1.0) as usize;
-    let values: Vec<f32> = (0..count).map(|c| {
-        let (mut sum, mut size, mut pace) = (0.0, 0.5, 1.0);
-        for i in 0..now[noise::DETAIL].max(1.0) as usize {
-            sum += size * maths::noise(time * now[noise::SPEED] * 3.0 * pace, c as f32 * 1.7 + 0.31 + i as f32 * 9.1, now[noise::SEED] * 3.3 + 0.53);
-            size *= 0.5;
-            pace *= 2.0;
-        }
-        mix(now[noise::LOW], now[noise::HIGH], (0.5 + sum * now[noise::CONTRAST]).max(0.0).min(1.0))
-    }).collect();
+    let values: Vec<f32> = (0..count)
+        .map(|c| {
+            let (mut sum, mut size, mut pace) = (0.0, 0.5, 1.0);
+            for i in 0..now[noise::DETAIL].max(1.0) as usize {
+                sum += size
+                    * maths::noise(
+                        time * now[noise::SPEED] * 3.0 * pace,
+                        c as f32 * 1.7 + 0.31 + i as f32 * 9.1,
+                        now[noise::SEED] * 3.3 + 0.53,
+                    );
+                size *= 0.5;
+                pace *= 2.0;
+            }
+            mix(now[noise::LOW], now[noise::HIGH], (0.5 + sum * now[noise::CONTRAST]).max(0.0).min(1.0))
+        })
+        .collect();
     Signal::of(&values)
 }
 
@@ -59,7 +68,12 @@ fn gliding(it: &Signal, samples: usize, dt: f32, before: &mut Vec<f32>) -> Signa
     for c in before.len()..it.channels.len() {
         before.push(it.at(c, 0));
     }
-    let channels = it.channels.iter().enumerate().map(|(c, list)| (0..samples).map(|i| mix(before[c], list[0], (i + 1) as f32 / samples as f32)).collect()).collect();
+    let channels = it
+        .channels
+        .iter()
+        .enumerate()
+        .map(|(c, list)| (0..samples).map(|i| mix(before[c], list[0], (i + 1) as f32 / samples as f32)).collect())
+        .collect();
     if dt > 0.0 {
         *before = it.channels.iter().map(|list| list[0]).collect();
     }
@@ -80,15 +94,23 @@ pub fn math(now: &[f32], a: &Signal, b: Option<&Signal>, dt: f32, memory: &mut M
 fn combined(now: &[f32], a: &Signal, b: &Signal) -> Signal {
     let does = now[math::DOES] as u32;
     let add = now[math::ADD];
-    both(a, b, |a, b| add + match does {
-        0 => a + b,
-        1 => a - b,
-        2 => a * b,
-        3 => if b == 0.0 { 0.0 } else { a / b },
-        4 => a.min(b),
-        5 => a.max(b),
-        6 => maths::power(a.max(0.0), b),
-        _ => (a - b).abs(),
+    both(a, b, |a, b| {
+        add + match does {
+            0 => a + b,
+            1 => a - b,
+            2 => a * b,
+            3 => {
+                if b == 0.0 {
+                    0.0
+                } else {
+                    a / b
+                }
+            }
+            4 => a.min(b),
+            5 => a.max(b),
+            6 => maths::power(a.max(0.0), b),
+            _ => (a - b).abs(),
+        }
     })
 }
 
@@ -100,7 +122,8 @@ pub fn mixed(now: &[f32], a: &Signal, b: &Signal) -> Signal {
         _ => {
             let mut it = a.clone();
             if !it.names.is_empty() || !b.names.is_empty() {
-                it.names = (0..a.channels.len()).map(|c| a.name(c)).chain((0..b.channels.len()).map(|c| b.name(c))).collect();
+                it.names =
+                    (0..a.channels.len()).map(|c| a.name(c)).chain((0..b.channels.len()).map(|c| b.name(c))).collect();
             }
             it.channels.extend(b.channels.iter().cloned());
             it.rate = a.rate.max(b.rate);
@@ -115,14 +138,25 @@ pub fn together(now: &[f32], all: &[Rc<Signal>]) -> Signal {
     let how = if it.rate > 0.0 { 1 } else { now[repeat::SIGNALS] as u32 };
     if how == 0 {
         // Copies have the same names, so those would only tell apart what is in one copy.
-        it.names = if it.channels.len() == 1 { Vec::new() } else { all.iter().enumerate().flat_map(|(k, it)| (0..it.channels.len()).map(move |c| format!("{} {}", it.name(c), k + 1))).collect() };
+        it.names = if it.channels.len() == 1 {
+            Vec::new()
+        } else {
+            all.iter()
+                .enumerate()
+                .flat_map(|(k, it)| (0..it.channels.len()).map(move |c| format!("{} {}", it.name(c), k + 1)))
+                .collect()
+        };
         it.channels = all.iter().flat_map(|it| it.channels.iter().cloned()).collect();
         return it;
     }
     for other in &all[1..] {
         it = both(&it, other, |a, b| a + b);
     }
-    if how == 2 { it.map(|_, x| x / all.len() as f32) } else { it }
+    if how == 2 {
+        it.map(|_, x| x / all.len() as f32)
+    } else {
+        it
+    }
 }
 
 pub fn remap(now: &[f32], it: &Signal) -> Signal {
@@ -192,7 +226,11 @@ pub fn channels(now: &[f32], it: &Signal) -> Signal {
     let mut one = some[0].clone();
     for more in &some[1..] {
         for (x, y) in one.iter_mut().zip(more) {
-            *x = match how { 2 => x.max(*y), 3 => x.min(*y), _ => *x + *y };
+            *x = match how {
+                2 => x.max(*y),
+                3 => x.min(*y),
+                _ => *x + *y,
+            };
         }
     }
     if how == 1 {
@@ -205,7 +243,11 @@ pub fn channels(now: &[f32], it: &Signal) -> Signal {
 
 pub fn delay(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
     let samples = it.samples().max(1);
-    let back = if it.rate > 0.0 { now[delay::SECONDS] * it.rate } else { now[delay::SECONDS] / if dt > 0.0 { dt } else { 1.0 / 60.0 } } as usize;
+    let back = if it.rate > 0.0 {
+        now[delay::SECONDS] * it.rate
+    } else {
+        now[delay::SECONDS] / if dt > 0.0 { dt } else { 1.0 / 60.0 }
+    } as usize;
     memory.lists.resize(it.channels.len(), Vec::new());
     let mut result = it.clone();
     for (c, list) in memory.lists.iter_mut().enumerate() {
@@ -254,9 +296,14 @@ pub fn beat(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Option<f3
         return None;
     }
     let (usual, before, since) = (memory.numbers[0], memory.numbers[1], memory.numbers[2] + dt);
-    let is_beat = level > usual * now[beat::JUMP] && level > before && level > now[beat::FLOOR] && since >= now[beat::GAP];
+    let is_beat =
+        level > usual * now[beat::JUMP] && level > before && level > now[beat::FLOOR] && since >= now[beat::GAP];
     memory.numbers = vec![usual + (level - usual) * maths::share(dt, 2.0), level, if is_beat { 0.0 } else { since }];
-    if is_beat { Some(level) } else { None }
+    if is_beat {
+        Some(level)
+    } else {
+        None
+    }
 }
 
 /// `numbers` has the seconds since the event, how strong it was, and the level it began from.
@@ -319,17 +366,20 @@ pub fn logic(now: &[f32], a: &Signal, b: Option<&Signal>, memory: &mut Memory) -
     let plain = Signal::of(&[now[logic::B]]);
     let b = b.unwrap_or(&plain);
     let test = now[logic::TEST] as u32;
-    let values: Vec<f32> = (0..a.channels.len()).map(|c| {
-        let (x, y) = (a.last(c), b.last(c));
-        (match test {
-            0 => x > y,
-            1 => x < y,
-            2 => x > 0.5 && y > 0.5,
-            3 => x > 0.5 || y > 0.5,
-            _ => x <= 0.5,
-        }) as u32 as f32
-    }).collect();
-    let turned = values.iter().enumerate().any(|(c, x)| *x > 0.5 && memory.numbers.get(c).copied().unwrap_or(1.0) < 0.5);
+    let values: Vec<f32> = (0..a.channels.len())
+        .map(|c| {
+            let (x, y) = (a.last(c), b.last(c));
+            (match test {
+                0 => x > y,
+                1 => x < y,
+                2 => x > 0.5 && y > 0.5,
+                3 => x > 0.5 || y > 0.5,
+                _ => x <= 0.5,
+            }) as u32 as f32
+        })
+        .collect();
+    let turned =
+        values.iter().enumerate().any(|(c, x)| *x > 0.5 && memory.numbers.get(c).copied().unwrap_or(1.0) < 0.5);
     memory.numbers = values.clone();
     (Signal::of(&values), turned)
 }
@@ -345,14 +395,19 @@ fn pitches(it: &Signal, list: &mut Vec<f32>) -> Vec<f32> {
     }
     let extra = list.len() - WINDOW;
     list.drain(..extra);
-    let mut real: Vec<f32> = list.iter().enumerate().map(|(i, x)| x * (0.5 - 0.5 * maths::cos(TURN * i as f32 / WINDOW as f32))).collect();
+    let mut real: Vec<f32> =
+        list.iter().enumerate().map(|(i, x)| x * (0.5 - 0.5 * maths::cos(TURN * i as f32 / WINDOW as f32))).collect();
     let mut imaginary = vec![0.0; WINDOW];
     transform(&mut real, &mut imaginary);
     (0..WINDOW / 2).map(|i| real[i] * real[i] + imaginary[i] * imaginary[i]).collect()
 }
 /// How far apart those pitches are, in hertz.
 fn pitch_step(it: &Signal) -> f32 {
-    if it.rate > 0.0 { it.rate / WINDOW as f32 } else { 60.0 / WINDOW as f32 }
+    if it.rate > 0.0 {
+        it.rate / WINDOW as f32
+    } else {
+        60.0 / WINDOW as f32
+    }
 }
 
 /// Bands from low to high. `lists[0]` has the last sound, and `numbers` each band's level.
@@ -385,7 +440,11 @@ pub fn spectrum(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signa
             memory.numbers[band] = if level > before { level } else { before + (level - before) * fall };
         }
     }
-    if now[spectrum::ALONG] > 0.5 { Signal { names: Vec::new(), rate: 0.0, channels: vec![memory.numbers.clone()] } } else { Signal::of(&memory.numbers) }
+    if now[spectrum::ALONG] > 0.5 {
+        Signal { names: Vec::new(), rate: 0.0, channels: vec![memory.numbers.clone()] }
+    } else {
+        Signal::of(&memory.numbers)
+    }
 }
 
 /// The bass, the middle, the treble and all of them, beside what is usual in this song. The second result is calmer.
@@ -453,7 +512,13 @@ pub fn steady_wave(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Si
         let mut starts = [REACH; 2];
         if how < 2 {
             for c in 0..if together { 1 } else { sides } {
-                let of: &[usize] = if together { &[0, 1] } else if c == 0 { &[0] } else { &[1] };
+                let of: &[usize] = if together {
+                    &[0, 1]
+                } else if c == 0 {
+                    &[0]
+                } else {
+                    &[1]
+                };
                 let start = alike(&memory.lists, of, long);
                 starts[c] = start;
                 if together {
@@ -465,8 +530,13 @@ pub fn steady_wave(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Si
             memory.lists[2 + c] = memory.lists[c][starts[c]..starts[c] + long].to_vec();
         }
     }
-    let channels = (0..sides).map(|c| memory.lists[2 + c].iter().map(|x| x * now[steady_wave::GAIN]).collect()).collect();
-    Signal { names: if sides > 1 { vec!["left".to_string(), "right".to_string()] } else { Vec::new() }, rate: 0.0, channels }
+    let channels =
+        (0..sides).map(|c| memory.lists[2 + c].iter().map(|x| x * now[steady_wave::GAIN]).collect()).collect();
+    Signal {
+        names: if sides > 1 { vec!["left".to_string(), "right".to_string()] } else { Vec::new() },
+        rate: 0.0,
+        channels,
+    }
 }
 
 /// Where the part of these sides starts that is most like what was shown last.
@@ -486,7 +556,11 @@ fn alike(lists: &[Vec<f32>], of: &[usize], long: usize) -> usize {
             }
         }
         // Of two that are as good, the newer one.
-        if size < 1e-9 { 0.0 } else { same / size.sqrt() * (1.0 + 0.02 * start as f32 / REACH as f32) }
+        if size < 1e-9 {
+            0.0
+        } else {
+            same / size.sqrt() * (1.0 + 0.02 * start as f32 / REACH as f32)
+        }
     };
     let mut best = (0.0, REACH);
     let mut try_at = |start: usize, step: usize, best: &mut (f32, usize)| {
@@ -558,21 +632,33 @@ pub fn tone(now: &[f32], dt: f32, memory: &mut Memory) -> Signal {
     let mut seed = memory.numbers[2] as u32;
     let shape = now[tone::SHAPE] as u32;
     // A corner in the wave would sound harsh, so it is rounded by as much as one step.
-    let corner = |t: f32| if t < step { let x = t / step; x + x - x * x - 1.0 } else if t > 1.0 - step { let x = (t - 1.0) / step; x * x + x + x + 1.0 } else { 0.0 };
-    let samples = (0..count).map(|i| {
-        place += step;
-        place -= place.floor();
-        seed = (seed + 1) % 16_000_000;
-        let half = place + 0.5 - (place + 0.5).floor();
-        let y = match shape {
-            0 => maths::sin(place * TURN),
-            1 => 1.0 - 4.0 * (place - 0.5).abs(),
-            2 => 0.6 * (2.0 * place - 1.0 - corner(place)),
-            3 => 0.5 * (if place < 0.5 { 1.0 } else { -1.0 } + corner(place) - corner(half)),
-            _ => 2.0 * maths::random(seed, 77) - 1.0,
-        };
-        y * mix(from, to, (i + 1) as f32 / count as f32)
-    }).collect();
+    let corner = |t: f32| {
+        if t < step {
+            let x = t / step;
+            x + x - x * x - 1.0
+        } else if t > 1.0 - step {
+            let x = (t - 1.0) / step;
+            x * x + x + x + 1.0
+        } else {
+            0.0
+        }
+    };
+    let samples = (0..count)
+        .map(|i| {
+            place += step;
+            place -= place.floor();
+            seed = (seed + 1) % 16_000_000;
+            let half = place + 0.5 - (place + 0.5).floor();
+            let y = match shape {
+                0 => maths::sin(place * TURN),
+                1 => 1.0 - 4.0 * (place - 0.5).abs(),
+                2 => 0.6 * (2.0 * place - 1.0 - corner(place)),
+                3 => 0.5 * (if place < 0.5 { 1.0 } else { -1.0 } + corner(place) - corner(half)),
+                _ => 2.0 * maths::random(seed, 77) - 1.0,
+            };
+            y * mix(from, to, (i + 1) as f32 / count as f32)
+        })
+        .collect();
     if dt > 0.0 {
         memory.numbers = vec![place, to, seed as f32];
     }
@@ -581,7 +667,10 @@ pub fn tone(now: &[f32], dt: f32, memory: &mut Memory) -> Signal {
 
 /// The steps as they are written: a line for each channel.
 pub fn steps_of(text: &str) -> Vec<Vec<f32>> {
-    text.split('\n').map(|line| line.split(' ').filter_map(|it| it.trim().parse::<f32>().ok()).collect::<Vec<f32>>()).filter(|it| !it.is_empty()).collect()
+    text.split('\n')
+        .map(|line| line.split(' ').filter_map(|it| it.trim().parse::<f32>().ok()).collect::<Vec<f32>>())
+        .filter(|it| !it.is_empty())
+        .collect()
 }
 
 /// `numbers` has the step that it is at. Before the first event it is before the first step.
@@ -620,7 +709,12 @@ pub fn timer(now: &[f32], start: &[f32], dt: f32, memory: &mut Memory) -> (Signa
     }
     memory.numbers[0] = at;
     let t = at.max(0.0);
-    let shown = match now[timer::CURVE] as u32 { 0 => t, 1 => t * t * (3.0 - 2.0 * t), 2 => t * t * t, _ => 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t) };
+    let shown = match now[timer::CURVE] as u32 {
+        0 => t,
+        1 => t * t * (3.0 - 2.0 * t),
+        2 => t * t * t,
+        _ => 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t),
+    };
     (Signal::of(&[shown]), done)
 }
 
@@ -656,7 +750,11 @@ pub fn change(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal 
         if step > 0.0 {
             kept[c] = x;
         }
-        if now[change::SIZE] > 0.5 { up.abs() } else { up }
+        if now[change::SIZE] > 0.5 {
+            up.abs()
+        } else {
+            up
+        }
     })
 }
 
@@ -688,20 +786,31 @@ pub fn over_time(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Sign
         }
     }
     let how = now[over_time::HOW] as u32;
-    let values: Vec<f32> = memory.lists.iter().enumerate().map(|(c, list)| {
-        let last = &list[list.len().saturating_sub(frames)..];
-        if last.is_empty() {
-            return it.last(c);
-        }
-        let low = last.iter().copied().fold(f32::MAX, f32::min);
-        let high = last.iter().copied().fold(f32::MIN, f32::max);
-        match how {
-            0 => last.iter().sum::<f32>() / last.len() as f32,
-            1 => high,
-            2 => low,
-            _ => if high - low < 1e-6 { 0.0 } else { (it.last(c) - low) / (high - low) },
-        }
-    }).collect();
+    let values: Vec<f32> = memory
+        .lists
+        .iter()
+        .enumerate()
+        .map(|(c, list)| {
+            let last = &list[list.len().saturating_sub(frames)..];
+            if last.is_empty() {
+                return it.last(c);
+            }
+            let low = last.iter().copied().fold(f32::MAX, f32::min);
+            let high = last.iter().copied().fold(f32::MIN, f32::max);
+            match how {
+                0 => last.iter().sum::<f32>() / last.len() as f32,
+                1 => high,
+                2 => low,
+                _ => {
+                    if high - low < 1e-6 {
+                        0.0
+                    } else {
+                        (it.last(c) - low) / (high - low)
+                    }
+                }
+            }
+        })
+        .collect();
     Signal { names: it.names.clone(), ..Signal::of(&values) }
 }
 
@@ -727,7 +836,11 @@ pub fn sound_filter(now: &[f32], it: &Signal, memory: &mut Memory) -> Signal {
         let low = two + g * middle;
         kept[2 * c] = 2.0 * middle - one;
         kept[2 * c + 1] = 2.0 * low - two;
-        match how { 0 => low, 1 => x - k * middle - low, _ => k * middle }
+        match how {
+            0 => low,
+            1 => x - k * middle - low,
+            _ => k * middle,
+        }
     })
 }
 

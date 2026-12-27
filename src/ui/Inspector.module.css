@@ -1,4 +1,6 @@
-.panel { padding: var(--ygg-spacing-large) var(--ygg-spacing-large) var(--ygg-spacing-3x-large); }
+.panel {
+  padding: var(--ygg-spacing-large) var(--ygg-spacing-large) var(--ygg-spacing-3x-large);
+}
 .preview {
   height: 11.5rem;
   border: 1px solid var(--ygg-panel-border-color);
@@ -6,11 +8,22 @@
   background: var(--flow-stage);
   overflow: hidden;
 }
-.preview:is([data-type='event'], [data-type='slider'], [data-type='button']) { height: 7rem; }
-.preview[data-type='signal'] { height: auto; }
-.preview[data-type='pad'] { height: 7.375rem; }
-.preview[data-type='steps'] { height: auto; padding: var(--ygg-spacing-small); }
-.number { position: relative; }
+.preview:is([data-type='event'], [data-type='slider'], [data-type='button']) {
+  height: 7rem;
+}
+.preview[data-type='signal'] {
+  height: auto;
+}
+.preview[data-type='pad'] {
+  height: 7.375rem;
+}
+.preview[data-type='steps'] {
+  height: auto;
+  padding: var(--ygg-spacing-small);
+}
+.number {
+  position: relative;
+}
 .actions {
   position: absolute;
   inset-block-start: -0.35rem;
@@ -19,16 +32,30 @@
   align-items: center;
   gap: var(--ygg-spacing-x-small);
 }
-.actions button:not(.on) { color: var(--ygg-text-faint); }
-.actions button:hover { color: var(--ygg-text-strong); }
-.on { color: var(--ygg-spectrum-amber); }
+.actions button:not(.on) {
+  color: var(--ygg-text-faint);
+}
+.actions button:hover {
+  color: var(--ygg-text-strong);
+}
+.on {
+  color: var(--ygg-spectrum-amber);
+}
 .drive {
   margin-block: var(--ygg-spacing-medium) var(--ygg-spacing-small);
   padding-inline-start: var(--ygg-spacing-medium);
   border-inline-start: 2px solid var(--ygg-spectrum-amber);
 }
-.drive > :first-child > :first-child { flex: 1; min-width: 0; }
-.code textarea { font-family: var(--ygg-font-mono); font-size: var(--ygg-font-size-x-small); white-space: pre; overflow-x: auto; }
+.drive > :first-child > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.code textarea {
+  font-family: var(--ygg-font-mono);
+  font-size: var(--ygg-font-size-x-small);
+  white-space: pre;
+  overflow-x: auto;
+}
 .editor {
   margin-block: var(--ygg-spacing-x-small) var(--ygg-spacing-small);
   height: 22rem;

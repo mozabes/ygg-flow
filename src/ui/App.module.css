@@ -1,4 +1,10 @@
-.app { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--ygg-surface-base-color); }
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ygg-surface-base-color);
+}
 .top {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -10,51 +16,203 @@
   border-block-end: 1px solid var(--ygg-panel-border-color);
   background: var(--ygg-panel-background-color);
 }
-.start { display: flex; align-items: center; gap: var(--ygg-spacing-medium); }
-.end { display: flex; align-items: center; justify-content: flex-end; gap: var(--ygg-spacing-large); }
-.home { padding-inline: var(--ygg-spacing-2x-small); }
-.home img { display: block; width: 1.75rem; height: 1.75rem; }
-.menus { gap: var(--ygg-spacing-small); padding: 0; border: 0; background: none; }
-.menus [role='menuitem'][aria-haspopup] { padding-block: var(--ygg-spacing-2x-small); }
-.examplesButton { margin-inline-start: calc(var(--ygg-spacing-small) - var(--ygg-spacing-medium)); font-weight: var(--ygg-font-weight-normal); }
-.projectName { display: flex; align-items: baseline; justify-content: center; gap: var(--ygg-spacing-medium); }
-.main { flex: 1; min-height: 0; }
+.start {
+  display: flex;
+  align-items: center;
+  gap: var(--ygg-spacing-medium);
+}
+.end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ygg-spacing-large);
+}
+.home {
+  padding-inline: var(--ygg-spacing-2x-small);
+}
+.home img {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.menus {
+  gap: var(--ygg-spacing-small);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.menus [role='menuitem'][aria-haspopup] {
+  padding-block: var(--ygg-spacing-2x-small);
+}
+.examplesButton {
+  margin-inline-start: calc(var(--ygg-spacing-small) - var(--ygg-spacing-medium));
+  font-weight: var(--ygg-font-weight-normal);
+}
+.projectName {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--ygg-spacing-medium);
+}
+.main {
+  flex: 1;
+  min-height: 0;
+}
 /* The edges that are dragged are easier to hit than their line, also where a picture is beside them. */
-.main [role='separator'] { z-index: 3; }
-.columns { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; }
-.columns[data-library] { grid-template-columns: 13rem minmax(0, 1fr); }
-.columns > * + * { border-inline-start: 1px solid var(--ygg-panel-border-color); }
-.graphMenu { min-width: 0; height: 100%; }
-.graph { position: relative; width: 100%; height: 100%; }
-.backdrop { position: absolute; inset: 0; background: var(--flow-stage); }
-.transport { flex: none; border-block-start: 1px solid var(--ygg-panel-border-color); }
-.panels button { color: var(--ygg-text-strong); }
-.panels button[aria-pressed='false'] { color: var(--ygg-text-faint); }
-.behind[aria-pressed='true'] { color: var(--ygg-text-accent); }
-.graphBar { position: absolute; inset-block-start: var(--ygg-spacing-medium); inset-inline-start: var(--ygg-spacing-medium); }
-.graphTools { position: absolute; inset-block-end: var(--ygg-spacing-medium); inset-inline-start: var(--ygg-spacing-medium); }
-.side { display: flex; flex-direction: column; height: 100%; background: var(--ygg-panel-background-color); }
-.outputBox { flex: none; aspect-ratio: 16 / 9; background: var(--flow-stage); }
-.inspector { flex: 1; min-height: 0; overflow-y: auto; border-block-start: 1px solid var(--ygg-panel-border-color); }
-.output { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; }
-.output canvas { display: block; touch-action: none; }
-.noScreen { position: absolute; }
-.showButton { position: absolute; inset-block-end: var(--ygg-spacing-small); inset-inline-end: var(--ygg-spacing-small); opacity: 0; }
-.output:hover .showButton, .showButton:focus-within { opacity: 1; }
-.show { position: fixed; inset: 0; z-index: 50; background: black; /* ygg-allow: a show has nothing around it */ outline: none; }
+.main [role='separator'] {
+  z-index: 3;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.columns[data-library] {
+  grid-template-columns: 13rem minmax(0, 1fr);
+}
+.columns > * + * {
+  border-inline-start: 1px solid var(--ygg-panel-border-color);
+}
+.graphMenu {
+  min-width: 0;
+  height: 100%;
+}
+.graph {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--flow-stage);
+}
+.transport {
+  flex: none;
+  border-block-start: 1px solid var(--ygg-panel-border-color);
+}
+.panels button {
+  color: var(--ygg-text-strong);
+}
+.panels button[aria-pressed='false'] {
+  color: var(--ygg-text-faint);
+}
+.behind[aria-pressed='true'] {
+  color: var(--ygg-text-accent);
+}
+.graphBar {
+  position: absolute;
+  inset-block-start: var(--ygg-spacing-medium);
+  inset-inline-start: var(--ygg-spacing-medium);
+}
+.graphTools {
+  position: absolute;
+  inset-block-end: var(--ygg-spacing-medium);
+  inset-inline-start: var(--ygg-spacing-medium);
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--ygg-panel-background-color);
+}
+.outputBox {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  background: var(--flow-stage);
+}
+.inspector {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-block-start: 1px solid var(--ygg-panel-border-color);
+}
+.output {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.output canvas {
+  display: block;
+  touch-action: none;
+}
+.noScreen {
+  position: absolute;
+}
+.showButton {
+  position: absolute;
+  inset-block-end: var(--ygg-spacing-small);
+  inset-inline-end: var(--ygg-spacing-small);
+  opacity: 0;
+}
+.output:hover .showButton,
+.showButton:focus-within {
+  opacity: 1;
+}
+.show {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: black; /* ygg-allow: a show has nothing around it */
+  outline: none;
+}
 
-.examples { max-width: 84rem; }
+.examples {
+  max-width: 84rem;
+}
 
 /* On a phone, the menus are in a drawer and the settings in a sheet over the graph. */
-.app[data-phone] .top { grid-template-columns: auto minmax(0, 1fr) auto; }
-.app[data-phone] .projectName { justify-content: flex-start; min-width: 0; overflow: hidden; white-space: nowrap; }
-.app[data-phone] .columns { grid-template-columns: minmax(0, 1fr); }
-.menuList { padding: var(--ygg-spacing-small) var(--ygg-spacing-small) var(--ygg-spacing-2x-large); overflow-y: auto; }
-.menuList section { padding-block: var(--ygg-spacing-small); }
-.menuList [data-slot='menu-item'] { min-height: 2.75rem; }
+.app[data-phone] .top {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.app[data-phone] .projectName {
+  justify-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.app[data-phone] .columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+.menuList {
+  padding: var(--ygg-spacing-small) var(--ygg-spacing-small) var(--ygg-spacing-2x-large);
+  overflow-y: auto;
+}
+.menuList section {
+  padding-block: var(--ygg-spacing-small);
+}
+.menuList [data-slot='menu-item'] {
+  min-height: 2.75rem;
+}
 /* Always as high, so that the graph above it stays put from node to node. */
-.sheet { display: none; flex-direction: column; height: 50dvh; overflow: hidden; border-start-start-radius: var(--ygg-border-radius-large); border-start-end-radius: var(--ygg-border-radius-large); }
-.sheet:popover-open { display: flex; }
-.sheetBar { flex: none; padding: var(--ygg-spacing-small) var(--ygg-spacing-medium); border-block-end: 1px solid var(--ygg-panel-border-color); }
-.sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.closeShow { position: absolute; inset-block-start: var(--ygg-spacing-medium); inset-inline-end: var(--ygg-spacing-medium); }
+.sheet {
+  display: none;
+  flex-direction: column;
+  height: 50dvh;
+  overflow: hidden;
+  border-start-start-radius: var(--ygg-border-radius-large);
+  border-start-end-radius: var(--ygg-border-radius-large);
+}
+.sheet:popover-open {
+  display: flex;
+}
+.sheetBar {
+  flex: none;
+  padding: var(--ygg-spacing-small) var(--ygg-spacing-medium);
+  border-block-end: 1px solid var(--ygg-panel-border-color);
+}
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.closeShow {
+  position: absolute;
+  inset-block-start: var(--ygg-spacing-medium);
+  inset-inline-end: var(--ygg-spacing-medium);
+}

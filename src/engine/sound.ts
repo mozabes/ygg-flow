@@ -3,7 +3,8 @@ export const RATE = 48_000;
 
 const WORKLET = `
 const RATE = ${RATE}, FADE = 256;
-/** Plays what comes in pieces of a frame each. It keeps a little waiting, and more once frames turned out to come late. */
+/** Plays what comes in pieces of a frame each. It keeps a little waiting,
+  and more once frames turned out to come late. */
 registerProcessor('flow-speaker', class extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -16,7 +17,8 @@ registerProcessor('flow-speaker', class extends AudioWorkletProcessor {
       // It ran dry for a moment, so from now on more is kept. After a longer rest it was only paused.
       if (this.isStarved && this.idle < RATE * 0.4) this.wanted = Math.min(this.wanted * 1.5, RATE * 0.25);
       this.isStarved = false;
-      data.forEach((part, side) => { for (let i = 0; i < part.length; i++) this.sides[side][(this.write + i) % RATE] = part[i]; });
+      data.forEach((part, side) => { for (let i = 0; i < part.length; i++) this.sides[side][(this.write
+        + i) % RATE] = part[i]; });
       this.write += data[0].length;
     };
   }
@@ -30,8 +32,10 @@ registerProcessor('flow-speaker', class extends AudioWorkletProcessor {
   process(_, [out]) {
     const size = out[0].length;
     let waiting = this.write - this.read;
-    if (!this.isPlaying && waiting >= this.wanted) { this.isPlaying = true; this.gain = this.cross = 0; this.speed = 1; this.level = waiting; }
-    if (this.isPlaying && waiting < size * this.speed + 3) { this.isPlaying = false; this.isStarved = true; this.idle = 0; }
+    if (!this.isPlaying && waiting >= this.wanted) { this.isPlaying = true; this.gain = this.cross = 0; this.speed = 1;
+      this.level = waiting; }
+    if (this.isPlaying && waiting < size * this.speed + 3) { this.isPlaying = false; this.isStarved = true;
+      this.idle = 0; }
     if (!this.isPlaying) {
       this.idle += size;
       for (let i = 0; i < size; i++) for (let side = 0; side < 2; side++) out[side][i] = this.last[side] *= 0.98;
@@ -47,7 +51,8 @@ registerProcessor('flow-speaker', class extends AudioWorkletProcessor {
     this.level += (waiting - this.level) * 0.002;
     const off = this.level - this.wanted;
     if (Math.abs(off) > RATE * 0.025) this.speed = off > 0 ? 1.002 : 0.998;
-    else if (this.speed !== 1 && Math.abs(off) < RATE * 0.004 && Math.abs(this.read - Math.round(this.read)) < 0.01) { this.speed = 1; this.read = Math.round(this.read); }
+    else if (this.speed !== 1 && Math.abs(off) < RATE * 0.004 && Math.abs(this.read - Math.round(this.read)) < 0.01) {
+      this.speed = 1; this.read = Math.round(this.read); }
     for (let i = 0; i < size; i++) {
       this.gain = Math.min(1, this.gain + 1 / FADE);
       const old = this.cross / FADE;
@@ -116,7 +121,10 @@ export class Sound {
       this.loudness = new GainNode(context, { gain: this.gain });
       this.loudness.connect(context.destination);
       const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
-      this.ready = context.audioWorklet.addModule(url).then(() => (this.isReady = true)).finally(() => URL.revokeObjectURL(url));
+      this.ready = context.audioWorklet
+        .addModule(url)
+        .then(() => (this.isReady = true))
+        .finally(() => URL.revokeObjectURL(url));
     }
     return this.context;
   }
@@ -140,9 +148,12 @@ export class Sound {
 
   speak(node: number, left: Float32Array, right: Float32Array, volume: number) {
     // Over the frame, from the volume before, as a step would click.
-    const before = this.volumes.get(node) ?? volume, change = (volume - before) / left.length;
+    const before = this.volumes.get(node) ?? volume;
+    const change = (volume - before) / left.length;
     this.volumes.set(node, volume);
-    const [l, r] = [left, right].map((it) => it.map((x, i) => Math.max(-1, Math.min(1, x * (before + change * (i + 1))))));
+    const [l, r] = [left, right].map((it) =>
+      it.map((x, i) => Math.max(-1, Math.min(1, x * (before + change * (i + 1))))),
+    );
     if (this.captured) {
       this.captured.left.push(l);
       this.captured.right.push(r);
@@ -175,22 +186,32 @@ export class Sound {
       if (!this.asked) {
         const request = (this.asked = {});
         const plain = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-        navigator.mediaDevices.getUserMedia({ audio: plain }).then((stream) => {
-          // The last Microphone node went while the browser was asking.
-          if (this.asked !== request) return stream.getTracks().forEach((it) => it.stop());
-          this.microphone = this.ear(stream);
-          this.onProblem(node, '');
-        }, (error) => { if (this.asked === request) this.onProblem(node, `No microphone: ${error.message}`); });
+        navigator.mediaDevices.getUserMedia({ audio: plain }).then(
+          (stream) => {
+            // The last Microphone node went while the browser was asking.
+            if (this.asked !== request) return stream.getTracks().forEach((it) => it.stop());
+            this.microphone = this.ear(stream);
+            this.onProblem(node, '');
+          },
+          (error) => {
+            if (this.asked === request) this.onProblem(node, `No microphone: ${error.message}`);
+          },
+        );
       }
       return new Float32Array(count);
     }
     return this.hear(this.microphone, node, count, gain, isMoving);
   }
   ear(stream: MediaStream): Ear {
-    const context = this.open(), source = context.createMediaStreamSource(stream);
+    const context = this.open();
+    const source = context.createMediaStreamSource(stream);
     const it: Ear = { source, stream, room: new Float32Array(RATE), count: 0, readers: new Map() };
     void this.ready.then(() => {
-      const ear = new AudioWorkletNode(context, 'flow-ear', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
+      const ear = new AudioWorkletNode(context, 'flow-ear', {
+        numberOfOutputs: 0,
+        channelCount: 1,
+        channelCountMode: 'explicit',
+      });
       ear.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
         for (let i = 0; i < data.length; i++) it.room[(it.count + i) % RATE] = data[i];
         it.count += data.length;

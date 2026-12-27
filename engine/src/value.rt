@@ -30,7 +30,11 @@ impl Signal {
             return 0.0;
         }
         let it = &self.channels[channel % self.channels.len()];
-        if it.is_empty() { 0.0 } else { it[sample.min(it.len() - 1)] }
+        if it.is_empty() {
+            0.0
+        } else {
+            it[sample.min(it.len() - 1)]
+        }
     }
     pub fn last(&self, channel: usize) -> f32 {
         self.at(channel, usize::MAX)
@@ -43,7 +47,8 @@ impl Signal {
     }
     /// The same channels, with another number for each sample.
     pub fn map(&self, mut change: impl FnMut(usize, f32) -> f32) -> Signal {
-        let channels = self.channels.iter().enumerate().map(|(c, it)| it.iter().map(|x| change(c, *x)).collect()).collect();
+        let channels =
+            self.channels.iter().enumerate().map(|(c, it)| it.iter().map(|x| change(c, *x)).collect()).collect();
         Signal { names: self.names.clone(), rate: self.rate, channels }
     }
 }
@@ -117,7 +122,13 @@ impl Geometry {
     /// How far its furthest corner is from its middle.
     pub fn far(&self) -> f32 {
         if self.far.get() < 0.0 {
-            self.far.set(self.vertices.iter().map(|v| v.at[0] * v.at[0] + v.at[1] * v.at[1] + v.at[2] * v.at[2]).fold(0.0, f32::max).sqrt());
+            self.far.set(
+                self.vertices
+                    .iter()
+                    .map(|v| v.at[0] * v.at[0] + v.at[1] * v.at[1] + v.at[2] * v.at[2])
+                    .fold(0.0, f32::max)
+                    .sqrt(),
+            );
         }
         self.far.get()
     }
@@ -165,7 +176,21 @@ pub struct Stuff {
     pub spare: [f32; 2],
 }
 
-pub const PLAIN: Stuff = Stuff { color: [1.0; 3], own: 0.0, rough: 0.5, metal: 0.0, glow: 0.0, is_set: 0.0, relief: 0.0, level: 0.0, tiles: 0.0, mirror: 0.0, bend: 0.0, clear: 0.0, spare: [0.0; 2] };
+pub const PLAIN: Stuff = Stuff {
+    color: [1.0; 3],
+    own: 0.0,
+    rough: 0.5,
+    metal: 0.0,
+    glow: 0.0,
+    is_set: 0.0,
+    relief: 0.0,
+    level: 0.0,
+    tiles: 0.0,
+    mirror: 0.0,
+    bend: 0.0,
+    clear: 0.0,
+    spare: [0.0; 2],
+};
 
 /// A light goes along with meshes.
 #[derive(Clone, Copy)]
@@ -207,7 +232,15 @@ pub struct Part {
 
 impl Part {
     pub fn of(geometry: Geometry) -> Part {
-        Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]), image: 0, raised_by: 0, mirrors: 0, shaded: None, stuff: PLAIN }
+        Part {
+            geometry: Rc::new(geometry),
+            copies: Rc::new(vec![ONE]),
+            image: 0,
+            raised_by: 0,
+            mirrors: 0,
+            shaded: None,
+            stuff: PLAIN,
+        }
     }
 }
 

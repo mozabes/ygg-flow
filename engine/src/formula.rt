@@ -13,15 +13,44 @@ enum Op {
     Line(usize),
     /// What a line was a frame ago.
     Before(usize),
-    Add, Subtract, Multiply, Divide, Remainder, Power, Negate,
-    Less, More,
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Remainder,
+    Power,
+    Negate,
+    Less,
+    More,
     Call(usize),
 }
 
 const CALLS: [(&str, usize); 25] = [
-    ("sin", 1), ("cos", 1), ("tan", 1), ("abs", 1), ("floor", 1), ("ceil", 1), ("round", 1), ("fract", 1), ("sqrt", 1), ("exp", 1), ("log", 1),
-    ("sign", 1), ("min", 2), ("max", 2), ("pow", 2), ("step", 2), ("random", 1), ("noise", 1), ("mix", 3), ("clamp", 3), ("smoothstep", 3),
-    ("asin", 1), ("acos", 1), ("atan", 1), ("atan2", 2),
+    ("sin", 1),
+    ("cos", 1),
+    ("tan", 1),
+    ("abs", 1),
+    ("floor", 1),
+    ("ceil", 1),
+    ("round", 1),
+    ("fract", 1),
+    ("sqrt", 1),
+    ("exp", 1),
+    ("log", 1),
+    ("sign", 1),
+    ("min", 2),
+    ("max", 2),
+    ("pow", 2),
+    ("step", 2),
+    ("random", 1),
+    ("noise", 1),
+    ("mix", 3),
+    ("clamp", 3),
+    ("smoothstep", 3),
+    ("asin", 1),
+    ("acos", 1),
+    ("atan", 1),
+    ("atan2", 2),
 ];
 
 /// How many channels of an input a formula on the graphics card can read.
@@ -58,7 +87,11 @@ impl<'a> Reader<'a> {
         while self.at < self.text.len() && self.text[self.at] <= b' ' {
             self.at += 1;
         }
-        if self.at < self.text.len() { self.text[self.at] } else { 0 }
+        if self.at < self.text.len() {
+            self.text[self.at]
+        } else {
+            0
+        }
     }
     fn take(&mut self, it: u8) -> bool {
         let is = self.next() == it;
@@ -82,7 +115,13 @@ impl<'a> Reader<'a> {
         self.depth += 1;
         self.sum()?;
         loop {
-            let op = if self.take(b'<') { Op::Less } else if self.take(b'>') { Op::More } else { break };
+            let op = if self.take(b'<') {
+                Op::Less
+            } else if self.take(b'>') {
+                Op::More
+            } else {
+                break;
+            };
             self.sum()?;
             self.ops.push(op);
         }
@@ -92,7 +131,13 @@ impl<'a> Reader<'a> {
     fn sum(&mut self) -> Answer {
         self.product()?;
         loop {
-            let op = if self.take(b'+') { Op::Add } else if self.take(b'-') { Op::Subtract } else { return Ok(()) };
+            let op = if self.take(b'+') {
+                Op::Add
+            } else if self.take(b'-') {
+                Op::Subtract
+            } else {
+                return Ok(());
+            };
             self.product()?;
             self.ops.push(op);
         }
@@ -100,7 +145,15 @@ impl<'a> Reader<'a> {
     fn product(&mut self) -> Answer {
         self.signed()?;
         loop {
-            let op = if self.take(b'*') { Op::Multiply } else if self.take(b'/') { Op::Divide } else if self.take(b'%') { Op::Remainder } else { return Ok(()) };
+            let op = if self.take(b'*') {
+                Op::Multiply
+            } else if self.take(b'/') {
+                Op::Divide
+            } else if self.take(b'%') {
+                Op::Remainder
+            } else {
+                return Ok(());
+            };
             self.signed()?;
             self.ops.push(op);
         }
@@ -139,11 +192,17 @@ impl<'a> Reader<'a> {
             return Ok(());
         }
         if !c.is_ascii_alphabetic() {
-            return Err(if c == 0 { "Something is missing at the end".to_string() } else { format!("Didn't expect {}", c as char) });
+            return Err(if c == 0 {
+                "Something is missing at the end".to_string()
+            } else {
+                format!("Didn't expect {}", c as char)
+            });
         }
         let word = self.word(|it| it.is_ascii_alphanumeric() || it == b'_');
         if self.next() == b'(' {
-            let Some(call) = CALLS.iter().position(|it| it.0 == word) else { return Err(format!("There is no function {word}")) };
+            let Some(call) = CALLS.iter().position(|it| it.0 == word) else {
+                return Err(format!("There is no function {word}"));
+            };
             self.at += 1;
             let mut count = 0;
             loop {
@@ -197,12 +256,22 @@ impl Formula {
     pub fn read_with(text: &str, others: &[&str], remembers: bool) -> Result<Formula, String> {
         let mut lines: Vec<Line> = Vec::new();
         let names: Vec<String> = if remembers {
-            text.split('\n').map(|line| match line.find('#') { Some(at) => &line[..at], None => line }).filter(|it| !it.trim().is_empty()).map(|line| line.find('=').map_or(String::new(), |at| line[..at].trim().to_string())).collect()
+            text.split('\n')
+                .map(|line| match line.find('#') {
+                    Some(at) => &line[..at],
+                    None => line,
+                })
+                .filter(|it| !it.trim().is_empty())
+                .map(|line| line.find('=').map_or(String::new(), |at| line[..at].trim().to_string()))
+                .collect()
         } else {
             Vec::new()
         };
         for (number, line) in text.split('\n').enumerate() {
-            let line = match line.find('#') { Some(at) => &line[..at], None => line };
+            let line = match line.find('#') {
+                Some(at) => &line[..at],
+                None => line,
+            };
             if line.trim().is_empty() {
                 continue;
             }
@@ -210,7 +279,15 @@ impl Formula {
                 Some(at) => (line[..at].trim().to_string(), &line[at + 1..]),
                 None => (format!("{}", lines.len() + 1), line),
             };
-            let mut reader = Reader { text: rest.as_bytes(), at: 0, lines: &lines, others, names: &names, ops: Vec::new(), depth: 0 };
+            let mut reader = Reader {
+                text: rest.as_bytes(),
+                at: 0,
+                lines: &lines,
+                others,
+                names: &names,
+                ops: Vec::new(),
+                depth: 0,
+            };
             let mut answer = reader.compare();
             if answer.is_ok() && reader.next() != 0 {
                 answer = Err(format!("Didn't expect {}", reader.next() as char));
@@ -252,7 +329,11 @@ impl Formula {
                     Op::Call(call) => {
                         let from = stack.len().saturating_sub(CALLS[call].1);
                         let all = stack.split_off(from).join(", ");
-                        let name = match CALLS[call].0 { "log" | "pow" | "sqrt" | "random" | "noise" | "clamp" | "smoothstep" | "round" | "tan" | "asin" | "acos" | "atan2" => format!("formula_{}", CALLS[call].0), it => it.to_string() };
+                        let name = match CALLS[call].0 {
+                            "log" | "pow" | "sqrt" | "random" | "noise" | "clamp" | "smoothstep" | "round" | "tan"
+                            | "asin" | "acos" | "atan2" => format!("formula_{}", CALLS[call].0),
+                            it => it.to_string(),
+                        };
                         format!("{name}({all})")
                     }
                     _ => {
@@ -296,7 +377,17 @@ impl Formula {
     /// Goes on from where another one was, for new code. Lines are told by their names.
     pub fn continued(mut self, old: &Formula) -> Formula {
         if !old.before.is_empty() {
-            self.before = self.lines.iter().map(|it| old.lines.iter().rposition(|other| other.name == it.name).and_then(|at| old.before.get(at).copied()).unwrap_or(0.0)).collect();
+            self.before = self
+                .lines
+                .iter()
+                .map(|it| {
+                    old.lines
+                        .iter()
+                        .rposition(|other| other.name == it.name)
+                        .and_then(|at| old.before.get(at).copied())
+                        .unwrap_or(0.0)
+                })
+                .collect();
         }
         self
     }
@@ -309,7 +400,14 @@ impl Formula {
     }
 
     /// The same, with room that is used again: a formula for points runs thousands of times in a frame.
-    pub fn run_into(&self, time: f32, dt: f32, input: impl Fn(usize, usize) -> f32, stack: &mut Vec<f32>, results: &mut Vec<f32>) {
+    pub fn run_into(
+        &self,
+        time: f32,
+        dt: f32,
+        input: impl Fn(usize, usize) -> f32,
+        stack: &mut Vec<f32>,
+        results: &mut Vec<f32>,
+    ) {
         results.clear();
         for line in &self.lines {
             stack.clear();
@@ -337,8 +435,20 @@ impl Formula {
                             Op::Add => a + b,
                             Op::Subtract => a - b,
                             Op::Multiply => a * b,
-                            Op::Divide => if b == 0.0 { 0.0 } else { a / b },
-                            Op::Remainder => if b == 0.0 { 0.0 } else { a - b * (a / b).floor() },
+                            Op::Divide => {
+                                if b == 0.0 {
+                                    0.0
+                                } else {
+                                    a / b
+                                }
+                            }
+                            Op::Remainder => {
+                                if b == 0.0 {
+                                    0.0
+                                } else {
+                                    a - b * (a / b).floor()
+                                }
+                            }
                             Op::Power => maths::power(a, b),
                             Op::Less => (a < b) as u32 as f32,
                             _ => (a > b) as u32 as f32,
@@ -368,7 +478,15 @@ fn called(call: usize, it: [f32; 3]) -> f32 {
         8 => a.max(0.0).sqrt(),
         9 => a.exp(),
         10 => a.ln(),
-        11 => if a > 0.0 { 1.0 } else if a < 0.0 { -1.0 } else { 0.0 },
+        11 => {
+            if a > 0.0 {
+                1.0
+            } else if a < 0.0 {
+                -1.0
+            } else {
+                0.0
+            }
+        }
         12 => a.min(b),
         13 => a.max(b),
         14 => maths::power(a, b),

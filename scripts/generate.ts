@@ -3,7 +3,11 @@ import { writeFileSync } from 'node:fs';
 import { CATALOG, isWords, slotOf } from '../nodes/catalog.ts';
 
 const capitals = (name: string) => name.replace(/[A-Z]/g, '_$&').toUpperCase();
-const lines = ['//! Made by scripts/generate.ts from nodes/catalog.ts. Change that file instead.', '#![allow(dead_code)]', ''];
+const lines = [
+  '//! Made by scripts/generate.ts from nodes/catalog.ts. Change that file instead.',
+  '#![allow(dead_code)]',
+  '',
+];
 CATALOG.forEach((it, i) => lines.push(`pub const ${capitals(it.kind)}: usize = ${i};`));
 lines.push('', '/// The name of each kind, and how many inputs, numbers and words it has.');
 lines.push(`pub const KINDS: [(&str, usize, usize, usize); ${CATALOG.length}] = [`);
