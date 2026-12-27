@@ -589,6 +589,31 @@ steps.push(['a key that is dragged stays in its row', async () => {
   const at = await page.evaluate(() => { const it = document.querySelector('[aria-label="Timeline"] [data-chosen]')!.getBoundingClientRect(); return [it.x + it.width / 2, it.y + it.height / 2]; });
   assert.ok(Math.abs(at[0] - x - 60) < 2 && Math.abs(at[1] - y) < 1, JSON.stringify([x, y, at]));
 }]);
+steps.push(['Ctrl and the wheel zooms the timeline where the pointer is, and not the page', async () => {
+  const look = (x: number) => page.evaluate((x) => {
+    const it = document.querySelector('[aria-label="Timeline"] [class*=area]')!.getBoundingClientRect();
+    return { wide: it.width, part: (x - it.left) / it.width, page: devicePixelRatio, isStopped: (window as any).isStopped };
+  }, x);
+  await page.evaluate(() => addEventListener('wheel', (e) => { (window as any).isStopped = e.defaultPrevented; }));
+  const [x, y] = await middleOf('[aria-label="Timeline"] [class*=ruler]');
+  const turn = async (by: number, times: number) => {
+    await page.keyboard.down('Control');
+    for (let i = 0; i < times; i++) await page.mouse.wheel({ deltaY: by });
+    await page.keyboard.up('Control');
+    await wait(150);
+  };
+  await page.mouse.move(x + 200, y);
+  const before = await look(x + 200);
+  await turn(-120, 4);
+  const near = await look(x + 200);
+  assert.ok(near.isStopped && near.page === before.page && near.wide > before.wide * 2 && Math.abs(near.part - before.part) < 0.002, JSON.stringify([before, near]));
+  // On the bar and the names too, where the page would zoom otherwise.
+  await page.evaluate(() => { (window as any).isStopped = false; });
+  await page.mouse.move(...(await middleOf('[aria-label="Timeline"] [class*=names]')));
+  await turn(120, 8);
+  const far = await look(x + 200);
+  assert.ok(far.isStopped && Math.abs(far.wide - before.wide) < 2, JSON.stringify([before, far]));
+}]);
 steps.push(['all previews go off and on from the top bar, and the project stays as it is', async () => {
   await page.evaluate(async () => {
     const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);

@@ -58,6 +58,33 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
   }, []);
   const long = Math.max(200, width * zoom - 24), perSecond = long / flow.length;
 
+  // Ctrl and the wheel, or a pinch, zooms the timeline in place of the page. What is under the pointer stays there.
+  const zoomed = useRef(1), held = useRef<{ x: number; part: number } | null>(null);
+  useEffect(() => {
+    const it = section.current!;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.altKey) return;
+      e.preventDefault();
+      if (!area.current) return;
+      // A pinch comes in much smaller steps than a wheel.
+      const next = Math.min(40, Math.max(1, zoomed.current * Math.exp(-e.deltaY * (Math.abs(e.deltaY) < 40 ? 0.01 : 0.002))));
+      if (next === zoomed.current) return;
+      const at = area.current.getBoundingClientRect(), x = Math.max(e.clientX, scroller.current!.getBoundingClientRect().left);
+      held.current = { x, part: Math.min(1, Math.max(0, (x - at.left) / at.width)) };
+      zoomed.current = next;
+      setZoom(next);
+    };
+    it.addEventListener('wheel', wheel, { passive: false });
+    return () => it.removeEventListener('wheel', wheel);
+  }, []);
+  useLayoutEffect(() => {
+    const it = held.current;
+    if (!it || !area.current) return;
+    held.current = null;
+    const at = area.current.getBoundingClientRect();
+    scroller.current!.scrollLeft += at.left + it.part * at.width - it.x;
+  }, [zoom]);
+
   useEffect(() => {
     const show = () => {
       if (head.current) head.current.style.transform = `translateX(${session.time * perSecond}px)`;
@@ -140,7 +167,7 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
             </Button>
           ))}
         </div>
-        <div ref={scroller} className={styles.scroller} onWheel={(e) => { if (e.ctrlKey || e.altKey) setZoom((it) => Math.min(40, Math.max(1, it * Math.exp(-e.deltaY * 0.002)))); }}>
+        <div ref={scroller} className={styles.scroller}>
           <div ref={area} className={styles.area} style={{ width: long }}>
             <div className={styles.ruler} onPointerDown={(e) => { session.seek(timeAt(e)); drag(e, (time) => session.seek(time)); }}>
               {marks.map((it) => <span key={it} style={{ left: it * perSecond }}>{it >= 60 ? `${Math.floor(it / 60)}:${String(Math.round(it % 60)).padStart(2, '0')}` : `${Number(it.toFixed(2))}s`}</span>)}
