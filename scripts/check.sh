@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.." || exit 1
 run="node --experimental-strip-types --no-warnings"
 logs=$(mktemp -d)
-npm run -s generate
+npm run -s check:engine || exit 1
 declare -A jobs
 npx tsc --noEmit > "$logs/types" 2>&1 & jobs[types]=$!
 npm run -s lint > "$logs/lint" 2>&1 & jobs[lint]=$!

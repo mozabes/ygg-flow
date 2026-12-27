@@ -8,23 +8,27 @@
   },
   "type": "module",
   "scripts": {
-    "generate": "node --experimental-strip-types --no-warnings scripts/generate.ts",
-    "engine": "npm run -s generate && npm --prefix ../ygg-rattle-wasm run -s build -- $PWD/engine/src/main.rt $PWD/public/engine.wasm --with order=$PWD/order/src/lib.rt --with shapes=$PWD/../ygg-animation-rattle/app/src/shapes.rt",
-    "prove": "npm --prefix ../ygg-rattle-wasm run -s prove -- $PWD/order",
+    "prestart": "npm install --no-audit --no-fund",
+    "start": "vite --open",
     "dev": "npm run engine && vite",
-    "build": "npm run engine && tsc --noEmit && vite build",
+    "generate": "node --experimental-strip-types --no-warnings scripts/generate.ts",
+    "engine": "npm run -s generate && npm --prefix ../ygg-rattle-wasm run -s build -- $PWD/engine/src/main.rt $PWD/public/engine.wasm --with order=$PWD/order/src/lib.rt --with shapes=$PWD/../ygg-animation-rattle/app/src/shapes.rt && node --experimental-strip-types --no-warnings scripts/engine.ts write",
+    "vendor": "bash scripts/vendor.sh",
+    "prove": "npm --prefix ../ygg-rattle-wasm run -s prove -- $PWD/order",
+    "build": "npm run -s check:engine && tsc --noEmit && vite build",
+    "check:engine": "npm run -s generate && node --experimental-strip-types --no-warnings scripts/engine.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint && oxfmt --check && node --experimental-strip-types --no-warnings scripts/lines.ts",
     "format": "oxfmt && rustfmt --config skip_children=true $(git ls-files engine/src)",
     "check": "tsc --noEmit && ygg-ui check",
+    "test": "npm run -s check:engine && node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "check:all": "bash scripts/check.sh",
     "coverage": "node --experimental-strip-types --no-warnings docs/coverage.ts",
     "pictures": "node --experimental-strip-types --no-warnings scripts/pictures.ts",
     "examples": "node --experimental-strip-types --no-warnings scripts/examples.ts",
     "drops": "node --experimental-strip-types --no-warnings scripts/drops.ts",
     "music": "node --experimental-strip-types --no-warnings scripts/music.ts",
-    "bench": "node --experimental-strip-types --no-warnings test/bench.ts",
-    "check:all": "bash scripts/check.sh",
-    "test": "npm run engine && node --experimental-strip-types --no-warnings --test test/*.test.ts"
+    "bench": "node --experimental-strip-types --no-warnings test/bench.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -41,14 +45,14 @@
     "@fontsource/space-grotesk": "^5.3.1",
     "@lezer/highlight": "^1.2.5",
     "@mediapipe/tasks-vision": "1.5.0",
-    "@mozabes/ygg-charts": "file:../ygg-charts/mozabes-ygg-charts-0.3.1.tgz",
-    "@mozabes/ygg-ui": "file:../ygg-ui/mozabes-ygg-ui-1.13.1.tgz",
+    "@mozabes/ygg-charts": "file:vendor/mozabes-ygg-charts-0.3.1.tgz",
+    "@mozabes/ygg-ui": "file:vendor/mozabes-ygg-ui-1.13.1.tgz",
     "mediabunny": "^1.0.0",
     "opentype.js": "^1.3.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "ygg-animation": "file:../ygg-animation",
-    "ygg-animation-rattle": "file:../ygg-animation-rattle"
+    "ygg-animation": "file:vendor/ygg-animation-0.1.0.tgz",
+    "ygg-animation-rattle": "file:vendor/ygg-animation-rattle-0.1.0.tgz"
   },
   "devDependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
@@ -63,5 +67,8 @@
     "puppeteer-core": "^26.3.0",
     "typescript": "^5.6.0",
     "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=22.6"
   }
 }

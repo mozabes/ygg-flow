@@ -1,6 +1,6 @@
 /** The engine in Node, with a GPU that only counts. Signals from the page are what a test gives. */
 import { readFile } from 'node:fs/promises';
-import { createHost } from '../../ygg-rattle-wasm/src/host.js';
+import { createHost } from '../vendor/rattle-host.js';
 import { spread } from '../src/flow/repeat.ts';
 import { emptyFlow, forEngine, newNode, type Flow, type FlowNode, type SettingValue } from '../src/flow/types.ts';
 

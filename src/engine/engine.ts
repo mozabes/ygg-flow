@@ -1,4 +1,4 @@
-import { createHost } from '../../../ygg-rattle-wasm/src/host.js';
+import { createHost } from '../../vendor/rattle-host.js';
 import { forEngine, type Flow, type From } from '../flow/types.ts';
 import { spread, type Spread } from '../flow/repeat.ts';
 import { Gpu } from './gpu/gpu.ts';

@@ -1,5 +1,4 @@
 node_modules/
 dist/
 build/
-public/engine.wasm
 engine/src/kinds.rt

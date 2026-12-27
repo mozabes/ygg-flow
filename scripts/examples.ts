@@ -1,7 +1,7 @@
 /**
  * Writes the example projects. Each one is built with the editor's own edits, so it can't have a wire that doesn't fit.
  */
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { Build, type Ref } from '../src/flow/build.ts';
 // Opal, Veil and Tremor have scripts of their own, which write their projects when they are imported.
 import './opal.ts';
@@ -207,7 +207,7 @@ mkdirSync('public/examples', { recursive: true });
   write('earthquakes', 'Live data from the USGS: how strong, how deep and where.', it);
 }
 {
-  copyFileSync('../ygg-animation/samples/showcase/orbits.yggab', 'public/examples/orbits.yggab');
+  // orbits.yggab is one of the samples of ygg-animation.
   const it = new Build('Animation in a loop', { length: 24 });
   const orbits = it.add('animation', { file: './examples/orbits.yggab' }, [], 'Orbits');
   const wave = it.add('wave', { speed: 0.125, low: -1, high: 1 });
