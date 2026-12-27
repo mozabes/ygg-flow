@@ -454,6 +454,38 @@ steps.push(['the timeline is as high as its content, and a click on its bar clos
   await button('Open the timeline');
   assert.ok((await look()).isOpen);
 }]);
+steps.push(['the settings and the timeline get another size by dragging, and the timeline has a limit', async () => {
+  const sizes = () => page.evaluate(() => {
+    const it = [...document.querySelectorAll('section[aria-label="Timeline"]')].find((all) => all.checkVisibility({ visibilityProperty: true }))!;
+    return { side: document.querySelector('aside')!.getBoundingClientRect().width, timeline: it.getBoundingClientRect().height, window: [innerWidth, innerHeight], isWhole: document.documentElement.scrollHeight <= innerHeight };
+  });
+  const side = '[aria-label="Resize the output and settings"]', edge = '[aria-label="Resize the timeline"]';
+  const first = await sizes(), [x, y] = await middleOf(side);
+  await drag([x, y], [x - 150, y]);
+  const wide = await sizes();
+  assert.ok(Math.abs(wide.side - first.side - 150) < 3, JSON.stringify([first, wide]));
+  await drag([x - 150, y], [100, y]);
+  assert.ok(Math.abs((await sizes()).side - first.window[0] / 2) < 3, JSON.stringify(await sizes()));
+  await drag(await middleOf(side), [first.window[0] - 5, y]);
+  assert.ok(Math.abs((await sizes()).side - 280) < 3, JSON.stringify(await sizes()));
+  // The content is lower than a third of the window here, so it can't get higher than that.
+  let at = await middleOf(edge);
+  await drag(at, [at[0], at[1] - 200]);
+  assert.ok(Math.abs((await sizes()).timeline - first.timeline) < 2, JSON.stringify([first, await sizes()]));
+  await drag(at, [at[0], at[1] + 40]);
+  assert.ok(Math.abs((await sizes()).timeline - first.timeline + 40) < 3, JSON.stringify([first, await sizes()]));
+  // With many rows, a third of the window is the limit.
+  await page.evaluate(() => {
+    const { store } = (window as any).flow, node = store.flow.nodes[0];
+    store.edit((it: any) => ({ ...it, nodes: [...it.nodes, ...Array.from({ length: 30 }, (_, i) => ({ ...node, id: 9000 + i, clip: [0, 1] }))] }));
+  });
+  await wait(200);
+  at = await middleOf(edge);
+  await drag(at, [at[0], 100]);
+  const full = await sizes();
+  assert.ok(Math.abs(full.timeline - full.window[1] / 3) < 3 && full.isWhole, JSON.stringify(full));
+  await press('Control', 'z');
+}]);
 steps.push(['the play icon is in the middle of its button', async () => {
   const off = await page.evaluate(() => {
     const it = [...document.querySelectorAll('button[aria-label="Pause"], button[aria-label="Play"]')].find((b) => (b as HTMLElement).offsetParent)!;
@@ -1089,6 +1121,34 @@ steps.push(['WGSL has colors, undo of its own, and a mark where it is wrong', as
   await press('Control', 'y');
   assert.equal(await code(), 'other');
   await press('Control', 'z');
+}]);
+
+steps.push(['on a phone, the menus are in a drawer and a node opens its settings in a sheet', async () => {
+  const isOpen = () => page.evaluate(() => !!document.querySelector('[aria-label="Settings"]:popover-open'));
+  await page.setViewport({ width: 390, height: 780 });
+  await wait(200);
+  assert.equal(await page.$('[role=menubar]'), null);
+  await button('Menu');
+  await button('New');
+  // It asks first if the project before was never saved.
+  await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('dialog[open] button')].find((it) => it.textContent === 'Leave it')?.click());
+  await wait(200);
+  assert.equal(await count(), 0);
+  await button('Add');
+  await page.keyboard.type('noise');
+  await wait(100);
+  await press('Enter');
+  const { id } = await nodeOf('noise');
+  assert.equal(await page.$(`[data-node="${id}"] canvas`), null);
+  assert.equal(await isOpen(), false);
+  await page.mouse.click(...(await middleOf(`[data-node="${id}"] header`)));
+  await wait(300);
+  assert.equal(await isOpen(), true);
+  await button('Close the settings');
+  assert.equal(await isOpen(), false);
+  await page.setViewport({ width: 1600, height: 1000 });
+  await wait(200);
+  assert.ok(await page.$('[role=menubar]'));
 }]);
 
 let failed = 0;

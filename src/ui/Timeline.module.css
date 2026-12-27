@@ -115,3 +115,15 @@
   pointer-events: none;
 }
 .hint { position: absolute; inset-block-start: 3rem; inset-inline-start: var(--ygg-spacing-medium); }
+
+/* The same question as PHONE in App.tsx. */
+@media (max-width: 47.99rem), (max-height: 30rem) and (pointer: coarse) {
+  .stats, .volume [data-slot='range'] { display: none; }
+  .volume { margin-inline-start: auto; }
+  .bar { flex-wrap: wrap; padding-block: var(--ygg-spacing-small); }
+  .keyEdit { order: 1; flex-wrap: wrap; width: 100%; margin-inline-start: 0; }
+  .body { grid-template-columns: 7rem 1fr; }
+  .names { min-width: 0; overflow: hidden; }
+  .name { padding-inline: var(--ygg-spacing-small); }
+  .name > * { min-width: 0; }
+}

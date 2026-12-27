@@ -18,6 +18,10 @@ export interface GraphActions {
   onAdd(place: [number, number], from?: From): void;
   /** Asks which setting a signal should drive. */
   onDrive(node: number, from: From, screen: [number, number]): void;
+  /** A node was pressed without moving it, or with nothing, the empty space around them. */
+  onTap?(node?: number): void;
+  /** Moves the graph up if a node is lower than `bottom`, in the window. */
+  reveal?: (node: number, bottom: number) => void;
   fit?: () => void;
   /** The middle of what can be seen, where a new node goes. */
   middle?: () => [number, number];
@@ -35,7 +39,7 @@ function withoutPreview(node: FlowNode): FlowNode {
   return bare.get(node)!;
 }
 
-export function Graph({ actions, isClear, hidesPreviews = false }: { actions: GraphActions; isClear?: boolean; hidesPreviews?: boolean }) {
+export function Graph({ actions, isClear, hidesPreviews = false, isPhone = false }: { actions: GraphActions; isClear?: boolean; hidesPreviews?: boolean; isPhone?: boolean }) {
   const session = useSession(), { store } = session;
   const project = useStore(store, (it) => it.flow), selected = useStore(store, (it) => it.selected), within = useStore(store, (it) => it.within);
   const flow = useMemo(() => (hidesPreviews ? withoutPreviews(project) : project), [project, hidesPreviews]);
@@ -82,9 +86,25 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
     const at = box.current!.getBoundingClientRect(), [x, y] = place(at.left + at.width / 2, at.top + at.height / 2);
     return [x - WIDTH / 2, y - 100];
   };
+  actions.reveal = (id, bottom) => {
+    const known = edits.byId(seenFlow()), node = known.get(id);
+    if (!node) return;
+    const at = box.current!.getBoundingClientRect(), { y, zoom } = view.current, top = at.top + y + node.y * zoom, over = top + heightOf(known, node) * zoom + 24 - bottom;
+    // Its title stays on the screen, however high it is.
+    if (over > 0) view.current = { ...view.current, y: y - Math.max(0, Math.min(over, top - at.top - 24)) };
+    apply();
+  };
   // A new project, or another group, is shown whole.
   const opened = useStore(store, (it) => it.opened);
-  useLayoutEffect(fit, [fit, within, opened, session]);
+  useLayoutEffect(() => {
+    fit();
+    const { zoom } = view.current, known = edits.byId(seenFlow());
+    if (!isPhone || zoom >= 0.5) return;
+    // All of it would be too small to read on a phone, so that begins where the graph does, and Fit shows it whole.
+    const first = [...known.values()].filter((it) => it.within === store.within).reduce((a, b) => (b.x < a.x ? b : a));
+    view.current = { zoom: 0.5, x: 24 - first.x * 0.5, y: box.current!.clientHeight / 2 - (first.y + heightOf(known, first) / 2) * 0.5 };
+    apply();
+  }, [fit, within, opened, session, isPhone, store, seenFlow]);
 
   useEffect(() => {
     const it = box.current!;
@@ -105,21 +125,65 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
     return () => it.removeEventListener('wheel', wheel);
   }, []);
 
-  /** Follows the pointer until it is let go. */
-  const follow = (e: React.PointerEvent, go: (m: PointerEvent) => void, end?: (m: PointerEvent, moved: boolean) => void) => {
-    const start = [e.clientX, e.clientY];
-    let moved = false;
-    const move = (m: PointerEvent) => {
-      if (!moved && Math.hypot(m.clientX - start[0], m.clientY - start[1]) < 4) return;
-      moved = true;
-      go(m);
+  /** Lets go of what one finger was doing, once a second one makes it a pinch. */
+  const letGo = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const it = box.current!, fingers = new Map<number, [number, number]>();
+    /** The middle of two fingers, and how far apart they are. */
+    const pinch = () => {
+      const [[x, y], [x2, y2]] = [...fingers.values()], at = it.getBoundingClientRect();
+      return { x: (x + x2) / 2 - at.left, y: (y + y2) / 2 - at.top, apart: Math.max(1, Math.hypot(x - x2, y - y2)) };
     };
-    const up = (m: PointerEvent) => {
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size < 2) return;
+      e.stopPropagation();
+      letGo.current?.();
+    };
+    const move = (e: PointerEvent) => {
+      if (!fingers.has(e.pointerId)) return;
+      const old = fingers.size === 2 ? pinch() : null;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (!old) return;
+      const now = pinch(), v = view.current, zoom = Math.min(2.5, Math.max(0.12, (v.zoom * now.apart) / old.apart)), k = zoom / v.zoom;
+      view.current = { zoom, x: now.x - (old.x - v.x) * k, y: now.y - (old.y - v.y) * k };
+      apply();
+    };
+    const up = (e: PointerEvent) => fingers.delete(e.pointerId);
+    it.addEventListener('pointerdown', down, { capture: true });
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    return () => {
+      it.removeEventListener('pointerdown', down, { capture: true });
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', up);
       removeEventListener('pointercancel', up);
+    };
+  }, []);
+
+  /** Follows the pointer until it is let go. */
+  const follow = (e: React.PointerEvent, go: (m: PointerEvent) => void, end?: (m: PointerEvent, moved: boolean) => void) => {
+    const start = [e.clientX, e.clientY], id = e.pointerId, slack = e.pointerType === 'touch' ? 8 : 4;
+    let moved = false;
+    const move = (m: PointerEvent) => {
+      if (m.pointerId !== id || (!moved && Math.hypot(m.clientX - start[0], m.clientY - start[1]) < slack)) return;
+      moved = true;
+      go(m);
+    };
+    const stop = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
+      letGo.current = null;
+    };
+    const up = (m: PointerEvent) => {
+      if (m.pointerId !== id) return;
+      stop();
       end?.(m, moved);
     };
+    letGo.current = () => { stop(); setPull(null); setFrame(null); };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
     addEventListener('pointercancel', up);
@@ -143,7 +207,11 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
     follow(e, (m) => {
       view.current = { ...from, x: from.x + m.clientX - e.clientX, y: from.y + m.clientY - e.clientY };
       apply();
-    }, (_, moved) => { if (!moved) store.select([]); });
+    }, (_, moved) => {
+      if (moved) return;
+      store.select([]);
+      actions.onTap?.();
+    });
   };
 
   const pressNode = useCallback((e: React.PointerEvent, id: number) => {
@@ -157,27 +225,47 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
       store.select(next);
     } else if (!store.selected.has(id)) store.select([id]);
     let last: [number, number] = [e.clientX, e.clientY];
-    const merge = newDrag();
+    const merge = newDrag(), since = e.timeStamp;
     follow(e, (m) => {
       const { zoom } = view.current, dx = Math.round((m.clientX - last[0]) / zoom), dy = Math.round((m.clientY - last[1]) / zoom);
       if (!dx && !dy) return;
       last = [last[0] + dx * zoom, last[1] + dy * zoom];
       store.edit((it) => edits.move(it, new Set(store.selected), dx, dy), merge);
     }, (m, moved) => {
-      if (!moved && !isMore) store.select([id]);
+      if (!moved && !isMore) {
+        store.select([id]);
+        // A long press opens the menu instead.
+        if (m.type === 'pointerup' && m.timeStamp - since < 400) actions.onTap?.(id);
+      }
       // A node that isn't wired yet goes into the wire under it.
       const node = store.node(id), into = moved && store.selected.size === 1 && node && !Object.keys(node.inputs).length ? wireAt(m.clientX, m.clientY) : null;
       if (into && !store.flow.nodes.some((it) => Object.values(it.inputs).some((from) => from.node === id))) store.edit((it) => edits.putIn(it, id, ...into), merge);
     });
-  }, [store]);
+  }, [store, actions]);
 
-  const startPull = useCallback((e: React.PointerEvent, from: From, start: [number, number]) => {
+  /** `takeOff` takes the wire off that is there. A finger has to move first: ports are most of a small node, and a tap on one is about the node. */
+  const startPull = useCallback((e: React.PointerEvent, node: number, from: From, start: [number, number], takeOff?: () => void) => {
     e.stopPropagation();
     e.preventDefault();
-    setPull({ from, start, at: place(e.clientX, e.clientY) });
-    follow(e, (m) => setPull({ from, start, at: place(m.clientX, m.clientY) }), (m, moved) => {
+    const isTouch = e.pointerType === 'touch';
+    let isOff = !isTouch;
+    if (!isTouch) {
+      setPull({ from, start, at: place(e.clientX, e.clientY) });
+      takeOff?.();
+    }
+    follow(e, (m) => {
+      if (!isOff) takeOff?.();
+      isOff = true;
+      setPull({ from, start, at: place(m.clientX, m.clientY) });
+    }, (m, moved) => {
       setPull(null);
-      if (!moved) return;
+      if (!moved) {
+        if (isTouch && m.type === 'pointerup') {
+          store.select([node]);
+          actions.onTap?.(node);
+        }
+        return;
+      }
       const target = document.elementFromPoint(m.clientX, m.clientY);
       const port = target?.closest<HTMLElement>('[data-input]'), body = target?.closest<HTMLElement>('[data-node]');
       if (port) return store.edit((it) => edits.connect(it, from, Number(port.dataset.owner), Number(port.dataset.input)));
@@ -198,14 +286,14 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
   const pressPort = useCallback((e: React.PointerEvent, node: FlowNode, side: 'input' | 'output', index: number) => {
     if (e.button !== 0) return;
     const seen = seenFlow(), known = edits.byId(seen), port = portsOf(known, node)[side === 'input' ? 'inputs' : 'outputs'][index];
-    if (side === 'output') return startPull(e, { node: port.node, output: port.index }, portPlace(node, 'output', index));
-    e.stopPropagation();
+    if (side === 'output') return startPull(e, node.id, { node: port.node, output: port.index }, portPlace(node, 'output', index));
     // A wire that is already there comes off, and can go elsewhere.
     const from = known.get(port.node)!.inputs[port.index];
+    // Without one, a finger moves or selects the node.
+    if (from || e.pointerType !== 'touch') e.stopPropagation();
     if (!from) return;
     const wire = drawnWires(seen, known, store.within).find((it) => it.target === port.node && it.input === port.index);
-    startPull(e, from, wire?.from ?? portPlace(node, 'input', index));
-    store.edit((it) => edits.disconnect(it, port.node, port.index));
+    startPull(e, node.id, from, wire?.from ?? portPlace(node, 'input', index), () => store.edit((it) => edits.disconnect(it, port.node, port.index)));
   }, [store, startPull, seenFlow]);
 
   const removeWire = (id: string) => {
@@ -255,8 +343,8 @@ export function Graph({ actions, isClear, hidesPreviews = false }: { actions: Gr
       </div>
       {!shown.length && (
         <div className={styles.hint}>
-          <Text size="large">Double-click anywhere to add a node</Text>
-          <Text tone="muted">Or pick one from the list on the left, or open an example.</Text>
+          <Text size="large">{isPhone ? 'Nothing here yet' : 'Double-click anywhere to add a node'}</Text>
+          <Text tone="muted">{isPhone ? 'Add a node, or open an example from the menu.' : 'Or pick one from the list on the left, or open an example.'}</Text>
           <Button onPointerDown={(e) => e.stopPropagation()} onClick={() => actions.onAdd(actions.middle!())}>Add a node</Button>
         </div>
       )}

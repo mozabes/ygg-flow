@@ -1,6 +1,6 @@
 import {
-  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CommandPalette, ContextMenu, DescriptionList, Dialog, EditableText, EyeIcon, EyeOffIcon, FileButton, Grid, Heading, MediaTile, Menubar, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
-  Progress, Splitter, Stack, Text, Tooltip, useHotkeys, useToast, type Command, type MenubarMenu,
+  AlertDialog, Breadcrumb, BreadcrumbItem, Button, CloseIcon, CommandPalette, ContextMenu, DescriptionList, Dialog, Drawer, Dropdown, EditableText, EyeIcon, EyeOffIcon, FileButton, Grid, Heading, MediaTile, Menu, Menubar, MenuIcon, MenuItem, MenuLabel, PanelBottomIcon, PanelLeftIcon, PanelRightIcon, PlusIcon,
+  Progress, Sheet, Splitter, Stack, Text, Tooltip, useHotkeys, useMediaQuery, useToast, type Command, type MenubarMenu,
 } from '@mozabes/ygg-ui';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CATALOG } from '../../nodes/catalog.ts';
@@ -23,13 +23,24 @@ import styles from './App.module.css';
 /** Which parts of the window are open, and whether nodes show what they make. It is kept for the next visit. */
 const PANELS = { library: true, settings: true, timeline: true, backdrop: true, previews: true };
 type Panel = keyof typeof PANELS;
-function usePanels(): [typeof PANELS, (which: Panel) => void] {
-  const [panels, setPanels] = useState(() => {
-    try { return { ...PANELS, ...JSON.parse(localStorage.getItem('ygg-flow.panels') ?? '{}') as Partial<typeof PANELS> }; } catch { return PANELS; }
-  });
-  useEffect(() => localStorage.setItem('ygg-flow.panels', JSON.stringify(panels)), [panels]);
-  return [panels, useCallback((which) => setPanels((old) => ({ ...old, [which]: !old[which] })), [])];
+/** On a phone, the library and the settings go over the graph, so they start closed on each visit. */
+const PHONE_PANELS: typeof PANELS = { library: false, settings: false, timeline: false, backdrop: true, previews: false };
+/** A small window, or a phone on its side. Timeline.module.css asks the same. */
+const PHONE = '(max-width: 47.99rem), (max-height: 30rem) and (pointer: coarse)';
+function usePanels(isPhone: boolean): [typeof PANELS, (which: Panel, to?: boolean) => void] {
+  const read = (key: string, first: typeof PANELS): typeof PANELS => {
+    try { return { ...first, ...JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<typeof PANELS> }; } catch { return first; }
+  };
+  const [wide, setWide] = useState(() => read('ygg-flow.panels', PANELS));
+  const [phone, setPhone] = useState(() => ({ ...read('ygg-flow.panels.phone', PHONE_PANELS), library: false, settings: false }));
+  useEffect(() => localStorage.setItem('ygg-flow.panels', JSON.stringify(wide)), [wide]);
+  useEffect(() => localStorage.setItem('ygg-flow.panels.phone', JSON.stringify(phone)), [phone]);
+  const set = isPhone ? setPhone : setWide;
+  return [isPhone ? phone : wide, useCallback((which, to) => set((old) => ({ ...old, [which]: to ?? !old[which] })), [set])];
 }
+
+/** How wide the output and settings are at first and at least, in pixels. At most, they take half of the window. */
+const SIDE = { first: 368, least: 280 };
 
 const THEMES = ['dark', 'light', 'auto'];
 /** `auto` has no class, and follows the system. */
@@ -68,17 +79,23 @@ export function App({ examples }: { examples: files.Example[] }) {
   const [recording, setRecording] = useState<{ share: number; stop: AbortController } | null>(null);
   const [isHelp, setIsHelp] = useState(false);
   const [isChoosing, setIsChoosing] = useState(false);
-  const [panels, togglePanel] = usePanels();
+  const isPhone = useMediaQuery(PHONE);
+  const [panels, togglePanel] = usePanels(isPhone);
+  const [isMenu, setIsMenu] = useState(false);
+  const sheet = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useTheme();
-  // The timeline is as high as what is in it, up to half of the window, until someone drags its edge. Opening it starts over.
+  // The timeline is as high as what is in it, up to a third of the window, and dragging its edge only makes it lower. Opening it starts over.
   const main = useRef<HTMLDivElement>(null);
+  const [mainWidth, setMainWidth] = useState(innerWidth), [sideWidth, setSideWidth] = useState(SIDE.first);
   const [mainHeight, setMainHeight] = useState(900), [timelineHeight, setTimelineHeight] = useState(200), [dragged, setDragged] = useState<number | null>(null);
   useLayoutEffect(() => {
-    const watch = new ResizeObserver(([it]) => setMainHeight(it.contentRect.height));
+    const watch = new ResizeObserver(([it]) => { setMainWidth(it.contentRect.width); setMainHeight(it.contentRect.height); });
     watch.observe(main.current!);
     return () => watch.disconnect();
   }, []);
-  const fitting = Math.max(50, 100 - (timelineHeight / Math.max(1, mainHeight)) * 100);
+  const fitting = 100 - (Math.min(timelineHeight, innerHeight / 3) / Math.max(1, mainHeight)) * 100;
+  // The splitter counts in shares of the window, and the settings keep their width when the window changes.
+  const besideSide = (pixels: number) => Math.max(50, 100 - (pixels / Math.max(1, mainWidth)) * 100);
   const toggle = useCallback((which: Panel) => {
     if (which === 'timeline') setDragged(null);
     togglePanel(which);
@@ -89,6 +106,13 @@ export function App({ examples }: { examples: files.Example[] }) {
     onAdd: (place, from) => setAdding({ place, from }),
     onDrive: (node, from) => setDriving({ node, from }),
   }), []);
+  actions.onTap = isPhone ? (node) => togglePanel('settings', node !== undefined) : undefined;
+  // The sheet is about what was tapped, and closes when another level of the graph opens.
+  const only = useStore(store, (it) => (it.selected.size === 1 ? [...it.selected][0] : undefined));
+  useEffect(() => { if (isPhone) togglePanel('settings', false); }, [isPhone, within, togglePanel]);
+  useEffect(() => {
+    if (isPhone && panels.settings && only !== undefined) actions.reveal!(only, innerHeight - sheet.current!.offsetHeight);
+  }, [isPhone, panels.settings, only, actions]);
   const complain = useCallback((title: string, error: unknown) => toast({ title, message: (error as Error).message, variant: 'danger' }), [toast]);
 
   useEffect(() => { void files.savedGroups().then(setSaved); }, []);
@@ -386,20 +410,44 @@ export function App({ examples }: { examples: files.Example[] }) {
     ] },
   ];
 
+  /** The same menus in one list, without what a phone has no use for. */
+  const phoneMenus = menus.flatMap(({ label, items }) => {
+    const own = items.filter((it) => !it.items && it.label !== 'Keys' && it.label !== 'Output in its own window');
+    return [{ label, items: own }, ...items.flatMap((it) => (it.items ? [{ label: it.label, items: it.items }] : []))];
+  });
+  const phoneMenu = (
+    <Drawer open={isMenu} onClose={() => setIsMenu(false)} placement="start" label="Menu" flush>
+      <Menu className={styles.menuList}>
+        <MenuItem onSelect={() => { setIsMenu(false); setIsChoosing(true); }}>Examples</MenuItem>
+        {phoneMenus.map((menu) => (
+          <section key={menu.label}>
+            <MenuLabel>{menu.label}</MenuLabel>
+            {menu.items.map((it) => <MenuItem key={it.label} disabled={it.disabled} checked={it.checked} onSelect={() => { setIsMenu(false); it.onClick?.(); }}>{it.label === 'Output and settings' ? 'Settings' : it.label}</MenuItem>)}
+          </section>
+        ))}
+      </Menu>
+    </Drawer>
+  );
+  const library = <Library
+    saved={saved} onRemoveSaved={(it) => void files.removeGroup(it).then(setSaved)}
+    onAdd={(kind) => { addAt(kind, freePlace()); if (isPhone) toggle('library'); }} onAddSaved={(it) => { addSaved(it); if (isPhone) toggle('library'); }}
+  />;
+  const inspector = <Inspector hidesPreviews={!panels.previews} onRecord={(id) => void startRecording(id)} />;
+
   return (
-    <div className={styles.app}>
+    <div className={styles.app} data-phone={isPhone || undefined}>
       <header className={styles.top}>
-        <div className={styles.start}>
+        {isPhone ? <Button size="small" variant="neutral" circle aria-label="Menu" onClick={() => setIsMenu(true)}><MenuIcon /></Button> : <div className={styles.start}>
           <Button size="small" variant="neutral" href="/" aria-label="ygg-flow, the front page" className={styles.home}><img src="./icon.svg" alt="" /></Button>
           <Menubar menus={menus} aria-label="Menus" className={styles.menus} />
           <Button size="small" variant="neutral" className={styles.examplesButton} onClick={() => setIsChoosing(true)}>Examples</Button>
-        </div>
+        </div>}
         <div className={styles.projectName}>
           <Heading level={1} size="small"><EditableText label="Project name" value={name} required onChange={(to) => store.edit((it) => ({ ...it, name: to }))} /></Heading>
-          {!isSaved && <Text as="span" size="xSmall" tone="muted">Not saved to a file</Text>}
+          {!isSaved && !isPhone && <Text as="span" size="xSmall" tone="muted">Not saved to a file</Text>}
         </div>
         <div className={styles.end}>
-          <Stack direction="row" gap="small" align="center" className={styles.panels}>
+          {!isPhone && <Stack direction="row" gap="small" align="center" className={styles.panels}>
             {([['library', 'Library', '[', PanelLeftIcon], ['timeline', 'Timeline', 'T', PanelBottomIcon], ['settings', 'Output and settings', ']', PanelRightIcon]] as const).map(([which, name, key, Icon]) => (
               <Tooltip key={which} content={`${panels[which] ? 'Close' : 'Open'}: ${name.toLowerCase()} (${key})`}>
                 <Button size="small" variant="neutral" circle aria-label={name} aria-pressed={panels[which]} onClick={() => toggle(which)}><Icon /></Button>
@@ -408,46 +456,64 @@ export function App({ examples }: { examples: files.Example[] }) {
             <Tooltip content={`${panels.previews ? 'Hide' : 'Show'} all previews (Shift+V)`}>
               <Button size="small" variant="neutral" circle aria-label="Previews" aria-pressed={panels.previews} onClick={() => toggle('previews')}>{panels.previews ? <EyeIcon /> : <EyeOffIcon />}</Button>
             </Tooltip>
-          </Stack>
+          </Stack>}
           <Tooltip content="On the whole screen (F)"><Button size="small" variant="primary" onClick={openShow}>Show</Button></Tooltip>
         </div>
       </header>
       <div ref={picker} hidden><FileButton accept=".yggf,.milk" onFiles={([file]) => void openFile(file)}>Open</FileButton></div>
 
-      <Splitter ref={main} orientation="vertical" value={dragged ?? fitting} defaultValue={fitting} onChange={(it) => setDragged(it === fitting ? null : it)} min={35} max={Math.max(92, fitting)} className={styles.main} handleLabel="Resize the timeline" collapsed={!panels.timeline && 'second'}>
-        <div className={styles.columns} data-library={panels.library || undefined} data-settings={panels.settings || undefined}>
-          {panels.library && <Library saved={saved} onAdd={(kind) => addAt(kind, freePlace())} onAddSaved={addSaved} onRemoveSaved={(it) => void files.removeGroup(it).then(setSaved)} />}
-          <ContextMenu menu={<NodeMenu run={run} />} className={styles.graphMenu}>
-            <div ref={graph} className={styles.graph} onDragOver={(e) => e.preventDefault()} onDrop={(e) => void drop(e)}>
-              {panels.backdrop && !isShow && <div className={styles.backdrop}><Output isBackdrop /></div>}
-              <Graph actions={actions} isClear={panels.backdrop} hidesPreviews={!panels.previews} />
-              <div className={styles.graphBar}>
-                {path.length > 0 && (
-                  <Breadcrumb>
-                    <BreadcrumbItem><Button size="small" variant="text" onClick={() => store.enter(undefined)}>{name}</Button></BreadcrumbItem>
-                    {path.map((it, i) => <BreadcrumbItem key={it.id}>{i === path.length - 1 ? nameOf(it) : <Button size="small" variant="text" onClick={() => store.enter(it.id)}>{nameOf(it)}</Button>}</BreadcrumbItem>)}
-                  </Breadcrumb>
-                )}
+      <Splitter ref={main} orientation="vertical" value={Math.max(dragged ?? fitting, fitting)} defaultValue={fitting} onChange={(it) => setDragged(it === fitting ? null : it)} min={fitting} max={Math.max(92, fitting)} className={styles.main} handleLabel="Resize the timeline" collapsed={!panels.timeline && 'second'}>
+        <Splitter value={besideSide(sideWidth)} defaultValue={besideSide(SIDE.first)} onChange={(it) => setSideWidth((1 - it / 100) * mainWidth)} min={50} max={besideSide(SIDE.least)} handleLabel="Resize the output and settings" collapsed={(!panels.settings || isPhone) && 'second'}>
+          <div className={styles.columns} data-library={panels.library || undefined}>
+            {panels.library && !isPhone && library}
+            <ContextMenu menu={<NodeMenu run={run} />} className={styles.graphMenu}>
+              <div ref={graph} className={styles.graph} onDragOver={(e) => e.preventDefault()} onDrop={(e) => void drop(e)}>
+                {panels.backdrop && !isShow && <div className={styles.backdrop}><Output isBackdrop /></div>}
+                <Graph actions={actions} isClear={panels.backdrop} hidesPreviews={!panels.previews} isPhone={isPhone} />
+                <div className={styles.graphBar}>
+                  {path.length > 0 && (
+                    <Breadcrumb>
+                      <BreadcrumbItem><Button size="small" variant="text" onClick={() => store.enter(undefined)}>{name}</Button></BreadcrumbItem>
+                      {path.map((it, i) => <BreadcrumbItem key={it.id}>{i === path.length - 1 ? nameOf(it) : <Button size="small" variant="text" onClick={() => store.enter(it.id)}>{nameOf(it)}</Button>}</BreadcrumbItem>)}
+                    </Breadcrumb>
+                  )}
+                </div>
+                <Stack direction="row" gap="small" className={styles.graphTools}>
+                  <Button size="small" prefix={<PlusIcon />} onClick={() => setAdding({ place: freePlace() })}>Add</Button>
+                  <Button size="small" onClick={tidy}>Tidy</Button>
+                  <Button size="small" onClick={() => actions.fit!()}>Fit</Button>
+                  <Tooltip content="Show the output behind the graph (B)"><Button size="small" className={styles.behind} aria-pressed={panels.backdrop} onClick={() => toggle('backdrop')}>Backdrop</Button></Tooltip>
+                </Stack>
               </div>
-              <Stack direction="row" gap="small" className={styles.graphTools}>
-                <Button size="small" prefix={<PlusIcon />} onClick={() => setAdding({ place: freePlace() })}>Add</Button>
-                <Button size="small" onClick={tidy}>Tidy</Button>
-                <Button size="small" onClick={() => actions.fit!()}>Fit</Button>
-                <Tooltip content="Show the output behind the graph (B)"><Button size="small" className={styles.behind} aria-pressed={panels.backdrop} onClick={() => toggle('backdrop')}>Backdrop</Button></Tooltip>
-              </Stack>
-            </div>
-          </ContextMenu>
-          {panels.settings && <aside className={styles.side} aria-label="Output and settings">
+            </ContextMenu>
+          </div>
+          {panels.settings && !isPhone && <aside className={styles.side} aria-label="Output and settings">
             <div className={styles.outputBox}>{!isShow && <Output onShow={openShow} />}</div>
-            <div className={styles.inspector}><Inspector hidesPreviews={!panels.previews} onRecord={(id) => void startRecording(id)} /></div>
+            <div className={styles.inspector}>{inspector}</div>
           </aside>}
-        </div>
+        </Splitter>
         <Timeline onToggle={toggleTimeline} onHeight={setTimelineHeight} />
       </Splitter>
       {!panels.timeline && <div className={styles.transport}><Timeline isBar onToggle={toggleTimeline} /></div>}
 
+      {isPhone && phoneMenu}
+      {isPhone && <Drawer open={panels.library} onClose={() => toggle('library')} placement="start" label="Library" flush>{library}</Drawer>}
+      {isPhone && (
+        <Sheet ref={sheet} open={panels.settings && !isShow} side="bottom" label="Settings" className={styles.sheet}>
+          <Stack direction="row" justify="between" align="center" className={styles.sheetBar}>
+            {hasSome ? (
+              <Dropdown trigger={<Button size="small">Actions</Button>}>
+                <NodeMenu run={{ ...run, remove: () => { run.remove(); togglePanel('settings', false); } }} />
+              </Dropdown>
+            ) : <span />}
+            <Button size="small" variant="neutral" circle aria-label="Close the settings" onClick={() => togglePanel('settings', false)}><CloseIcon /></Button>
+          </Stack>
+          <div className={styles.sheetBody}>{panels.settings && inspector}</div>
+        </Sheet>
+      )}
+
       {other && <OutputWindow window={other} onClose={forgetOther} />}
-      {isShow && <div ref={show} tabIndex={-1} className={styles.show}><Output isShow /></div>}
+      {isShow && <div ref={show} tabIndex={-1} className={styles.show}><Output isShow />{isPhone && <Button circle aria-label="Close" className={styles.closeShow} onClick={closeShow}><CloseIcon /></Button>}</div>}
       <CommandPalette key={adding ? 'add' : 'none'} open={!!adding} onClose={() => setAdding(null)} commands={commands} placeholder={adding?.from ? 'What should it go into?' : 'Add a node'} emptyText="Nothing is called that." />
       <CommandPalette key={driving ? 'drive' : 'still'} open={!!driving} onClose={() => setDriving(null)} commands={drives} placeholder="What should it drive?" emptyText="Nothing here can be driven." />
       <AlertDialog

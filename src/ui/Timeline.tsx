@@ -124,9 +124,11 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
       isDragging.current = false;
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
   };
   const near = (time: number) => Number(time.toFixed(2));
   /** The closest of these times, if it is only a few pixels away. */
