@@ -1,0 +1,18 @@
+# A mesh with a dark floor, soft shadows and two lamps that go around it (film). Give the mesh a material of its own first.
+# Needs thing=<a mesh about 1 high, around 0, 0, 0>.
+studio = group {
+  clock = time() tempo=60
+  aroundIt = formula(clock) code="""
+  x = sin(a * 0.4) * 1.5
+  z = cos(a * 0.4) * 0.9
+  x2 = -x
+  z2 = -z
+  """
+  sheet = shapes() shape=Sheet width=30 height=10 depth=30
+  floorBelow = moveMesh(sheet) y=-0.58
+  darkFloor = material(floorBelow) color=#2a1b3d rough=0.42
+  pinkLamp = light() color=#ff5f8f strength=1.2 reach=5 y=0.1 bulb=0.02 x+=aroundIt z+=aroundIt[2]
+  warmLamp = light() color=#ffe2b8 strength=1.2 reach=5 y=0.1 bulb=0.02 x+=aroundIt[3] z+=aroundIt[4]
+  thingAndLamps = joinMeshes(thing, b: pinkLamp, c: warmLamp)
+  film = render(thingAndLamps, mesh2: darkFloor) around=0 above=9 distance=3.1 lens=40 light=35 shade=0.15 back=#0b0714 power=0.8 shadows=0.85 mirrors=0.9 fog=0.25 fogFrom=3
+}

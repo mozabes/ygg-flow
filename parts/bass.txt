@@ -1,0 +1,7 @@
+# How heavy the low notes are, from 0 to 1 and without jumps (howHeavy). Good for what moves slowly.
+# Needs music=<a sound>.
+bass = group {
+  lowNotes = spectrum(music) bands=1 low=35 high=110 gain=1.4
+  lowInRange = overTime(lowNotes) how="From lowest to highest" seconds=12
+  howHeavy = smooth(lowInRange) rise=0.05 fall=0.3
+}

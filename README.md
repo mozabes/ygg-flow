@@ -34,6 +34,18 @@ npm run dev        # http://localhost:5206, and the editor is at /editor/
 npm run build      # the whole site, as files in dist/
 ```
 
+## Writing a project as text
+
+`bin/yggf` is for agents, and for anyone who would rather type. It shows a project as short text, checks what you write, says what is wrong and where, and takes pictures of the result without opening the editor. The project stays a `.yggf` file, so you can go on in the editor.
+
+```sh
+bin/yggf show public/examples/ink.yggf
+bin/yggf edit my.yggf 'glow size=0.1'
+bin/yggf look my.yggf --at 1,4,8
+```
+
+[AGENTS.md](AGENTS.md) explains the text and the commands.
+
 ## The words
 
 | Word | What it is |
@@ -89,6 +101,7 @@ npm test               # the engine with a pretend graphics card, the edits, and
 npm run check:all      # also types, each node on the real graphics card, and the editor. Needs `npm run dev`
 PART=1 node --experimental-strip-types test/ui.ts   # one of the five parts of the editor's checks
 npm run examples       # writes the example projects, and `npm run pictures` their pictures
+node --experimental-strip-types test/yggf.ts     # what `yggf look` sees. Needs `npm run dev`
 npm run bench          # how long frames take. Needs `npm run dev`
 npm run prove
 node --experimental-strip-types test/drops.ts   # each preset of ygg-drop as nodes. Needs `npm run dev`

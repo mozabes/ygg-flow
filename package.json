@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "yggf": "bin/yggf"
+  },
   "scripts": {
     "generate": "node --experimental-strip-types --no-warnings scripts/generate.ts",
     "engine": "npm run -s generate && npm --prefix ../ygg-rattle-wasm run -s build -- $PWD/engine/src/main.rt $PWD/public/engine.wasm --with order=$PWD/order/src/lib.rt --with shapes=$PWD/../ygg-animation-rattle/app/src/shapes.rt",

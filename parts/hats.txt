@@ -1,0 +1,9 @@
+# A short shiver with each hi-hat (shiver). Good for small and light things.
+# Needs music=<a sound>.
+hats = group {
+  hiss = spectrum(music) bands=1 low=7000 high=15000 gain=3 fall=0.03
+  loudest = overTime(hiss) how=Highest seconds=12
+  hissInRange = formula(hiss, b: loudest) code="x = a / max(b, 0.1)"
+  eachHat = beat(hissInRange) jump=1.15 gap=0.1 floor=0.3
+  shiver = envelope(eachHat) rise=0.01 fall=0.35 curve=1.6
+}

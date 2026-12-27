@@ -41,7 +41,7 @@ const rock = b.add('shaderMaterial', { code: ROCK }, [ball, null, null, moves], 
 // Sparks go up from it.
 const sparks = b.add('drift', { count: 900, life: 6, width: 2, depth: 2, out: 0.25, gravity: -0.12, wander: 0.5, size: 0.35, young: '#ffb45e', old: '#ff2a08', light: 1.6 }, [], 'Sparks');
 const film = b.add('render', { distance: 3.5, lens: 40, above: 12, light: 110, shade: 0.12, power: 0.9, back: '#050304', mirrors: 0.5, points: 1, streaks: 0.03 }, [rock, null, sparks]);
-b.drive(film, 'around', moves, 3);
+b.drive(film, 'around', moves, 1, 3);
 const glow = b.add('blur', { size: 0.045, glow: 0.55 }, [film], 'Glow');
 b.add('screen', { hdr: true, bright: 5 }, [b.add('style', { how: 'Dark corners', amount: 0.35 }, [glow])]);
 b.add('speaker', {}, [music]);

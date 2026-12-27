@@ -1,64 +1,19 @@
 /** What the script of Poster is built with: adding nodes by name, folding parts into groups, and listening to the music. */
 import { writeFileSync } from 'node:fs';
-import { KINDS } from '../nodes/catalog.ts';
-import * as edits from '../src/flow/edits.ts';
-import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
+import { Build as Plain } from '../src/flow/build.ts';
+export { rgb } from '../nodes/catalog.ts';
+export type { Ref } from '../src/flow/build.ts';
 
 /** Four times the song, so the music doesn't jump when the timeline starts over. */
 export const LENGTH = 128;
-export type Ref = number | [number, number];
-const wireOf = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
 
-export class Build {
-  flow: Flow;
-  constructor(name: string) { this.flow = { ...emptyFlow(name), length: LENGTH, width: 1920, height: 1080 }; }
-  /** A color is written as `#rrggbb`, and a choice as its words. */
-  add(kind: string, settings: Record<string, SettingValue | boolean> = {}, inputs: (Ref | null)[] = [], name?: string): number {
-    const known = KINDS.get(kind);
-    if (!known) throw new Error(`There is no ${kind}.`);
-    const [flow, id] = edits.add(this.flow, kind, 0, 0);
-    this.flow = name ? edits.change(flow, id, { name }) : flow;
-    for (const [key, value] of Object.entries(settings)) {
-      const it = known.settings.find((s) => s.key === key);
-      if (!it) throw new Error(`${kind} has no ${key}.`);
-      const to = it.kind === 'color' ? rgb(value as string) : it.kind === 'choice' ? it.options.indexOf(value as string) : typeof value === 'boolean' ? Number(value) : value;
-      if (it.kind === 'choice' && to === -1) throw new Error(`${kind}.${key} has no ${value}.`);
-      this.flow = edits.set(this.flow, id, key, to);
-    }
-    inputs.forEach((it, i) => {
-      if (it === null) return;
-      if (!canConnect(edits.byId(this.flow), wireOf(it), id, i)) throw new Error(`${JSON.stringify(it)} doesn't fit into input ${i} of ${name ?? kind}.`);
-      this.flow = edits.connect(this.flow, wireOf(it), id, i);
-    });
-    return id;
-  }
-  drive(to: number, key: string, it: Ref, channel = 0, amount = 1, part = 0) { this.flow = edits.drive(this.flow, to, { key, part, from: wireOf(it), channel, amount }); return to; }
-  keys(to: number, key: string, list: [number, number][], ease: Ease = 'smooth') { this.flow = edits.setKeys(this.flow, to, key, list.map(([time, value]) => ({ time, value, ease }))); return to; }
-  formula(name: string, lines: Record<string, string>, inputs: (Ref | null)[] = []) { return this.add('formula', { code: Object.entries(lines).map(([key, it]) => `${key} = ${it}`).join('\n') }, inputs, name); }
-  /** Folds all that `make` adds into a group with this name. */
-  part<T>(name: string, make: () => T): T {
-    const had = new Set(this.flow.nodes.map((it) => it.id)), out = make();
-    const mine = this.flow.nodes.filter((it) => !had.has(it.id) && it.within === undefined).map((it) => it.id);
-    if (mine.length > 1) {
-      const [flow, id] = edits.group(this.flow, new Set(mine), name);
-      this.flow = edits.tidy(flow, id, this.height(flow));
-    }
-    return out;
-  }
-  private height(flow: Flow) {
-    const nodes = edits.byId(flow);
-    return (node: Flow['nodes'][number]) => {
-      const { inputs, outputs } = portsOf(nodes, node);
-      return edits.HEADER + edits.previewOf(node) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
-    };
-  }
+export class Build extends Plain {
+  constructor(name: string) { super(name, { length: LENGTH, width: 1920, height: 1080 }); }
   write(file: string) {
     if (this.flow.nodes.some((it) => it.kind === 'shader')) throw new Error('This one is made without shaders.');
-    this.flow = edits.tidy(this.flow, undefined, this.height(this.flow));
-    writeFileSync(`public/examples/${file}.yggf`, `${JSON.stringify(this.flow, null, 1)}\n`);
+    writeFileSync(`public/examples/${file}.yggf`, this.toString());
   }
 }
-export const rgb = (it: string) => [1, 3, 5].map((i) => parseInt(it.slice(i, i + 2), 16) / 255) as [number, number, number];
 
 /** Each part of the music as a signal of its own, by what the song did in the last seconds, so that other music works too. */
 export function listen(b: Build, music: number) {

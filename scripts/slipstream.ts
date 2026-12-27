@@ -53,7 +53,7 @@ const colors = b.part('Colors of the moment', () => {
   const lines = Object.fromEntries(PARTS.flatMap((key, p) => [0, 1, 2].map((c) => [`${key}${'rgb'[c]}`, oneOf(LOOKS.map((it) => Number(rgb(it[p])[c].toFixed(3))))])));
   return gently(b.formula('Colors of each', lines, [look]), 'Slowly', 0.13);
 });
-const dye = (to: number, key: string, name: (typeof PARTS)[number]) => [0, 1, 2].forEach((c) => b.drive(to, key, colors, PARTS.indexOf(name) * 3 + c, 1, c));
+const dye = (to: number, key: string, name: (typeof PARTS)[number]) => [0, 1, 2].forEach((c) => b.drive(to, key, colors, 1, PARTS.indexOf(name) * 3 + c, c));
 const BLACK = '#000000';
 const sky = b.add('gradient', { from: BLACK, middle: BLACK, to: BLACK, angle: 90 }, [], 'Sky');
 dye(sky, 'from', 'high'); dye(sky, 'middle', 'middle'); dye(sky, 'to', 'low');
@@ -77,12 +77,12 @@ const canyon = b.part('Canyon', () => {
   // Cliffs with a ledge halfway, where the water of the falls comes from.
   const walls = outline('Walls', [[-17, 13.6], [-13.6, 12.9], [-12, 11.4], [-11.4, 8.9], [-10.6, 7.2], [-8.7, 6.7], [-7.8, 5.4], [-7.4, 2.8], [-6.7, 0.6], [-5.8, -1], [-4.2, -2.1], [-2, -2.6], [0, -2.7], [2.1, -2.6], [4.4, -2], [5.9, -0.9], [6.8, 0.8], [7.5, 3], [7.9, 5.6], [9, 6.9], [10.9, 7.5], [11.7, 9.2], [12.3, 11.8], [13.9, 13.4], [17, 14]], SIZE, 'open');
   const stone = b.add('sweep', { size: SIZE, corners: 74, uneven: 0.6, scale: 10, tile: 15, slide: 0, seed: 2 }, [walls, route], 'Canyon');
-  b.drive(stone, 'slide', way, 0);
+  b.drive(stone, 'slide', way);
   return b.add('material', { own: false, rough: 0.9 }, [b.add('relief', { amount: 0.05, level: 0.5 }, [b.add('wrap', {}, [stone, rock]), relief], 'Ledges')], 'Stone');
 });
 const river = b.part('River', () => {
   const bed = b.add('sweep', { size: SIZE, corners: 16, tile: 10, slide: 0 }, [outline('Water line', [[-7, -1.72], [7, -1.72]], SIZE, 'open'), route], 'River');
-  b.drive(bed, 'slide', way, 0);
+  b.drive(bed, 'slide', way);
   const noise = b.add('blend', { mode: 'Over', amount: 0.35 }, [b.add('noise', { scale: 5, speed: 0.35, detail: 2, seed: 6 }, [], 'Swell'), b.add('noise', { scale: 16, speed: 0.6, detail: 2 }, [], 'Ripples')], 'Swell and ripples');
   // It is calm where the image starts again, so that no line shows there.
   const surface = b.add('blend', { mode: 'Over' }, [b.add('gradient', { from: '#808080', middle: '#808080', to: '#808080' }, [], 'Still water'), b.add('crop', { left: 0, right: 0, top: 0, bottom: 0, soft: 0.2 }, [noise], 'Calm at its ends')], 'Surface');
@@ -164,7 +164,7 @@ const makeBird = (name: string, late: number, fine: number) => b.part(name, () =
 });
 const BIG = 1.25;
 const bird = b.add('moveMesh', { scale: BIG }, [makeBird('Bird', 0, 100)], 'The one you follow');
-b.drive(bird, 'x', steer, 0); b.drive(bird, 'y', steer, 1); b.drive(bird, 'turnZ', lean, 0); b.drive(bird, 'turnX', lean, 1);
+b.drive(bird, 'x', steer); b.drive(bird, 'y', steer, 1, 1); b.drive(bird, 'turnZ', lean); b.drive(bird, 'turnX', lean, 1, 1);
 
 // ── The silk: veils from the tips of the wings and of the tail, which fade into the air ──
 const silk = b.part('Silk', () => {
@@ -176,7 +176,7 @@ const silk = b.part('Silk', () => {
   const veils = [1, -1].flatMap((side) => [['Tip of the wing', 0, 0.8], ['Tail', 2.6, 0.5]].map(([from, late, broad]) => {
     const code = from === 'Tail' ? [`x = ${side} * 0.23`, 'y = 0.02', 'z = 1.05'] : ['s = 0.96', ...Object.entries(wing(side, 0)).map(([k, v]) => `${k} = ${v}`)];
     const start = b.add('movePoints', { scale: BIG }, [b.add('formulaPoints', { count: 1, code: code.join('\n') }, [], String(from))], 'At the bird');
-    b.drive(start, 'x', steer, 0); b.drive(start, 'y', steer, 1); b.drive(start, 'turnZ', lean, 0); b.drive(start, 'turnX', lean, 1);
+    b.drive(start, 'x', steer); b.drive(start, 'y', steer, 1, 1); b.drive(start, 'turnZ', lean); b.drive(start, 'turnX', lean, 1, 1);
     const was = b.add('trails', { length: 60, every: 1, shrink: 0, z: SPEED }, [start], 'Where it was');
     // All goes by how far behind the bird it is, so that nothing jumps when the oldest points go.
     const flow = b.add('formulaPoints', { code: [
@@ -203,7 +203,7 @@ const follow = gently(b.formula('Follows', { x: 'a * 0.45', y: 'a2 * 0.35', roll
 const film = (name: string, more: Record<string, number | boolean>, meshes: (Ref | number | null)[]) => {
   const it = b.add('render', { around: 0, above: 17, distance: 4.4, lens: 60, light: 42, shade: 0.24, power: 0.82, behind: true, mirrors: 1, fog: 0.015, fogFrom: 14, lookUp: 0.3, roll: 0, ...more }, [...meshes, null, sky], name);
   b.drive(it, 'light', sun);
-  b.drive(it, 'lookAcross', follow, 0); b.drive(it, 'lookUp', follow, 1); b.drive(it, 'roll', follow, 2);
+  b.drive(it, 'lookAcross', follow); b.drive(it, 'lookUp', follow, 1, 1); b.drive(it, 'roll', follow, 1, 2);
   return it;
 };
 const mirror = film('What the water mirrors', { shadows: 0, mirrored: true, mirrorAt: -1.72, sharp: 0.5 }, [land, b.add('joinMeshes', {}, [flying, falls], 'Birds and falls')]);

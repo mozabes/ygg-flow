@@ -1,8 +1,6 @@
 /** Writes the example projects. Each one is built with the editor's own edits, so it can't have a wire that doesn't fit. */
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { KINDS, rgb } from '../nodes/catalog.ts';
-import * as edits from '../src/flow/edits.ts';
-import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
+import { Build, type Ref } from '../src/flow/build.ts';
 // Opal, Veil and Tremor have scripts of their own, which write their projects when they are imported.
 import './opal.ts';
 import './veil.ts';
@@ -16,72 +14,17 @@ import './slipstream.ts';
 import './undertow.ts';
 import './ember.ts';
 
-type Ref = number | [number, number];
-const from = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
-
-class Build {
-  flow: Flow;
-  constructor(name: string, length: number) { this.flow = { ...emptyFlow(name), length }; }
-  /** A color can be written as `#rrggbb`, and a choice as its words. */
-  add(kind: string, settings: Record<string, SettingValue | boolean> = {}, inputs: (Ref | null)[] = [], name?: string): number {
-    const known = KINDS.get(kind);
-    if (!known) throw new Error(`There is no ${kind}.`);
-    const [flow, id] = edits.add(this.flow, kind, 0, 0);
-    this.flow = name ? edits.change(flow, id, { name }) : flow;
-    for (const [key, value] of Object.entries(settings)) {
-      const it = known.settings.find((s) => s.key === key);
-      if (!it) throw new Error(`${kind} has no setting ${key}.`);
-      const to = it.kind === 'color' ? rgb(value as string) : it.kind === 'choice' && typeof value === 'string' ? it.options.indexOf(value) : typeof value === 'boolean' ? Number(value) : value;
-      if (it.kind === 'choice' && to === -1) throw new Error(`${kind}.${key} has no ${value}.`);
-      this.flow = edits.set(this.flow, id, key, to);
-    }
-    inputs.forEach((it, i) => { if (it !== null) this.wire(it, id, i); });
-    return id;
-  }
-  wire(it: Ref, to: number, input: number) {
-    const wire = from(it);
-    if (!canConnect(edits.byId(this.flow), wire, to, input)) throw new Error(`Node ${wire.node} doesn't fit into input ${input} of ${to}.`);
-    this.flow = edits.connect(this.flow, wire, to, input);
-  }
-  drive(to: number, key: string, it: Ref, amount: number, channel = 0, part = 0) {
-    this.flow = edits.drive(this.flow, to, { key, part, from: from(it), channel, amount });
-  }
-  keys(to: number, key: string, list: [number, number][], ease: Ease = 'smooth') {
-    this.flow = edits.setKeys(this.flow, to, key, list.map(([time, value]) => ({ time, value, ease })));
-  }
-  group(name: string, ...ids: number[]) {
-    const [flow, id] = edits.group(this.flow, new Set(ids), name);
-    this.flow = edits.tidy(flow, id, height(flow));
-    return id;
-  }
-  repeat(name: string, settings: Record<string, SettingValue>, ...ids: number[]) {
-    const id = this.group(name, ...ids), known = KINDS.get('repeat')!.settings;
-    this.flow = edits.setRepeats(this.flow, id, true);
-    for (const [key, value] of Object.entries(settings)) {
-      const it = known.find((s) => s.key === key)!;
-      this.flow = edits.set(this.flow, id, key, it.kind === 'choice' ? it.options.indexOf(value as string) : value);
-    }
-    return id;
-  }
-}
-const height = (flow: Flow) => {
-  const nodes = edits.byId(flow);
-  return (node: Flow['nodes'][number]) => {
-    const { inputs, outputs } = portsOf(nodes, node);
-    return edits.HEADER + edits.previewOf(node) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
-  };
-};
 const list: { file: string; name: string; about: string; picture?: string }[] = [];
 function write(file: string, about: string, it: Build) {
-  const flow = edits.tidy(it.flow, undefined, height(it.flow));
-  writeFileSync(`public/examples/${file}.yggf`, `${JSON.stringify(flow, null, 1)}\n`);
+  const flow = it.flow;
+  writeFileSync(`public/examples/${file}.yggf`, it.toString());
   list.push({ file: `${file}.yggf`, name: flow.name, about, ...(existsSync(`public/examples/${file}.webp`) && { picture: `${file}.webp` }) });
 }
 const MUSIC = './examples/night-loop.ogg';
 mkdirSync('public/examples', { recursive: true });
 
 {
-  const it = new Build('Night city', 32);
+  const it = new Build('Night city', { length: 32 });
   const music = it.add('audio', { file: MUSIC }, [], 'Music');
   const bands = it.add('spectrum', { bands: 48, low: 45, high: 9000, gain: 1.5, fall: 0.25 }, [music]);
   const smooth = it.add('smooth', { rise: 0.03, fall: 0.25 }, [bands]);
@@ -103,7 +46,7 @@ mkdirSync('public/examples', { recursive: true });
   write('night-city', 'Music as a skyline that moves away from you.', it);
 }
 {
-  const it = new Build('Swarm', 32);
+  const it = new Build('Swarm', { length: 32 });
   const music = it.add('audio', { file: MUSIC }, [], 'Music');
   const low = it.add('spectrum', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.05 }, [music], 'Bass');
   const beat = it.add('beat', { jump: 1.25, gap: 0.3 }, [low]);
@@ -127,7 +70,7 @@ mkdirSync('public/examples', { recursive: true });
   write('swarm', '60,000 points that jump with the beat. Move the mouse over the output.', it);
 }
 {
-  const it = new Build('Kaleidoscope', 30);
+  const it = new Build('Kaleidoscope', { length: 30 });
   const time = it.add('time', { tempo: 60 });
   const colors = it.add('gradient', { shape: 'Around', from: '#ff4f7b', middle: '#ffb84d', to: '#3a6bff', repeat: 2 });
   it.drive(colors, 'offset', time, 0.08);
@@ -145,7 +88,7 @@ mkdirSync('public/examples', { recursive: true });
   write('kaleidoscope', 'Two loops of paint: feedback, then mirrors.', it);
 }
 {
-  const it = new Build('Earthquakes today', 40);
+  const it = new Build('Earthquakes today', { length: 40 });
   const rows = it.add('table', { from: 'Web address', url: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.csv', refresh: 300 }, [], 'USGS, last day');
   const some = it.add('filter', { column: 'mag', test: 'Is more than', value: '1' }, [rows], 'Above 1');
   const largest = it.add('sort', { column: 'mag', limit: 5 }, [some], 'The largest five');
@@ -168,7 +111,7 @@ mkdirSync('public/examples', { recursive: true });
 }
 {
   copyFileSync('../ygg-animation/samples/showcase/orbits.yggab', 'public/examples/orbits.yggab');
-  const it = new Build('Animation in a loop', 24);
+  const it = new Build('Animation in a loop', { length: 24 });
   const orbits = it.add('animation', { file: './examples/orbits.yggab' }, [], 'Orbits');
   const wave = it.add('wave', { speed: 0.125, low: -1, high: 1 });
   const before = it.add('feedback', { keep: 0.94, zoom: 1.03 });
@@ -181,7 +124,7 @@ mkdirSync('public/examples', { recursive: true });
   write('animation', 'A ygga file that leaves a trail.', it);
 }
 {
-  const it = new Build('Stars on springs', 30);
+  const it = new Build('Stars on springs', { length: 30 });
   const time = it.add('time', { tempo: 90 });
   const places = it.add('noise', { speed: 2.4, scale: 1, contrast: 2.2, low: -1.1, high: 1.1, channels: 4 }, [], 'Places');
   const jump = it.add('hold', {}, [[places, 1], [time, 1]], 'A new place each beat');
@@ -210,7 +153,7 @@ mkdirSync('public/examples', { recursive: true });
   write('stars', 'Shapes that spring to a new place each beat. One follows your mouse.', it);
 }
 {
-  const it = new Build('Beat machine', 32);
+  const it = new Build('Beat machine', { length: 32 });
   it.add('note', { text: 'Click the squares to change the beat.\nShift+click makes a softer one.' });
   const clock = it.add('time', { tempo: 480 }, [], 'Sixteenths');
   const next: Ref = [clock, 1];
@@ -264,7 +207,7 @@ mkdirSync('public/examples', { recursive: true });
   write('beat-machine', 'Drums, bass and melody, all made of nodes. Click the steps to change them.', it);
 }
 {
-  const it = new Build('Coral', 60);
+  const it = new Build('Coral', { length: 60 });
   it.add('note', { text: 'Move the mouse over the output: it grows where you are.' });
   const mouse = it.add('mouse'), follow = it.add('smooth', { rise: 0.15, fall: 0.15 }, [mouse]);
   const dot = it.add('flat', { shape: 'Circle', size: 0.05, soft: 0.3, color: '#8c8c8c' }, [], 'Where you are');
@@ -281,7 +224,7 @@ mkdirSync('public/examples', { recursive: true });
   write('coral', 'Two liquids that react and grow. It grows where your mouse is.', it);
 }
 {
-  const it = new Build('Butterfly', 60);
+  const it = new Build('Butterfly', { length: 60 });
   const speed = it.add('slider', { value: 0.6, low: 0, high: 3 }, [], 'Speed');
   const path = it.add('attractor', { which: 'Butterfly', count: 40000, speed: 0, width: 3, size: 0.45, low: '#3056ff', high: '#ff7a4d' });
   it.drive(path, 'speed', speed, 1);
@@ -296,7 +239,7 @@ mkdirSync('public/examples', { recursive: true });
   write('butterfly', '40,000 points on a path that never repeats.', it);
 }
 {
-  const it = new Build('Ribbons', 60);
+  const it = new Build('Ribbons', { length: 60 });
   const start = it.add('scatter', { count: 140, shape: 'Ball', width: 2, vary: 0.6, from: '#ff5d8f', to: '#5ad1ff' });
   const scare = it.add('button', {}, [], 'Scare them');
   const birds = it.add('flock', { speed: 1.6, reach: 0.9, room: 2.7, gather: 0.6, apart: 1.4 }, [start, [scare, 1]]);
@@ -310,7 +253,7 @@ mkdirSync('public/examples', { recursive: true });
   write('ribbons', 'A flock of 140, and a tube along each path. Press the button to scare them.', it);
 }
 {
-  const it = new Build('Constellation', 60);
+  const it = new Build('Constellation', { length: 60 });
   const start = it.add('scatter', { count: 700, shape: 'Ball', width: 3.4, from: '#8fb7ff', to: '#ffd6a5', size: 1 });
   const drift = it.add('push', { swirl: 0.25, wander: 0.8, home: 0.6, drag: 1.2 }, [start]);
   const links = it.add('links', { reach: 0.34, most: 4, width: 0.004, color: '#5f86ff' }, [drift]);
@@ -328,7 +271,7 @@ mkdirSync('public/examples', { recursive: true });
   write('constellation', 'Lines between points that come near, around a wire ball.', it);
 }
 {
-  const it = new Build('Stained glass', 60);
+  const it = new Build('Stained glass', { length: 60 });
   it.add('note', { text: 'Drag the pad and the sliders, and press the button. With nothing selected, the settings show them all together.' });
   const sun = it.add('pad', { x: 0.3, y: 0.4 }, [], 'Where the sun is');
   const size = it.add('slider', { value: 6, low: 2, high: 20 }, [], 'Size of the glass');
@@ -350,7 +293,7 @@ mkdirSync('public/examples', { recursive: true });
   write('stained-glass', 'A pad, sliders and a button to play it by hand.', it);
 }
 {
-  const it = new Build('Your camera', 60);
+  const it = new Build('Your camera', { length: 60 });
   it.add('note', { text: 'It asks for your camera. Nothing leaves this page.' });
   const camera = it.add('camera', { fit: 'Fill' });
   const time = it.add('time', { tempo: 15 });
@@ -369,7 +312,7 @@ mkdirSync('public/examples', { recursive: true });
   write('camera', 'Four looks at you, one after the other. It asks for your camera.', it);
 }
 {
-  const it = new Build('Living room', 32);
+  const it = new Build('Living room', { length: 32 });
   it.add('note', { text: 'The room is one ygga file. The graph makes the picture on the television, and moves the speaker.' });
   const music = it.add('audio', { file: MUSIC }, [], 'Music');
   const bands = it.add('spectrum', { bands: 20, low: 45, high: 9000, gain: 1.5, fall: 0.2 }, [music]);
@@ -395,7 +338,7 @@ mkdirSync('public/examples', { recursive: true });
   write('living-room', 'A ygga file with a graph inside: its television shows the music, and its speaker moves.', it);
 }
 {
-  const it = new Build('Charts', 32);
+  const it = new Build('Charts', { length: 32 });
   const music = it.add('audio', { file: MUSIC }, [], 'Music');
   const bands = it.add('spectrum', { bands: 20, low: 45, high: 9000, gain: 1.5, fall: 0.2 }, [music]);
   const smooth = it.add('smooth', { rise: 0.03, fall: 0.25 }, [bands]);
@@ -418,7 +361,7 @@ mkdirSync('public/examples', { recursive: true });
   write('charts', 'Three charts from ygg-charts: two follow the music, and one shows a table.', it);
 }
 {
-  const it = new Build('Mountain badge', 10);
+  const it = new Build('Mountain badge', { length: 10 });
   const ring = it.add('ellipse', { width: 0.84, height: 0.84 }, [], 'Badge');
   const badge = it.add('fill', { color: '#1c2350' }, [ring], 'Night blue');
   const sun = it.add('ellipse', { width: 0.3, height: 0.3, x: 0.07 }, [], 'Sun');
@@ -445,7 +388,7 @@ mkdirSync('public/examples', { recursive: true });
   write('mountain-badge', 'Drawn from shapes: outlines that draw themselves, a sun that rises, and layers that blend.', it);
 }
 {
-  const it = new Build('Shape shift', 12);
+  const it = new Build('Shape shift', { length: 12 });
   const time = it.add('time');
   const disc = it.add('fill', { color: '#e4573d' }, [it.add('ellipse', { width: 0.94, height: 0.94 }, [], 'Disc')], 'Red');
   const tooth = it.add('ellipse', { width: 0.07, height: 0.07 }, [], 'Hole');
@@ -467,7 +410,7 @@ mkdirSync('public/examples', { recursive: true });
   write('shape-shift', 'One word turns into another. Made of words, a cut out disc, copies and a mask.', it);
 }
 {
-  const it = new Build('Paper flower', 16);
+  const it = new Build('Paper flower', { length: 16 });
   // Everything about one petal. The Repeat makes 30 of it.
   const which = it.add('whichCopy');
   const breath = it.add('wave', { speed: 0.25, low: 0, high: 1 }, [], 'Breath');
@@ -489,7 +432,7 @@ mkdirSync('public/examples', { recursive: true });
   write('paper-flower', 'One petal, 30 times. A Repeat gives each its own place and color, and starts it a little later.', it);
 }
 {
-  const it = new Build('Ink on your hands', 60);
+  const it = new Build('Ink on your hands', { length: 60 });
   it.add('note', { text: 'It asks for your camera. Nothing leaves this computer. Hold up one or two hands: open them for more ink, and move them to stir it.' });
   const camera = it.add('camera', { fit: 'Fill' });
   const hands = it.add('hands', {}, [camera]);
@@ -508,19 +451,19 @@ mkdirSync('public/examples', { recursive: true });
   write('hands', 'Ink that comes from your hands. It asks for your camera.', it);
 }
 {
-  const it = new Build('Echoes of you', 60);
+  const it = new Build('Echoes of you', { length: 60 });
   it.add('note', { text: 'It asks for your camera. Nothing leaves this computer. Dance, and what you did a moment ago dances behind you.' });
   const camera = it.add('camera', { fit: 'Fill' });
   const you = it.add('people', { soft: 0.2 }, [camera], 'You');
   const moves = it.add('movement', {}, [camera]);
   const past = it.add('frames', { how: 'Echoes', mix: 'Lightest on top', back: 1.2, echoes: 6, fade: 0.8, seconds: 1.5 }, [you], 'You a moment ago');
   const painted = it.add('recolor', {}, [past], 'In colors');
-  it.drive(painted, 'offset', moves, 1, 0);
+  it.drive(painted, 'offset', [moves, 1]);
   it.add('screen', {}, [it.add('blend', {}, [painted, you])]);
   write('echoes', 'You, cut out, with your last second in colors behind you. It asks for your camera.', it);
 }
 {
-  const it = new Build('Gold', 24);
+  const it = new Build('Gold', { length: 24 });
   const time = it.add('time', { tempo: 60 });
   const words = it.add('words', { text: 'Ygg', size: 0.62 }, [], 'Word');
   const solid = it.add('extrude', { size: 2, depth: 0.32, bevel: 0.022 }, [words]);
@@ -542,7 +485,7 @@ mkdirSync('public/examples', { recursive: true });
   write('gold', 'A word in gold, with two lamps that go around it.', it);
 }
 {
-  const it = new Build('Lanterns', 40);
+  const it = new Build('Lanterns', { length: 40 });
   const time = it.add('time', { tempo: 60 });
   const sky = it.add('gradient', { shape: 'Straight', from: '#0a1030', middle: '#b8456a', to: '#120a1c', angle: 270 }, [], 'Evening');
   const places = it.add('scatter', { count: 8, shape: 'Disc', width: 3.6, size: 1, vary: 0, seed: 11, from: '#ffb35c', to: '#ff6a3d' }, [], 'Where they float');
@@ -559,7 +502,7 @@ mkdirSync('public/examples', { recursive: true });
 }
 {
   // Four looks for one song, each in a group of its own.
-  const it = new Build('Set list', 64);
+  const it = new Build('Set list', { length: 64 });
   const music = it.add('audio', { file: MUSIC }, [], 'Music');
   const beat = it.add('beat', { jump: 1.25, gap: 0.3 }, [it.add('spectrum', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.05 }, [music], 'Bass')]);
   const pulse = it.add('envelope', { rise: 0.01, fall: 0.5 }, [beat], 'Pulse');
@@ -604,7 +547,7 @@ mkdirSync('public/examples', { recursive: true });
   write('set-list', 'Four looks and one song. Every 8th beat goes to the next, and so do the keys 1 to 4.', it);
 }
 {
-  const it = new Build('Tab music', 60);
+  const it = new Build('Tab music', { length: 60 });
   it.add('note', { text: 'Play music in another tab. Then select Tab sound, and press Choose a tab.' });
   const sound = it.add('tabSound');
   const bands = it.add('spectrum', { bands: 3, low: 40, high: 9000, gain: 1.5, fall: 0.12 }, [sound], 'Low, middle, high');
@@ -634,7 +577,7 @@ mkdirSync('public/examples', { recursive: true });
   write('tab-music', 'Rings that move to whatever another tab plays. You choose the tab.', it);
 }
 {
-  const it = new Build('Ink', 60);
+  const it = new Build('Ink', { length: 60 });
   it.add('note', { text: 'Move the mouse over the output to stir it.' });
   const time = it.add('time');
   const drops = it.add('formula', { code: 'x = sin(t * 0.7) * 0.9\ny = sin(t * 1.1) * 0.45\nx2 = sin(t * 0.5 + 2) * 1.1\ny2 = cos(t * 0.9) * 0.4' }, [time], 'Where the ink falls');
@@ -651,7 +594,7 @@ mkdirSync('public/examples', { recursive: true });
   write('ink', 'Two inks in water. Stir them with your mouse.', it);
 }
 {
-  const it = new Build('Fireworks', 60);
+  const it = new Build('Fireworks', { length: 60 });
   const time = it.add('time', { tempo: 70 });
   const press = it.add('button', {}, [], 'One more');
   const when = it.add('either', {}, [[time, 1], [press, 1]]);
@@ -674,7 +617,7 @@ mkdirSync('public/examples', { recursive: true });
   write('fireworks', 'Sparks that are born on the beat, or when you press the button.', it);
 }
 {
-  const it = new Build('Planet', 60);
+  const it = new Build('Planet', { length: 60 });
   const ground = it.add('noise', { scale: 3.2, speed: 0.02, detail: 6, contrast: 1.5 }, [], 'Heights');
   const land = it.add('recolor', { one: '#0a1f5c', two: '#1c6fb8', three: '#3f9b57', four: '#f4efe0' }, [ground], 'Sea, land and snow');
   const ball = it.add('shapes', { shape: 'Ball', width: 2, height: 2, depth: 2, detail: 64 });
@@ -693,7 +636,7 @@ mkdirSync('public/examples', { recursive: true });
 }
 // Three small ones, without music.
 {
-  const it = new Build('Meadow', 60);
+  const it = new Build('Meadow', { length: 60 });
   const hills = it.add('deform', { how: 'Waves', amount: 0.62, scale: 0.5, speed: 0 }, [it.add('shapes', { shape: 'Sheet', width: 8.4, depth: 8.4, detail: 60 }, [], 'Sheet')], 'Hills');
   const places = it.add('scatter', { count: 8500, vary: 0.4, from: '#4c9a22', to: '#b4cc34' }, [hills], 'Where grass grows');
   const wind = it.add('formulaPoints', { code: 'gust = noise(x * 0.7 - t * 0.9 + z * 0.3)\nsize = size * (0.95 + gust * 0.45)\nr = r + gust * gust * 0.95\ng = g + gust * gust * 0.6' }, [places], 'Wind');
@@ -708,7 +651,7 @@ mkdirSync('public/examples', { recursive: true });
   write('meadow', 'Grass on soft hills, and wind that goes over it.', it);
 }
 {
-  const it = new Build('Seedhead', 60);
+  const it = new Build('Seedhead', { length: 60 });
   const spiral = it.add('formulaPoints', { count: 1400, code: 'turn = n * (2.39996 + sin(t * 0.1047) * 0.0016)\nfar = sqrt(i)\nx = cos(turn) * far * 1.6\nz = sin(turn) * far * 1.6\ny = 0.7 * (1 - i) + sin(far * 9 - t * 1.2) * 0.05\nsize = 0.8 + far * 0.35\nr = mix(0.10, 1.0, smoothstep(0.15, 0.6, far))\ng = mix(0.16, 0.6 + far * 0.2 + pow(far, 6) * 0.17, smoothstep(0.15, 0.6, far))\nb = mix(0.03, 0.02 + pow(far, 6) * 0.55, smoothstep(0.15, 0.6, far))' }, [], 'Spiral');
   const seed = it.add('shapes', { shape: 'Ball', width: 1, height: 1.6, depth: 1, detail: 14 }, [], 'Seed');
   const seeds = it.add('material', { own: false, rough: 0.25 }, [it.add('copies', { size: 0.092 }, [seed, spiral], 'A seed at each')], 'Shiny');
@@ -718,7 +661,7 @@ mkdirSync('public/examples', { recursive: true });
   write('seedhead', 'The spiral of a sunflower, which one small number in its formula lays out anew.', it);
 }
 {
-  const it = new Build('Sand garden', 60);
+  const it = new Build('Sand garden', { length: 60 });
   const lines = it.add('pattern', { shape: 'Stripes', size: 0.035, soft: 1, turn: 90, speed: 0, back: '#000000', front: '#ffffff' }, [], 'Raked lines');
   const rings = it.add('pattern', { shape: 'Rings', size: 0.035, soft: 1, speed: 0.1, back: '#000000', front: '#ffffff' }, [], 'Raked rings');
   const round = it.add('crop', { left: 0.25, right: 0.25, top: 0.06, bottom: 0.06, round: 1, soft: 0.02 }, [rings], 'Only around the stones');

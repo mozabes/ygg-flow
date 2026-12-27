@@ -1,0 +1,4 @@
+# What moves leaves a trail that fades (trails). Raise keep for longer ones.
+# Needs picture=<an image on black>.
+before = feedback(trails) keep=0.88 zoom=1
+trails = blend(before, above: picture) mode=Lighter

@@ -1,0 +1,43 @@
+# A number from 0 to 3 that goes on when the chord changes, and every 6 seconds in silence (oneOfFour). Pick colors with it, through a smooth.
+# Needs music=<a sound>.
+harmony = group {
+  pitches = spectrum(music) bands=24 low=240 high=640 gain=2 fall=0.3
+  chord = smooth(pitches) rise=0.3 fall=0.3
+  allPitches = channels(chord) how=Sum first=1 count=24
+  shareOfEach = formula(chord, b: allPitches) code="""
+  n1 = a1 / max(b, 0.05)
+  n2 = a2 / max(b, 0.05)
+  n3 = a3 / max(b, 0.05)
+  n4 = a4 / max(b, 0.05)
+  n5 = a5 / max(b, 0.05)
+  n6 = a6 / max(b, 0.05)
+  n7 = a7 / max(b, 0.05)
+  n8 = a8 / max(b, 0.05)
+  n9 = a9 / max(b, 0.05)
+  n10 = a10 / max(b, 0.05)
+  n11 = a11 / max(b, 0.05)
+  n12 = a12 / max(b, 0.05)
+  n13 = a13 / max(b, 0.05)
+  n14 = a14 / max(b, 0.05)
+  n15 = a15 / max(b, 0.05)
+  n16 = a16 / max(b, 0.05)
+  n17 = a17 / max(b, 0.05)
+  n18 = a18 / max(b, 0.05)
+  n19 = a19 / max(b, 0.05)
+  n20 = a20 / max(b, 0.05)
+  n21 = a21 / max(b, 0.05)
+  n22 = a22 / max(b, 0.05)
+  n23 = a23 / max(b, 0.05)
+  n24 = a24 / max(b, 0.05)
+  """
+  shareLately = smooth(shareOfEach) rise=1.5 fall=1.5
+  howDifferent = formula(shareOfEach, b: shareLately) code="x = abs(a1 - b1) + abs(a2 - b2) + abs(a3 - b3) + abs(a4 - b4) + abs(a5 - b5) + abs(a6 - b6) + abs(a7 - b7) + abs(a8 - b8) + abs(a9 - b9) + abs(a10 - b10) + abs(a11 - b11) + abs(a12 - b12) + abs(a13 - b13) + abs(a14 - b14) + abs(a15 - b15) + abs(a16 - b16) + abs(a17 - b17) + abs(a18 - b18) + abs(a19 - b19) + abs(a20 - b20) + abs(a21 - b21) + abs(a22 - b22) + abs(a23 - b23) + abs(a24 - b24)"
+  mostLately = overTime(howDifferent) how=Highest seconds=4
+  isNew = formula(howDifferent, b: mostLately) code="x = step(max(0.12, 0.7 * b), a)"
+  turnsNew = logic(isNew) test="A is more than B" b=0.5
+  newChord = someEvents(turnsNew.turnedOn) gap=3.2
+  whichOfFour = count(newChord) step=1 until=4
+  volume = loudness(music) gain=3
+  volumeLately = overTime(volume) how=Highest seconds=3
+  oneOfFour = formula(whichOfFour, b: volumeLately) code="x = mix(floor(t / 6) - 4 * floor(t / 24), a, step(0.01, b))"
+}

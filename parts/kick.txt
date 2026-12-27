@@ -1,0 +1,8 @@
+# Each kick of the drum, as a push that goes from 1 to 0 (push), and as an event (eachKick). It finds how loud the song is by itself.
+# Needs music=<a sound>.
+kick = group {
+  thump = spectrum(music) bands=1 low=110 high=200 gain=1.4 fall=0.05
+  thumpInRange = overTime(thump) how="From lowest to highest" seconds=12
+  eachKick = beat(thumpInRange) jump=1.05 floor=0.75
+  push = envelope(eachKick) fall=0.3 curve=1.6
+}

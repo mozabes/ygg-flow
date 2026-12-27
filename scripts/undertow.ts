@@ -13,10 +13,10 @@ function undertow() {
   ].join('\n') }, [before, drifts], 'The current');
   const wave = b.add('steadyWave', { length: 14, gain: 1.1 }, [music]);
   const ring = b.add('signalLine', { how: 'A ring', long: 0.34, height: 0.22, line: 0.0045, glow: 0.25, color: '#ff7a3c', last: '#ffd9a0' }, [wave], 'The sound as a ring');
-  b.drive(ring, 'long', drifts, 3, 0.16);
+  b.drive(ring, 'long', drifts, 0.16, 3);
   const bands = b.add('spectrum', { bands: 96, low: 40, high: 9000, gain: 1.6, fall: 0.25 }, [music]);
   const rays = b.add('signalLine', { how: 'Bars around a ring', long: 0.62, height: 0.3, gap: 0.72, glow: 0, color: '#1c6bff', last: '#19d3c5' }, [bands], 'Its pitches around it');
-  b.drive(rays, 'turned', drifts, 0, 20);
+  b.drive(rays, 'turned', drifts, 20);
   const both = b.add('layers', { mode: 'Lighter', first: 1, second: 0.55, third: 0.9 }, [moved, rays, ring], 'New on top of old');
   b.flow = { ...b.flow, nodes: b.flow.nodes.map((it) => (it.id === before ? { ...it, inputs: { 0: { node: both, output: 0 } } } : it)) };
   const rich = b.add('color', { contrast: 1.12, saturation: 1.2, gamma: 0.92 }, [both]);
