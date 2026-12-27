@@ -2,10 +2,7 @@
  * Writes "Veil": thin sheets of light in the dark. Each one is a real sheet that is folded, and its light adds up where
  * it lies over itself. Run it with `node --experimental-strip-types scripts/veil.ts`.
  */
-import { writeFileSync } from 'node:fs';
-import { KINDS } from '../nodes/catalog.ts';
-import * as edits from '../src/flow/edits.ts';
-import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
+import { sketch } from './sketch.ts';
 
 const LENGTH = 120;
 
@@ -173,42 +170,7 @@ fn color(uv: vec2f) -> vec4f {
   return vec4f(pow(light, vec3f(1.0 / 2.2)) + fine, 1.0);
 }`;
 
-let flow: Flow = { ...emptyFlow('Veil'), length: LENGTH, width: 1920, height: 1080 };
-type Ref = number | [number, number];
-const wireOf = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
-function wire(it: Ref, to: number, input: number) {
-  if (!canConnect(edits.byId(flow), wireOf(it), to, input))
-    throw new Error(`${JSON.stringify(it)} doesn't fit into input ${input} of ${to}.`);
-  flow = edits.connect(flow, wireOf(it), to, input);
-}
-function add(
-  kind: string,
-  name: string,
-  settings: Record<string, SettingValue | string> = {},
-  inputs: (Ref | null)[] = [],
-) {
-  const known = KINDS.get(kind)!;
-  const [next, id] = edits.add(flow, kind, 0, 0);
-  flow = edits.change(next, id, { name });
-  for (const [key, value] of Object.entries(settings)) {
-    const it = known.settings.find((s) => s.key === key);
-    if (!it) throw new Error(`${kind} has no ${key}.`);
-    flow = edits.set(flow, id, key, it.kind === 'choice' ? it.options.indexOf(value as string) : value);
-  }
-  inputs.forEach((it, i) => it !== null && wire(it, id, i));
-  return id;
-}
-const drive = (to: number, key: string, it: Ref, channel: number, amount = 1) => {
-  flow = edits.drive(flow, to, { key, part: 0, from: wireOf(it), channel, amount });
-};
-const keys = (to: number, key: string, list: [number, number][], ease: Ease = 'smooth') => {
-  flow = edits.setKeys(
-    flow,
-    to,
-    key,
-    list.map(([time, value]) => ({ time, value, ease })),
-  );
-};
+const { add, wire, drive, keys, save } = sketch('Veil', LENGTH);
 
 const mouse = add('mouse', 'Mouse');
 const hand = add('smooth', 'Hand', { rise: 0.12, fall: 0.12 }, [mouse]);
@@ -257,9 +219,4 @@ const film = add('shader', 'Film', { code: FILM, x: 1 }, [glow]);
 add('screen', 'Screen', {}, [film]);
 add('record', 'Record', {}, [film]);
 
-const nodes = () => edits.byId(flow);
-flow = edits.tidy(flow, undefined, (node) => {
-  const { inputs, outputs } = portsOf(nodes(), node);
-  return edits.HEADER + edits.previewOf(node) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
-});
-writeFileSync('public/examples/veil.yggf', `${JSON.stringify(flow, null, 1)}\n`);
+save();

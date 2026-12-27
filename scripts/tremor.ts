@@ -2,10 +2,7 @@
  * Writes "Tremor": dark sand on a pale plate that the music shakes. The sand leaves what moves and gathers where the
  * plate is still. Run it with `node --experimental-strip-types scripts/tremor.ts`.
  */
-import { writeFileSync } from 'node:fs';
-import { KINDS } from '../nodes/catalog.ts';
-import * as edits from '../src/flow/edits.ts';
-import { canConnect, emptyFlow, portsOf, type Ease, type Flow, type SettingValue } from '../src/flow/types.ts';
+import { sketch } from './sketch.ts';
 
 /** Four times the song, so the music doesn't jump when the timeline starts over. */
 const LENGTH = 128;
@@ -212,57 +209,19 @@ fn color(uv: vec2f) -> vec4f {
   return vec4f(pow(clamp(color * light * 1.12, vec3f(0.0), vec3f(1.0)), vec3f(1.0 / 2.2)), 1.0);
 }`;
 
-let flow: Flow = { ...emptyFlow('Tremor'), length: LENGTH, width: 1920, height: 1080 };
-type Ref = number | [number, number];
-const wireOf = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
-function wire(it: Ref, to: number, input: number) {
-  if (!canConnect(edits.byId(flow), wireOf(it), to, input))
-    throw new Error(`${JSON.stringify(it)} doesn't fit into input ${input} of ${to}.`);
-  flow = edits.connect(flow, wireOf(it), to, input);
-}
-function add(
-  kind: string,
-  name: string,
-  settings: Record<string, SettingValue | string> = {},
-  inputs: (Ref | null)[] = [],
-) {
-  const known = KINDS.get(kind)!;
-  const [next, id] = edits.add(flow, kind, 0, 0);
-  flow = edits.change(next, id, { name });
-  for (const [key, value] of Object.entries(settings)) {
-    const it = known.settings.find((s) => s.key === key);
-    if (!it) throw new Error(`${kind} has no ${key}.`);
-    flow = edits.set(flow, id, key, it.kind === 'choice' ? it.options.indexOf(value as string) : value);
-  }
-  inputs.forEach((it, i) => it !== null && wire(it, id, i));
-  return id;
-}
-const drive = (to: number, key: string, it: Ref, channel: number, amount = 1) => {
-  flow = edits.drive(flow, to, { key, part: 0, from: wireOf(it), channel, amount });
-};
-const keys = (to: number, key: string, list: [number, number][], ease: Ease = 'smooth') => {
-  flow = edits.setKeys(
-    flow,
-    to,
-    key,
-    list.map(([time, value]) => ({ time, value, ease })),
-  );
-};
+const { add, wire, drive, keys, kick: kickOf, bass: bassOf, hats: hatsOf, save } = sketch('Tremor', LENGTH);
 const RANGE = 'From lowest to highest';
 
 const music = add('audio', 'Music', { file: './examples/night-loop.ogg' });
 
 // The kick. The bass has the same pitch, but never comes near the top of the range.
-const thump = add('spectrum', 'Thump', { bands: 1, low: 110, high: 200, gain: 1.4, fall: 0.05 }, [music]);
-const thumpRange = add('overTime', 'Thump, 0 to 1', { how: RANGE, seconds: 12 }, [thump]);
-const kick = add('beat', 'Kick', { jump: 1.05, gap: 0.2, floor: 0.75 }, [thumpRange]);
+const kick = kickOf(music);
 const toss = add('envelope', 'Throw', { rise: 0.02, fall: 0.42, curve: 1.6 }, [kick]);
 const which = add('count', 'Which kick', { step: 0.618034, until: 1 }, [kick]);
 const drumming = add('envelope', 'Drums go on', { rise: 0.2, stay: 0.5, fall: 3, curve: 1 }, [kick]);
 const drums = add('smooth', 'Drums', { rise: 0.6, fall: 0.6 }, [drumming]);
 
-const low = add('spectrum', 'Bass', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.15 }, [music]);
-const lowRange = add('overTime', 'Bass, 0 to 1', { how: RANGE, seconds: 12 }, [low]);
+const lowRange = bassOf(music);
 const bass = add('smooth', 'Bass, softer', { rise: 0.06, fall: 0.4 }, [lowRange]);
 const shake = add('formula', 'Shaking', { code: 'x = a * (0.14 + 0.86 * b)\ncalm = 1 - b' }, [bass, drums]);
 const calm = add('smooth', 'Calm', { rise: 3, fall: 3.2 }, [shake]);
@@ -331,8 +290,7 @@ drive(sway, 'amount', drums, 0, 0.07);
 const choice = add('spring', 'Choice', { speed: 0.7, bounce: 0.2 }, [sway]);
 const drift = add('accumulate', 'Drift', { times: 0.02, wrap: 6.2831853 }, [counts]);
 
-const hiss = add('spectrum', 'Hi-hats', { bands: 1, low: 7000, high: 15000, gain: 3, fall: 0.03 }, [music]);
-const hissRange = add('overTime', 'Hi-hats, 0 to 1', { how: RANGE, seconds: 12 }, [hiss]);
+const hissRange = hatsOf(music);
 const shiver = add('smooth', 'Shiver', { rise: 0.01, fall: 0.09 }, [hissRange]);
 
 // Where we look from.
@@ -392,9 +350,4 @@ add('screen', 'Screen', {}, [light]);
 add('speaker', 'Speaker', { volume: 0.7 }, [music]);
 add('record', 'Record', {}, [light, music]);
 
-const nodes = () => edits.byId(flow);
-flow = edits.tidy(flow, undefined, (node) => {
-  const { inputs, outputs } = portsOf(nodes(), node);
-  return edits.HEADER + edits.previewOf(node) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
-});
-writeFileSync('public/examples/tremor.yggf', `${JSON.stringify(flow, null, 1)}\n`);
+save();

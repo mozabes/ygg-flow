@@ -2,10 +2,7 @@
  * Writes "Moss": a field of coiled ferns that unroll wherever somebody stands or moves before the camera. Run it with
  * `node --experimental-strip-types scripts/moss.ts`.
  */
-import { writeFileSync } from 'node:fs';
-import { KINDS } from '../nodes/catalog.ts';
-import * as edits from '../src/flow/edits.ts';
-import { canConnect, emptyFlow, portsOf, type Flow, type SettingValue } from '../src/flow/types.ts';
+import { sketch } from './sketch.ts';
 
 /** Four times the song, so the music doesn't jump when the timeline starts over. */
 const LENGTH = 128;
@@ -301,45 +298,16 @@ fn color(uv: vec2f) -> vec4f {
   return vec4f(it.rgb * (1.0 - 0.30 * smoothstep(0.5, 1.05, length(p))), 1.0);
 }`;
 
-let flow: Flow = { ...emptyFlow('Moss'), length: LENGTH, width: 1920, height: 1080 };
-type Ref = number | [number, number];
-const wireOf = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
-function wire(it: Ref, to: number, input: number) {
-  if (!canConnect(edits.byId(flow), wireOf(it), to, input))
-    throw new Error(`${JSON.stringify(it)} doesn't fit into input ${input} of ${to}.`);
-  flow = edits.connect(flow, wireOf(it), to, input);
-}
-function add(
-  kind: string,
-  name: string,
-  settings: Record<string, SettingValue | string> = {},
-  inputs: (Ref | null)[] = [],
-) {
-  const known = KINDS.get(kind)!;
-  const [next, id] = edits.add(flow, kind, 0, 0);
-  flow = edits.change(next, id, { name });
-  for (const [key, value] of Object.entries(settings)) {
-    const it = known.settings.find((s) => s.key === key);
-    if (!it) throw new Error(`${kind} has no ${key}.`);
-    flow = edits.set(flow, id, key, it.kind === 'choice' ? it.options.indexOf(value as string) : value);
-  }
-  inputs.forEach((it, i) => it !== null && wire(it, id, i));
-  return id;
-}
+const { add, wire, drive, kick: kickOf, bass: bassOf, hats: hatsOf, save } = sketch('Moss', LENGTH);
 const none = { x: 0, y: 0, z: 0, w: 0 };
 
-const drive = (to: number, key: string, it: Ref, channel: number, amount = 1) => {
-  flow = edits.drive(flow, to, { key, part: 0, from: wireOf(it), channel, amount });
-};
 const RANGE = 'From lowest to highest';
 
 const music = add('audio', 'Music', { file: './examples/night-loop.ogg' });
 
 // The kick sends a gust that crosses the picture. The bass has the same pitch, but never comes near the top of the
 // range.
-const thump = add('spectrum', 'Thump', { bands: 1, low: 110, high: 200, gain: 1.4, fall: 0.05 }, [music]);
-const thumpRange = add('overTime', 'Thump, 0 to 1', { how: RANGE, seconds: 12 }, [thump]);
-const kick = add('beat', 'Kick', { jump: 1.05, gap: 0.2, floor: 0.75 }, [thumpRange]);
+const kick = kickOf(music);
 const blow = add('envelope', 'Gust', { rise: 0.05, fall: 0.22, curve: 1.3 }, [kick]);
 
 // Without drums the ferns stretch wide. When the drums are back, they let go at once.
@@ -348,8 +316,7 @@ const quiet = add('formula', 'Quiet', { code: 'x = 1 - a' }, [drumming]);
 const stretch = add('smooth', 'Stretch', { rise: 1.1, fall: 0.12 }, [quiet]);
 
 // The bass makes all coils swell, like breathing.
-const low = add('spectrum', 'Bass', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.15 }, [music]);
-const lowRange = add('overTime', 'Bass, 0 to 1', { how: RANGE, seconds: 12 }, [low]);
+const lowRange = bassOf(music);
 const slowBass = add('smooth', 'Bass, slower', { rise: 0.45, fall: 0.7 }, [lowRange]);
 const slowRange = add('overTime', 'Bass, slower, 0 to 1', { how: RANGE, seconds: 10 }, [slowBass]);
 const breath = add('smooth', 'Breath', { rise: 0.45, fall: 0.7 }, [slowRange]);
@@ -379,8 +346,7 @@ const turn = add('formula', 'Whose turn it is', { code: 'kind = a - 3 * floor(a 
 ]);
 
 // The hi-hats light up the edges of a few ferns, and other ones each time.
-const hiss = add('spectrum', 'Hi-hats', { bands: 1, low: 7000, high: 15000, gain: 3, fall: 0.03 }, [music]);
-const hissRange = add('overTime', 'Hi-hats, 0 to 1', { how: RANGE, seconds: 12 }, [hiss]);
+const hissRange = hatsOf(music);
 const hat = add('beat', 'Hi-hat', { jump: 1.2, gap: 0.09, floor: 0.2 }, [hissRange]);
 const glint = add('envelope', 'Glint', { rise: 0.01, fall: 0.16, curve: 1.5 }, [hat]);
 const chosen = add('count', 'Which ferns', { step: 0.618034, until: 1 }, [hat]);
@@ -431,9 +397,4 @@ add('screen', 'Screen', {}, [lens]);
 add('speaker', 'Speaker', { volume: 0.7 }, [music]);
 add('record', 'Record', {}, [lens, music]);
 
-const nodes = () => edits.byId(flow);
-flow = edits.tidy(flow, undefined, (node) => {
-  const { inputs, outputs } = portsOf(nodes(), node);
-  return edits.HEADER + edits.previewOf(node) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
-});
-writeFileSync(process.env.MOSS_OUT ?? 'public/examples/moss.yggf', `${JSON.stringify(flow, null, 1)}\n`);
+save(process.env.MOSS_OUT);

@@ -17,15 +17,13 @@ import './undertow.ts';
 import './ember.ts';
 
 const list: { file: string; name: string; about: string; picture?: string }[] = [];
+function tell(file: string, name: string, about: string) {
+  const picture = `${file}.webp`;
+  list.push({ file: `${file}.yggf`, name, about, ...(existsSync(`public/examples/${picture}`) && { picture }) });
+}
 function write(file: string, about: string, it: Build) {
-  const flow = it.flow;
   writeFileSync(`public/examples/${file}.yggf`, it.toString());
-  list.push({
-    file: `${file}.yggf`,
-    name: flow.name,
-    about,
-    ...(existsSync(`public/examples/${file}.webp`) && { picture: `${file}.webp` }),
-  });
+  tell(file, it.flow.name, about);
 }
 const MUSIC = './examples/night-loop.ogg';
 mkdirSync('public/examples', { recursive: true });
@@ -1353,96 +1351,25 @@ mkdirSync('public/examples', { recursive: true });
   it.add('screen', {}, [film]);
   write('sand-garden', 'White sand, raked around three black stones, while the light goes around.', it);
 }
-list.push({
-  file: 'opal.yggf',
-  name: 'Opal',
-  about: 'Thick paint that folds over itself. Stir it with your mouse.',
-  ...(existsSync('public/examples/opal.webp') && { picture: 'opal.webp' }),
-});
-list.push({
-  file: 'veil.yggf',
-  name: 'Veil',
-  about: 'Thin sheets of light that fold in the dark. Draw your mouse through them.',
-  ...(existsSync('public/examples/veil.webp') && { picture: 'veil.webp' }),
-});
-list.push({
-  file: 'tremor.yggf',
-  name: 'Tremor',
-  about: 'Dark sand on a pale plate that the music shakes. Your mouse is a finger that holds it still.',
-  ...(existsSync('public/examples/tremor.webp') && { picture: 'tremor.webp' }),
-});
-list.push({
-  file: 'whorl.yggf',
-  name: 'Whorl',
-  about: 'An endless fall through a carved space that turns inside out. Your mouse takes hold of one end.',
-  ...(existsSync('public/examples/whorl.webp') && { picture: 'whorl.webp' }),
-});
-list.push({
-  file: 'moss.yggf',
-  name: 'Moss',
-  about: 'Coiled ferns unroll where you stand, and sway when you move.',
-  ...(existsSync('public/examples/moss.webp') && { picture: 'moss.webp' }),
-});
-list.push({
-  file: 'loom.yggf',
-  name: 'Loom',
-  about: 'A cloth that weaves the song while you listen.',
-  ...(existsSync('public/examples/loom.webp') && { picture: 'loom.webp' }),
-});
-list.push({
-  file: 'poster.yggf',
-  name: 'Poster',
-  about: 'The word LOOP in two inks, laid out anew by each chord.',
-  ...(existsSync('public/examples/poster.webp') && { picture: 'poster.webp' }),
-});
-list.push({
-  file: 'paper.yggf',
-  name: 'Paper',
-  about: 'Cut paper that jumps and turns over to the music.',
-  ...(existsSync('public/examples/paper.webp') && { picture: 'paper.webp' }),
-});
-list.push({
-  file: 'slow-glass.yggf',
-  name: 'Slow glass',
-  about: 'You in sheets of colored glass, each from another moment.',
-  ...(existsSync('public/examples/slow-glass.webp') && { picture: 'slow-glass.webp' }),
-});
-list.push({
-  file: 'slipstream.yggf',
-  name: 'Slipstream',
-  about: 'Follow a bird down a canyon, while the music changes the colors.',
-  ...(existsSync('public/examples/slipstream.webp') && { picture: 'slipstream.webp' }),
-});
-// `npm run drops -- public/examples black-hole kaleido tube` makes these out of presets of ygg-drop.
-list.push({
-  file: 'undertow.yggf',
-  name: 'Undertow',
-  about: 'The sound as a ring, in a current that it moves itself.',
-  ...(existsSync('public/examples/undertow.webp') && { picture: 'undertow.webp' }),
-});
-list.push({
-  file: 'ember.yggf',
-  name: 'Ember',
-  about: 'Cooling rock with a material of its own. Its cracks shine on an HDR screen.',
-  ...(existsSync('public/examples/ember.webp') && { picture: 'ember.webp' }),
-});
-list.push({
-  file: 'black-hole.yggf',
-  name: 'Black hole',
-  about: 'Light that bends around it. Each ring of its disc is one pitch of the music.',
-  ...(existsSync('public/examples/black-hole.webp') && { picture: 'black-hole.webp' }),
-});
-list.push({
-  file: 'kaleido.yggf',
-  name: 'Kaleido',
-  about: 'A loop of paint, seen in a kaleidoscope.',
-  ...(existsSync('public/examples/kaleido.webp') && { picture: 'kaleido.webp' }),
-});
-list.push({
-  file: 'tube.yggf',
-  name: 'Tube',
-  about: 'A ring of sound that sinks into a tunnel.',
-  ...(existsSync('public/examples/tube.webp') && { picture: 'tube.webp' }),
-});
+/** Those that have a script of their own. */
+const OTHERS: [file: string, name: string, about: string][] = [
+  ['opal', 'Opal', 'Thick paint that folds over itself. Stir it with your mouse.'],
+  ['veil', 'Veil', 'Thin sheets of light that fold in the dark. Draw your mouse through them.'],
+  ['tremor', 'Tremor', 'Dark sand on a pale plate that the music shakes. Your mouse is a finger that holds it still.'],
+  ['whorl', 'Whorl', 'An endless fall through a carved space that turns inside out. Your mouse takes hold of one end.'],
+  ['moss', 'Moss', 'Coiled ferns unroll where you stand, and sway when you move.'],
+  ['loom', 'Loom', 'A cloth that weaves the song while you listen.'],
+  ['poster', 'Poster', 'The word LOOP in two inks, laid out anew by each chord.'],
+  ['paper', 'Paper', 'Cut paper that jumps and turns over to the music.'],
+  ['slow-glass', 'Slow glass', 'You in sheets of colored glass, each from another moment.'],
+  ['slipstream', 'Slipstream', 'Follow a bird down a canyon, while the music changes the colors.'],
+  ['undertow', 'Undertow', 'The sound as a ring, in a current that it moves itself.'],
+  ['ember', 'Ember', 'Cooling rock with a material of its own. Its cracks shine on an HDR screen.'],
+  // `npm run drops -- public/examples black-hole kaleido tube` makes these out of presets of ygg-drop.
+  ['black-hole', 'Black hole', 'Light that bends around it. Each ring of its disc is one pitch of the music.'],
+  ['kaleido', 'Kaleido', 'A loop of paint, seen in a kaleidoscope.'],
+  ['tube', 'Tube', 'A ring of sound that sinks into a tunnel.'],
+];
+OTHERS.forEach((it) => tell(...it));
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);

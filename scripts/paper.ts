@@ -2,10 +2,7 @@
  * Writes "Paper": a high sheet of colored paper, and pieces cut from it that turn over its edge, which dance to the
  * music. Run it with `node --experimental-strip-types scripts/paper.ts`.
  */
-import { writeFileSync } from 'node:fs';
-import { KINDS } from '../nodes/catalog.ts';
-import * as edits from '../src/flow/edits.ts';
-import { canConnect, emptyFlow, portsOf, type Flow, type SettingValue } from '../src/flow/types.ts';
+import { sketch, type Ref } from './sketch.ts';
 
 /** Four times the song, so the music doesn't jump when the timeline starts over. */
 const LENGTH = 128;
@@ -673,44 +670,13 @@ fn color(uv: vec2f) -> vec4f {
 // ── The graph ──
 
 // Larger than most, as the cuts are the sharpest thing in it, and a stretched picture shows steps there.
-let flow: Flow = { ...emptyFlow('Paper'), length: LENGTH, width: 2880, height: 1620 };
-type Ref = number | [number, number];
-const wireOf = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
-function wire(it: Ref, to: number, input: number) {
-  if (!canConnect(edits.byId(flow), wireOf(it), to, input))
-    throw new Error(`${JSON.stringify(it)} doesn't fit into input ${input} of ${to}.`);
-  flow = edits.connect(flow, wireOf(it), to, input);
-}
-function add(
-  kind: string,
-  name: string,
-  settings: Record<string, SettingValue | string> = {},
-  inputs: (Ref | null)[] = [],
-) {
-  const known = KINDS.get(kind)!;
-  const [next, id] = edits.add(flow, kind, 0, 0);
-  flow = edits.change(next, id, { name });
-  for (const [key, value] of Object.entries(settings)) {
-    const it = known.settings.find((s) => s.key === key);
-    if (!it) throw new Error(`${kind} has no ${key}.`);
-    flow = edits.set(flow, id, key, it.kind === 'choice' ? it.options.indexOf(value as string) : value);
-  }
-  inputs.forEach((it, i) => it !== null && wire(it, id, i));
-  return id;
-}
-const drive = (to: number, key: string, it: Ref, channel: number, amount = 1) => {
-  flow = edits.drive(flow, to, { key, part: 0, from: wireOf(it), channel, amount });
-};
+const { add, drive, kick: kickOf, bass: bassOf, hats: hatsOf, save } = sketch('Paper', LENGTH, [2880, 1620]);
 const none = { x: 0, y: 0, z: 0, w: 0 };
 
 const music = add('audio', 'Music', { file: './examples/night-loop.ogg' });
 
-const RANGE = 'From lowest to highest';
-
 // The kick throws all sheets up. The bass has the same pitch, but never comes near the top of the range.
-const thump = add('spectrum', 'Thump', { bands: 1, low: 110, high: 200, gain: 1.4, fall: 0.05 }, [music]);
-const thumpRange = add('overTime', 'Thump, 0 to 1', { how: RANGE, seconds: 12 }, [thump]);
-const kick = add('beat', 'Kick', { jump: 1.05, gap: 0.2, floor: 0.75 }, [thumpRange]);
+const kick = kickOf(music);
 const jump = add('envelope', 'Jump', { rise: 0.06, fall: 0.32, curve: 1.3 }, [kick]);
 
 // Quiet is when the next kick is much later than kicks usually are in this music. Music that never had any keeps its
@@ -731,8 +697,7 @@ const quiet = add('formula', 'Quiet', { code: 'x = a * b' }, [late, lately]);
 const spread = add('smooth', 'Spread out', { rise: 0.7, fall: 0.09 }, [quiet]);
 
 // The bass swells the largest pieces.
-const low = add('spectrum', 'Bass', { bands: 1, low: 35, high: 110, gain: 1.4, fall: 0.15 }, [music]);
-const lowRange = add('overTime', 'Bass, 0 to 1', { how: RANGE, seconds: 12 }, [low]);
+const lowRange = bassOf(music);
 const swell = add('smooth', 'Swell', { rise: 0.05, fall: 0.25 }, [lowRange]);
 
 // A new harmony brings the next composition. The notes of the last moment are held against those of the last seconds,
@@ -778,8 +743,7 @@ const which = add(
 );
 
 // The hi-hats turn scraps over, every other one at a time.
-const hiss = add('spectrum', 'Hi-hats', { bands: 1, low: 7000, high: 15000, gain: 3, fall: 0.03 }, [music]);
-const hissRange = add('overTime', 'Hi-hats, 0 to 1', { how: RANGE, seconds: 12 }, [hiss]);
+const hissRange = hatsOf(music);
 const hat = add('beat', 'Hi-hat', { jump: 1.2, gap: 0.09, floor: 0.2 }, [hissRange]);
 const flips = add('count', 'Which scraps', { until: 12, step: 1 }, [hat]);
 const flip = add('timer', 'Turning over', { seconds: 0.18, curve: 'Straight' }, [hat]);
@@ -891,9 +855,4 @@ add('screen', 'Screen', {}, [picture]);
 add('speaker', 'Speaker', { volume: 0.7 }, [music]);
 add('record', 'Record', {}, [picture, music]);
 
-const nodes = () => edits.byId(flow);
-flow = edits.tidy(flow, undefined, (node) => {
-  const { inputs, outputs } = portsOf(nodes(), node);
-  return edits.HEADER + edits.previewOf(node) + Math.max(inputs.length, outputs.length) * edits.PORT + 10;
-});
-writeFileSync('public/examples/paper.yggf', `${JSON.stringify(flow, null, 1)}\n`);
+save();
