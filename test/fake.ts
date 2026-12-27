@@ -27,7 +27,7 @@ export async function openFake(given: (node: number, time: number, dt: number) =
     live.add(next);
     return next++;
   };
-  let onScene = (_: number[]) => {};
+  let onScene = (_numbers: number[]) => {};
   let onMesh = (_stuff: number[], _corners: number, _triangles: number) => {};
   const env: Record<string, (...args: number[]) => number | void> = {
     gpu_texture: make,

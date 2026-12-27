@@ -1,5 +1,5 @@
 import { KINDS, slotOf } from '../../nodes/catalog.ts';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import type { Engine, Summary } from '../engine/engine.ts';
 import { RATE } from '../engine/sound.ts';
 import { isFold, outputType, type From } from '../flow/types.ts';
@@ -138,6 +138,12 @@ export class Session {
     if (this.count % 10 === 0) this.slowListeners.forEach((it) => it());
   }
 
+  pause(isPaused: boolean) {
+    this.isPaused = isPaused;
+  }
+  show(isShow: boolean) {
+    this.isShow = isShow;
+  }
   play(isPlaying = !this.isPlaying) {
     this.isPlaying = isPlaying;
     this.engine.sound.allow();
@@ -195,16 +201,13 @@ export function useSession(): Session {
 /** Reads something a few times a second, and draws again only when it is different. */
 export function useSlow<T>(read: (session: Session) => T): T {
   const session = useSession();
-  const [value, setValue] = useState(() => read(session));
-  useEffect(() => {
-    setValue(read(session));
-    return session.onSlow(() => setValue(read(session)));
-  }, [session, read]);
-  return value;
+  return useSyncExternalStore(session.onSlow, () => read(session));
+}
+/** What is wrong with a node, if something is. */
+export function useProblem(id: number): string | undefined {
+  return useSlow(useCallback((it) => it.engine.problemOf(id), [id]));
 }
 export function useIsPlaying() {
   const session = useSession();
-  const [is, setIs] = useState(session.isPlaying);
-  useEffect(() => session.onPlay(() => setIs(session.isPlaying)), [session]);
-  return is;
+  return useSyncExternalStore(session.onPlay, () => session.isPlaying);
 }

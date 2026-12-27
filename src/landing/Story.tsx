@@ -2,8 +2,8 @@ import { Button, Heading, Text } from '@mozabes/ygg-ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Preview } from '../ui/Preview.tsx';
 import { SessionProvider, type Session } from '../ui/session.ts';
-import { Timeline } from '../ui/Timeline.tsx';
-import { COLORS } from '../ui/wires.ts';
+import { Timeline } from '../ui/timeline/Timeline.tsx';
+import { COLORS } from '../ui/graph/wires.ts';
 import { Picture, StillGraph, extentOf, sessionOf, useLive } from './live.tsx';
 import { STEPS, WIRES } from './story.ts';
 

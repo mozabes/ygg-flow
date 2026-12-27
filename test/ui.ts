@@ -892,6 +892,8 @@ steps.push([
           it = edits.connect(it, { node: 7, output: 0 }, 8, 0);
           store.open(it);
           await new Promise((done) => setTimeout(done, 100));
+          // What can't be seen doesn't run.
+          [...document.querySelectorAll('button')].find((it) => it.textContent === 'Fit' && !it.ariaLabel)!.click();
           await engine.sources.chooseWindow(5);
           const speaker = new AudioContext();
           const tone = new OscillatorNode(speaker);

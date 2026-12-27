@@ -7,8 +7,30 @@ import { numbersIn } from './text.ts';
 /** Writes a signal and the events of this frame for the engine, and says how many numbers that took. */
 export type Write = (rate: number, channels: ArrayLike<number>[], events?: number[]) => number;
 
+/** The pointer over the output, from -1 to 1 both ways. */
+export class Mouse {
+  x = 0;
+  y = 0;
+  isDown = false;
+  /** Since the last frame. */
+  presses = 0;
+
+  /** For a picture whose middle is at `middle` in the window, and which is `size` large there. */
+  point(e: { clientX: number; clientY: number }, middle: [number, number], size: [number, number]) {
+    this.x = ((e.clientX - middle[0]) / size[0]) * 2;
+    this.y = ((middle[1] - e.clientY) / size[1]) * 2;
+  }
+  press() {
+    this.isDown = true;
+    this.presses++;
+  }
+  release() {
+    this.isDown = false;
+  }
+}
+
 export interface Inputs {
-  mouse: { x: number; y: number; isDown: boolean; presses: number };
+  mouse: Mouse;
   keys: Set<string>;
   pressed: string[];
   /** By the id of a Button node. */
@@ -29,7 +51,7 @@ const each = (all: number[]) => all.map((it) => [it]);
 
 export class Controls {
   readonly inputs: Inputs = {
-    mouse: { x: 0, y: 0, isDown: false, presses: 0 },
+    mouse: new Mouse(),
     keys: new Set(),
     pressed: [],
     buttons: { held: new Set(), presses: [] },

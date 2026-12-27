@@ -1,6 +1,6 @@
 import { SimpleTable, Text } from '@mozabes/ygg-ui';
 import { barDef, lineDef, mountChart, sparklineDef, type ChartHandle } from '@mozabes/ygg-charts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Wire } from '../../nodes/catalog.ts';
 import type { Summary } from '../engine/engine.ts';
 import { useSession, type Preview as Shown, type Session } from './session.ts';
@@ -53,11 +53,13 @@ const Empty = ({ children }: { children: string }) => (
 function useShown(
   make: () => Omit<Shown, 'isVisible'> | null,
   element: React.RefObject<HTMLElement | null>,
-  on: unknown[],
+  /** Another one of these registers it again. */
+  key: string,
 ) {
   const session = useSession();
+  const start = useEffectEvent(make);
   useEffect(() => {
-    const it = make();
+    const it = start();
     if (!it || !element.current) return;
     const shown: Shown = Object.assign(it, { isVisible: false });
     const watch = new IntersectionObserver(([entry]) => {
@@ -69,8 +71,7 @@ function useShown(
       watch.disconnect();
       session.previews.delete(shown);
     };
-    // `make` only reads what is in `on`.
-  }, [session, ...on]);
+  }, [session, element, key]);
 }
 
 function Picture({ node, output = 0, viewer = node, type, label, isLarge }: Props) {
@@ -103,7 +104,7 @@ function Picture({ node, output = 0, viewer = node, type, label, isLarge }: Prop
       };
     },
     canvas,
-    [node, output, viewer, type],
+    `${node}.${output} ${viewer} ${type}`,
   );
 
   const turn = (e: React.PointerEvent) => {
@@ -203,7 +204,7 @@ function SignalChart({ node, output = 0, viewer = node, label, isLarge }: Props)
       };
     },
     box,
-    [node, output, viewer, label, isLarge],
+    `${node}.${output} ${viewer} ${label} ${isLarge}`,
   );
   return (
     <div className={styles.signal} data-large={isLarge || undefined}>
@@ -245,11 +246,11 @@ function domain(list: number[]): [number, number] {
 function Events({ node, output = 0, viewer = node }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(0);
-  useShown(() => ({ node, output, viewer, onSummary: (s) => setCount(s.type === 'event' ? s.count : 0) }), box, [
-    node,
-    output,
-    viewer,
-  ]);
+  useShown(
+    () => ({ node, output, viewer, onSummary: (s) => setCount(s.type === 'event' ? s.count : 0) }),
+    box,
+    `${node}.${output} ${viewer}`,
+  );
   return (
     <div ref={box} className={styles.events}>
       <span key={count} className={styles.flash} data-on={count > 0 || undefined} />
@@ -288,7 +289,7 @@ function Rows({ node, output = 0, viewer = node, isLarge }: Props) {
       };
     },
     box,
-    [node, output, viewer],
+    `${node}.${output} ${viewer}`,
   );
   const [head, ...rows] = table.rows;
   return (

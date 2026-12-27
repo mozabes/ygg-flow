@@ -1,5 +1,5 @@
 import { Button, Heading, Text } from '@mozabes/ygg-ui';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../flow/store.ts';
 import { openExample } from '../ui/files.ts';
 import { SessionProvider, type Session } from '../ui/session.ts';
@@ -46,7 +46,6 @@ export function Look({ isLoud, onLoud }: Sound) {
 
   // The first frames of a project are still finding their shape.
   useEffect(() => {
-    if (live === 'none') setIsChanging(false);
     if (!session) return;
     const timer = setTimeout(() => setIsChanging(false), 900);
     return () => clearTimeout(timer);
@@ -107,7 +106,12 @@ export function Look({ isLoud, onLoud }: Sound) {
 
   return (
     <div ref={region} className="look">
-      <div ref={film} className="film" data-changing={isChanging || undefined} data-inside={isInside || undefined}>
+      <div
+        ref={film}
+        className="film"
+        data-changing={(isChanging && live !== 'none') || undefined}
+        data-inside={isInside || undefined}
+      >
         {live === 'none' ? (
           <img src={`./examples/${shown.file}.webp`} alt="" className="film-picture" />
         ) : (
@@ -191,7 +195,9 @@ function Count({ session, name }: { session: Session; name: string }) {
 function Along({ session }: { session: Session }) {
   const opened = useStore(session.store, (it) => it.opened);
   // The nodes don't move here, so this is only for another project.
-  const whole = useMemo(() => extentOf(session.store.flow), [session, opened]);
+  const [seen, setSeen] = useState({ opened, whole: extentOf(session.store.flow) });
+  if (seen.opened !== opened) setSeen({ opened, whole: extentOf(session.store.flow) });
+  const { whole } = seen;
   return (
     <div className="along" style={{ '--wide': whole.width, '--high': whole.height } as React.CSSProperties}>
       <div className="along-graph">

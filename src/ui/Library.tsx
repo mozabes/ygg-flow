@@ -2,7 +2,7 @@ import { Button, CloseIcon, Heading, SearchInput, Stack, Text } from '@mozabes/y
 import { useMemo, useState } from 'react';
 import { CATALOG, GROUPS, type NodeKind } from '../../nodes/catalog.ts';
 import type { Saved } from './files.ts';
-import { COLORS } from './wires.ts';
+import { COLORS } from './graph/wires.ts';
 import styles from './Library.module.css';
 
 export const Swatch = ({ color }: { color: string }) => (

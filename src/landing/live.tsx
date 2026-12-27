@@ -1,12 +1,12 @@
 /** What the page has running: projects on the real engine, which stop while nobody sees them. */
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import { Engine } from '../engine/engine.ts';
 import * as edits from '../flow/edits.ts';
 import { Store, useStore } from '../flow/store.ts';
 import type { Flow } from '../flow/types.ts';
-import { Graph, type GraphActions } from '../ui/Graph.tsx';
+import { Graph, type GraphEvents } from '../ui/graph/Graph.tsx';
 import { Session } from '../ui/session.ts';
-import { heightOf } from '../ui/wires.ts';
+import { heightOf } from '../ui/graph/wires.ts';
 
 /** `null` while it opens, and `'none'` in a browser that can't run it. */
 export type Live = Session | 'none' | null;
@@ -41,12 +41,13 @@ export function useLive(region: RefObject<HTMLElement | null>, load: () => Promi
     ];
     return () => all.forEach((it) => it.disconnect());
   }, [region]);
+  const loadFirst = useEffectEvent(load);
   useEffect(() => {
     if (!isNear) return;
     let session: Session | null = null;
     let isGone = false;
     void (async () => {
-      const flow = withVolume(await load(), false);
+      const flow = withVolume(await loadFirst(), false);
       const engine = await Engine.open(flow, './engine.wasm');
       if (isGone) return;
       if (!engine) return setLive('none');
@@ -66,11 +67,10 @@ export function useLive(region: RefObject<HTMLElement | null>, load: () => Promi
       isGone = true;
       session?.close();
     };
-    // `load` is only for the start.
   }, [isNear]);
   useEffect(() => {
     const it = sessionOf(live);
-    if (it) it.isPaused = !isSeen;
+    it?.pause(!isSeen);
   }, [live, isSeen]);
 
   const session = sessionOf(live);
@@ -104,8 +104,7 @@ export function Picture({ session, className }: { session: Session; className?: 
       const at = element.getBoundingClientRect();
       const k = Math.max(at.width / width, at.height / height);
       const { mouse } = session.engine.sources.inputs;
-      mouse.x = ((e.clientX - at.left - at.width / 2) / (width * k)) * 2;
-      mouse.y = -((e.clientY - at.top - at.height / 2) / (height * k)) * 2;
+      mouse.point(e, [at.left + at.width / 2, at.top + at.height / 2], [width * k, height * k]);
     };
     addEventListener('pointermove', move);
     return () => {
@@ -138,16 +137,15 @@ export function extentOf(flow: Flow): Extent {
   };
 }
 
-const NOTHING: GraphActions = { onAdd: () => {}, onDrive: () => {} };
+const NOTHING: GraphEvents = { onAdd: () => {}, onDrive: () => {} };
 /**
  * The editor's own graph, to look at. It is as large as `whole`, so its place 0, 0 is at `-left, -top`, and whoever
  * shows it moves it around.
  */
 export function StillGraph({ whole }: { whole: Extent }) {
-  const actions = useRef({ ...NOTHING });
   return (
     <div inert style={{ width: whole.width, height: whole.height }}>
-      <Graph actions={actions.current} isClear />
+      <Graph events={NOTHING} isClear />
     </div>
   );
 }

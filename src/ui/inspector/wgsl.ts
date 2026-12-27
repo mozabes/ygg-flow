@@ -18,10 +18,7 @@ const FUNCTIONS = words(`
   textureDimensions textureLoad textureSample textureSampleLevel transpose trunc
 `);
 
-/**
- * What each kind of node gives to its code, beside WGSL itself. `src/engine/code.ts` and `src/engine/gpu/filters.ts` are
- * where these are made.
- */
+/** What each kind of node gives to its code. It is made in `src/engine/code.ts` and `src/engine/gpu/filters.ts`. */
 const image = (name: string) => ({ [name]: `(uv) -> vec4f, the image ${name.toUpperCase()}` });
 const HEARS = {
   num: '(i) -> f32, a channel of Numbers',

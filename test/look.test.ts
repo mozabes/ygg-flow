@@ -34,6 +34,7 @@ test('Hands and Body give named channels, and joints that lie on the image', asy
   assert.deepEqual(
     it
       .names(2)
+      // oxlint-disable-next-line no-control-regex -- the engine puts these between names
       .split(/[\x1e\x1f\n]/)
       .slice(0, 5),
     ['across', 'up', 'open', 'pinch', 'seen'],

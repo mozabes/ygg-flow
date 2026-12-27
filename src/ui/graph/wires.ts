@@ -1,6 +1,6 @@
-import type { Wire } from '../../nodes/catalog.ts';
-import { HEADER, PORT, WIDTH, previewOf } from '../flow/edits.ts';
-import { outputType, portsOf, type Flow, type FlowNode } from '../flow/types.ts';
+import type { Wire } from '../../../nodes/catalog.ts';
+import { HEADER, PORT, WIDTH, previewOf } from '../../flow/edits.ts';
+import { outputType, portsOf, type Flow, type FlowNode } from '../../flow/types.ts';
 
 /** Each type of wire has a color, which its ports and its nodes share. */
 export const COLORS: Record<Wire | 'any', string> = {

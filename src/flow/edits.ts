@@ -84,17 +84,20 @@ export function driveFor(node: FlowNode, key: string, from: From): Drive {
 export const undrive = (flow: Flow, id: number, key: string, part = 0) =>
   change(flow, id, (it) => ({ drives: it.drives.filter((d) => d.key !== key || d.part !== part) }));
 
-/** Puts a key at a time, in place of one that is there. */
-export function setKey(flow: Flow, id: number, key: string, at: Key): Flow {
-  return change(flow, id, (it) => ({
-    keys: {
-      ...it.keys,
-      [key]: [...(it.keys[key] ?? []).filter((k) => Math.abs(k.time - at.time) > 0.005), at].sort(
-        (a, b) => a.time - b.time,
-      ),
-    },
-  }));
+const isAt = (time: number) => (it: Key) => Math.abs(it.time - time) <= 0.005;
+export const keyAt = (node: FlowNode | undefined, key: string, time: number) => node?.keys[key]?.find(isAt(time));
+/** Puts a key at a time, in place of one that is there. With `from`, the key that was there moves to it. */
+export function setKey(flow: Flow, id: number, key: string, at: Key, from = at.time): Flow {
+  const others = byId(flow).get(id)?.keys[key] ?? [];
+  return setKeys(flow, id, key, [...others.filter((it) => !isAt(at.time)(it) && !isAt(from)(it)), at]);
 }
+export const removeKey = (flow: Flow, id: number, key: string, time: number) =>
+  setKeys(
+    flow,
+    id,
+    key,
+    (byId(flow).get(id)?.keys[key] ?? []).filter((it) => !isAt(time)(it)),
+  );
 export function setKeys(flow: Flow, id: number, key: string, keys: Key[]): Flow {
   return change(flow, id, (it) => {
     const { [key]: _, ...rest } = it.keys;

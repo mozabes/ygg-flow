@@ -42,10 +42,8 @@ export function Output({
   }, [width, height, isBackdrop]);
 
   const move = (e: React.PointerEvent) => {
-    const at = e.currentTarget.getBoundingClientRect();
-    const { mouse } = engine.sources.inputs;
-    mouse.x = ((e.clientX - at.left) / at.width) * 2 - 1;
-    mouse.y = 1 - ((e.clientY - at.top) / at.height) * 2;
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    engine.sources.inputs.mouse.point(e, [left + width / 2, top + height / 2], [width, height]);
   };
   const dpr = Math.min(2, devicePixelRatio);
   return (
@@ -61,12 +59,9 @@ export function Output({
         onPointerDown={(e) => {
           move(e);
           e.currentTarget.setPointerCapture(e.pointerId);
-          engine.sources.inputs.mouse.isDown = true;
-          engine.sources.inputs.mouse.presses++;
+          engine.sources.inputs.mouse.press();
         }}
-        onLostPointerCapture={() => {
-          engine.sources.inputs.mouse.isDown = false;
-        }}
+        onLostPointerCapture={() => engine.sources.inputs.mouse.release()}
         onDoubleClick={onShow}
       />
       {!hasScreen && !isBackdrop && (

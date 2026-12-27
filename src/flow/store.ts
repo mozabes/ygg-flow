@@ -3,11 +3,11 @@ import { emptyFlow, type Flow, type FlowNode } from './types.ts';
 
 const MOST_UNDO = 200;
 
-/** The open project, what is selected in it, and undo. */
 let drags = 0;
 /** For all the changes of one drag. */
 export const newDrag = () => ++drags;
 
+/** The open project, what is selected in it, and undo. */
 export class Store {
   flow: Flow = emptyFlow();
   selected: ReadonlySet<number> = new Set();
