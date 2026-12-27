@@ -967,6 +967,28 @@ steps.push([
   },
 ]);
 steps.push([
+  'a large graph opens large enough to read, Fit shows all of it, and arrows go from node to node',
+  async () => {
+    await page.goto(new URL('/editor/?example=slipstream', page.url()).href);
+    await page.waitForFunction('window.flow');
+    await wait(600);
+    const width = () => page.$eval('[data-node]', (it) => it.getBoundingClientRect().width);
+    const opened = await width();
+    await page.focus('[aria-label=Graph]');
+    const chosen = () => page.evaluate(() => [...(window as any).flow.store.selected]);
+    await press('ArrowRight');
+    const [first] = await chosen();
+    await press('ArrowRight');
+    const [second] = await chosen();
+    const said = await page.$eval('[aria-label=Graph]', (it) => it.getAttribute('aria-activedescendant'));
+    assert.ok(first && second && first !== second, JSON.stringify([first, second]));
+    assert.equal(said, `node-${second}`);
+    await press('h');
+    const whole = await width();
+    assert.ok(opened > 150 && whole < opened * 0.7, JSON.stringify({ opened, whole }));
+  },
+]);
+steps.push([
   'a key that is dragged stays in its row',
   async () => {
     await page.goto(new URL('/editor/?example=opal', page.url()).href);
