@@ -115,11 +115,11 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
   }, [session, perSecond, width]);
 
   const timeAt = (e: { clientX: number }) => Math.max(0, Math.min(flow.length, (e.clientX - area.current!.getBoundingClientRect().left) / perSecond));
-  const drag = (e: React.PointerEvent, go: (time: number, merge: number) => void) => {
+  const drag = (e: React.PointerEvent, go: (time: number, merge: number, isFree: boolean) => void) => {
     if (e.button !== 0) return;
     e.stopPropagation();
     isDragging.current = true;
-    const merge = newDrag(), move = (m: PointerEvent) => go(timeAt(m), merge);
+    const merge = newDrag(), move = (m: PointerEvent) => go(timeAt(m), merge, m.altKey);
     const up = () => {
       isDragging.current = false;
       removeEventListener('pointermove', move);
@@ -129,6 +129,11 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
     addEventListener('pointerup', up);
   };
   const near = (time: number) => Number(time.toFixed(2));
+  /** The closest of these times, if it is only a few pixels away. */
+  const snap = (time: number, to: number[]) => {
+    const best = to.reduce((a, b) => (Math.abs(b - time) < Math.abs(a - time) ? b : a), Infinity);
+    return Math.abs(best - time) * perSecond <= 6 ? best : near(time);
+  };
 
   const marks = useMemo(() => {
     const each = step(perSecond);
@@ -238,9 +243,11 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
                     onPointerDown={(e) => {
                       store.select([node.id]);
                       setChosen({ node: node.id, key, time: k.time });
-                      const others = keys.filter((o) => o !== k);
-                      drag(e, (time, merge) => {
-                        const to = near(time);
+                      const others = keys.filter((o) => o !== k), grabbed = timeAt(e) - k.time;
+                      // It stops at the playhead and at the keys in other rows, unless Alt is held.
+                      const stops = flow.nodes.flatMap((n) => Object.entries(n.keys).flatMap(([name, all]) => (n === node && name === key ? [] : all.map((o) => o.time))));
+                      drag(e, (at, merge, isFree) => {
+                        const time = Math.max(0, Math.min(flow.length, at - grabbed)), to = isFree ? near(time) : snap(time, session.isPlaying ? stops : [...stops, session.time]);
                         if (others.some((o) => Math.abs(o.time - to) < 0.01)) return;
                         store.edit((it) => edits.setKeys(it, node.id, key, [...others, { ...k, time: to }]), merge);
                         setChosen({ node: node.id, key, time: to });

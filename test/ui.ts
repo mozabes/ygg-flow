@@ -589,6 +589,35 @@ steps.push(['a key that is dragged stays in its row', async () => {
   const at = await page.evaluate(() => { const it = document.querySelector('[aria-label="Timeline"] [data-chosen]')!.getBoundingClientRect(); return [it.x + it.width / 2, it.y + it.height / 2]; });
   assert.ok(Math.abs(at[0] - x - 60) < 2 && Math.abs(at[1] - y) < 1, JSON.stringify([x, y, at]));
 }]);
+steps.push(['a key that is dragged stops at the playhead and at other keys, but not with Alt', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let it = { ...emptyFlow('Stops'), length: 60 };
+    for (const [i, time] of [10, 40.123].entries()) { [it] = edits.add(it, 'blur', i * 300, 0); it = edits.setKey(it, i + 1, 'amount', { time, value: 1, ease: 'smooth' }); }
+    store.open(it);
+    (window as any).flow.play(false);
+    (window as any).flow.seek(20.456);
+  });
+  await wait(300);
+  const time = async () => (await flow()).nodes[0].keys.amount[0].time;
+  const xOf = (at: number) => page.evaluate((at) => { const it = document.querySelector('[aria-label="Timeline"] [class*=area]')!.getBoundingClientRect(); return it.left + (at / 60) * it.width; }, at);
+  const [, y] = await middleOf('[aria-label="Timeline"] [aria-label^="Key at"]');
+  await drag([await xOf(10), y], [(await xOf(20.456)) + 4, y]);
+  assert.equal(await time(), 20.456);
+  await drag([await xOf(20.456), y], [(await xOf(40.123)) - 4, y]);
+  assert.equal(await time(), 40.123);
+  await drag([await xOf(40.123), y], [(await xOf(20.456)) + 12, y]);
+  const past = await time();
+  assert.ok(past > 20.6, `${past}`);
+  await page.keyboard.down('Alt');
+  await drag([await xOf(past), y], [(await xOf(20.456)) + 4, y]);
+  await page.keyboard.up('Alt');
+  const free = await time();
+  assert.ok(free !== 20.456 && Math.abs(free - 20.456) < 0.4, `${free}`);
+  await page.goto(new URL('/editor/?example=opal', page.url()).href);
+  await page.waitForFunction('window.flow');
+  await wait(600);
+}]);
 steps.push(['Ctrl and the wheel zooms the timeline where the pointer is, and not the page', async () => {
   const look = (x: number) => page.evaluate((x) => {
     const it = document.querySelector('[aria-label="Timeline"] [class*=area]')!.getBoundingClientRect();
