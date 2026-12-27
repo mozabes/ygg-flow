@@ -614,6 +614,52 @@ steps.push(['Ctrl and the wheel zooms the timeline where the pointer is, and not
   const far = await look(x + 200);
   assert.ok(far.isStopped && Math.abs(far.wide - before.wide) < 2, JSON.stringify([before, far]));
 }]);
+steps.push(['the timeline zooms with its buttons, goes along with the playhead, and keeps its ruler', async () => {
+  await page.evaluate(async () => {
+    const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);
+    let it = { ...emptyFlow('Long'), length: 60 };
+    for (let i = 1; i <= 30; i++) { [it] = edits.add(it, 'slider', 0, i * 200); it = edits.change(it, i, { clip: [0, 30] }); }
+    store.open(it);
+  });
+  const go = (time: number, isPlaying: boolean) => page.evaluate((time, isPlaying) => { const it = (window as any).flow; it.play(isPlaying); it.seek(time); }, time, isPlaying);
+  const look = () => page.evaluate(() => {
+    const box = document.querySelector<HTMLElement>('[aria-label="Timeline"] [class*=body]')!, all = box.getBoundingClientRect(), at = (name: string) => box.querySelector(`[class*=${name}]`)!.getBoundingClientRect();
+    return { left: at('names').right, right: all.left + box.clientWidth, top: at('ruler').top - all.top, names: at('names').left - all.left, head: at('head').left, wide: at('area').width, x: box.scrollLeft, y: box.scrollTop };
+  });
+  await go(30, false);
+  await wait(300);
+  const whole = await look();
+  const apart = await page.evaluate(() => { const at = (name: string) => [...document.querySelectorAll(`[aria-label="Timeline"] [class*=${name}]`)].at(-1)!.getBoundingClientRect().bottom; return at('lane') - at('names') ; });
+  assert.ok(Math.abs(apart) < 1, `the last row is ${apart} pixels from its name`);
+  for (let i = 0; i < 5; i++) await button('Zoom in');
+  const near = await look();
+  assert.ok(near.wide > whole.wide * 7 && Math.abs(near.head - whole.head) < 2, JSON.stringify([whole, near]));
+  // Plain scrolling is up and down through the rows.
+  await page.mouse.move(near.left + 200, near.right && (await middleOf('[aria-label="Timeline"] [class*=ruler]'))[1] + 60);
+  await page.mouse.wheel({ deltaY: 300 });
+  await wait(300);
+  const down = await look();
+  assert.ok(down.y > 100 && down.x === near.x && Math.abs(down.top - near.top) < 1 && Math.abs(down.names) < 1 && down.wide === near.wide, JSON.stringify([near, down]));
+  // It turns the page at the edge.
+  await go(30 + ((near.right - near.head) / near.wide) * 60 - 0.15, true);
+  await wait(700);
+  const turned = await look();
+  assert.ok(turned.x > near.x + 300 && turned.head >= turned.left && turned.head < turned.left + 300, JSON.stringify([near, turned]));
+  // Someone who scrolls away stays there, until Play.
+  await page.evaluate(() => { document.querySelector('[aria-label="Timeline"] [class*=body]')!.scrollLeft = 0; });
+  await wait(400);
+  assert.equal((await look()).x, 0);
+  await page.evaluate(() => { const it = (window as any).flow; it.play(false); });
+  await wait(100);
+  await page.evaluate(() => { const it = (window as any).flow; it.play(true); });
+  await wait(300);
+  const again = await look();
+  assert.ok(again.x > 300 && again.head >= again.left && again.head <= again.right, JSON.stringify(again));
+  await button('Fit the timeline');
+  await wait(100);
+  const fits = await look();
+  assert.ok(Math.abs(fits.wide - whole.wide) < 2, JSON.stringify([whole, fits]));
+}]);
 steps.push(['all previews go off and on from the top bar, and the project stays as it is', async () => {
   await page.evaluate(async () => {
     const { store } = (window as any).flow, edits = await import('/src/flow/edits.ts' as string), { emptyFlow } = await import('/src/flow/types.ts' as string);

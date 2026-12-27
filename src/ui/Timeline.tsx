@@ -1,4 +1,4 @@
-import { Button, ChevronDownIcon, ChevronUpIcon, Icon, NumberInput, PauseIcon, PlayIcon, Range, Select, SkipBackIcon, Stack, Text, Tooltip, TrashIcon } from '@mozabes/ygg-ui';
+import { Button, ChevronDownIcon, ChevronUpIcon, Icon, MinusIcon, NumberInput, PauseIcon, PlayIcon, PlusIcon, Range, Select, SkipBackIcon, Stack, Text, Tooltip, TrashIcon } from '@mozabes/ygg-ui';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as edits from '../flow/edits.ts';
 import { newDrag, useStore } from '../flow/store.ts';
@@ -29,7 +29,7 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
   const isPlaying = useIsPlaying();
   const [chosen, setChosen] = useState<Chosen>(null);
   const [zoom, setZoom] = useState(1);
-  const scroller = useRef<HTMLDivElement>(null), area = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), clockText = useRef<HTMLSpanElement>(null);
+  const scroller = useRef<HTMLDivElement>(null), area = useRef<HTMLDivElement>(null), head = useRef<HTMLDivElement>(null), headTop = useRef<HTMLElement>(null), clockText = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState(800);
   const bar = useRef<HTMLDivElement>(null), names = useRef<HTMLDivElement>(null), hint = useRef<HTMLParagraphElement>(null);
   const lanes = useMemo<Lane[]>(() => flow.nodes.flatMap((node) => [
@@ -39,7 +39,7 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
 
   useEffect(() => {
     if (!scroller.current) return;
-    const watch = new ResizeObserver(([it]) => setWidth(it.contentRect.width));
+    const watch = new ResizeObserver(([it]) => setWidth(it.contentRect.width - names.current!.offsetWidth));
     watch.observe(scroller.current);
     return () => watch.disconnect();
   }, []);
@@ -58,21 +58,36 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
   }, []);
   const long = Math.max(200, width * zoom - 24), perSecond = long / flow.length;
 
-  // Ctrl and the wheel, or a pinch, zooms the timeline in place of the page. What is under the pointer stays there.
+  // Where the playhead is along the rows, and which part of them is seen.
+  const headAt = () => area.current!.offsetLeft - names.current!.offsetWidth + session.time * perSecond;
+  const isHeadSeen = () => { const at = headAt(), from = scroller.current!.scrollLeft; return at >= from && at <= from + width; };
+  // The view goes along with the playhead, until someone scrolls it out of sight. It does so again once it is seen, or on Play.
+  const isFollowing = useRef(true), isDragging = useRef(false);
+  useEffect(() => { if (isPlaying) isFollowing.current = true; }, [isPlaying]);
+
+  // What is at `x` on the page stays there, whatever the zoom.
   const zoomed = useRef(1), held = useRef<{ x: number; part: number } | null>(null);
+  const zoomTo = (to: number, x: number, part?: number) => {
+    const next = Math.min(40, Math.max(1, to));
+    if (next === zoomed.current || !area.current) return;
+    const at = area.current.getBoundingClientRect(), from = Math.max(x, names.current!.getBoundingClientRect().right);
+    held.current = { x: from, part: part ?? Math.min(1, Math.max(0, (from - at.left) / at.width)) };
+    zoomed.current = next;
+    setZoom(next);
+  };
+  /** Zooms around the playhead, which comes to the middle if it was out of sight. */
+  const zoomBy = (by: number) => {
+    const left = names.current!.getBoundingClientRect().right;
+    zoomTo(zoomed.current * by, left + (isHeadSeen() ? headAt() - scroller.current!.scrollLeft : width / 2), session.time / flow.length);
+  };
+  // Ctrl and the wheel, or a pinch, zooms the timeline in place of the page.
   useEffect(() => {
     const it = section.current!;
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.altKey) return;
       e.preventDefault();
-      if (!area.current) return;
       // A pinch comes in much smaller steps than a wheel.
-      const next = Math.min(40, Math.max(1, zoomed.current * Math.exp(-e.deltaY * (Math.abs(e.deltaY) < 40 ? 0.01 : 0.002))));
-      if (next === zoomed.current) return;
-      const at = area.current.getBoundingClientRect(), x = Math.max(e.clientX, scroller.current!.getBoundingClientRect().left);
-      held.current = { x, part: Math.min(1, Math.max(0, (x - at.left) / at.width)) };
-      zoomed.current = next;
-      setZoom(next);
+      zoomTo(zoomed.current * Math.exp(-e.deltaY * (Math.abs(e.deltaY) < 40 ? 0.01 : 0.002)), e.clientX);
     };
     it.addEventListener('wheel', wheel, { passive: false });
     return () => it.removeEventListener('wheel', wheel);
@@ -83,23 +98,30 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
     held.current = null;
     const at = area.current.getBoundingClientRect();
     scroller.current!.scrollLeft += at.left + it.part * at.width - it.x;
+    isFollowing.current = isHeadSeen();
   }, [zoom]);
 
   useEffect(() => {
     const show = () => {
-      if (head.current) head.current.style.transform = `translateX(${session.time * perSecond}px)`;
+      for (const it of [head.current, headTop.current]) if (it) it.style.transform = `translateX(${session.time * perSecond}px)`;
+      if (scroller.current && zoom > 1 && !isDragging.current) {
+        if (isHeadSeen()) isFollowing.current = true;
+        else if (isFollowing.current) scroller.current.scrollLeft = headAt() - width * 0.05;
+      }
       if (clockText.current) clockText.current.textContent = clock(session.time);
     };
     show();
     return session.onFrame(show);
-  }, [session, perSecond]);
+  }, [session, perSecond, width]);
 
   const timeAt = (e: { clientX: number }) => Math.max(0, Math.min(flow.length, (e.clientX - area.current!.getBoundingClientRect().left) / perSecond));
   const drag = (e: React.PointerEvent, go: (time: number, merge: number) => void) => {
     if (e.button !== 0) return;
     e.stopPropagation();
+    isDragging.current = true;
     const merge = newDrag(), move = (m: PointerEvent) => go(timeAt(m), merge);
     const up = () => {
+      isDragging.current = false;
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', up);
     };
@@ -153,79 +175,83 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
           </Stack>
         )}
         <Stats />
+        {!isBar && <Stack direction="row" gap="small" align="center" data-keep>
+          <Tooltip content="Zoom out"><Button size="small" variant="neutral" circle aria-label="Zoom out" disabled={zoom === 1} onClick={() => zoomBy(1 / 1.5)}><MinusIcon /></Button></Tooltip>
+          <Tooltip content="Zoom in (Ctrl + scroll)"><Button size="small" variant="neutral" circle aria-label="Zoom in" disabled={zoom === 40} onClick={() => zoomBy(1.5)}><PlusIcon /></Button></Tooltip>
+          <Tooltip content="Show the whole timeline"><Button size="small" variant="neutral" aria-label="Fit the timeline" disabled={zoom === 1} onClick={() => zoomBy(0)}>Fit</Button></Tooltip>
+        </Stack>}
         <Volume />
         <Tooltip content={`${isBar ? 'Open' : 'Close'}: timeline (T)`}>
           <Button size="small" variant="neutral" circle aria-label={`${isBar ? 'Open' : 'Close'} the timeline`} aria-expanded={!isBar} onClick={onToggle}>{isBar ? <ChevronUpIcon /> : <ChevronDownIcon />}</Button>
         </Tooltip>
       </Stack>
-      {!isBar && <div className={styles.body}>
+      {!isBar && <div ref={scroller} className={styles.body} onScroll={() => { isFollowing.current = isHeadSeen(); }}>
+        <div className={styles.corner} />
         <div ref={names} className={styles.names}>
-          <div className={styles.corner} />
           {lanes.map((it) => (
             <Button key={it.id} size="small" variant="text" block className={styles.name} data-selected={selected.has(it.node.id) || undefined} onClick={() => { store.enter(it.node.within); store.select([it.node.id]); }}>
               <Text as="span" size="xSmall" lines={1}>{nameOf(it.node)}{it.key ? <span className={styles.faint}> {settingOf(it.node, it.key)?.label.toLowerCase()}</span> : null}</Text>
             </Button>
           ))}
         </div>
-        <div ref={scroller} className={styles.scroller}>
-          <div ref={area} className={styles.area} style={{ width: long }}>
-            <div className={styles.ruler} onPointerDown={(e) => { session.seek(timeAt(e)); drag(e, (time) => session.seek(time)); }}>
-              {marks.map((it) => <span key={it} style={{ left: it * perSecond }}>{it >= 60 ? `${Math.floor(it / 60)}:${String(Math.round(it % 60)).padStart(2, '0')}` : `${Number(it.toFixed(2))}s`}</span>)}
-            </div>
-            {lanes.map((lane) => {
-              const { node, key } = lane;
-              if (!key) {
-                const [start, end] = node.clip ?? [0, flow.length];
-                const set = (clip: [number, number], merge: number) => store.edit((it) => edits.change(it, node.id, { clip }), merge);
-                return (
-                  <div key={lane.id} className={styles.lane}>
-                    <div
-                      className={styles.clip} data-sound={lane.isSound || undefined} style={{ left: start * perSecond, width: (end - start) * perSecond }}
-                      onPointerDown={(e) => {
-                        store.select([node.id]);
-                        if (!node.clip) return;
-                        const grabbed = timeAt(e) - start;
-                        drag(e, (time, merge) => { const to = near(Math.max(0, Math.min(flow.length - (end - start), time - grabbed))); set([to, near(to + end - start)], merge); });
-                      }}
-                    >
-                      {lane.isSound && <Waveform node={node.id} file={String(node.settings.file)} width={(end - start) * perSecond} seconds={end - start} />}
-                      <i data-end="start" onPointerDown={(e) => drag(e, (time, merge) => set([near(Math.min(time, end - 0.05)), end], merge))} />
-                      <i data-end="end" onPointerDown={(e) => drag(e, (time, merge) => set([start, near(Math.max(time, start + 0.05))], merge))} />
-                    </div>
-                  </div>
-                );
-              }
-              const keys = node.keys[key];
+        <div ref={area} className={styles.area} style={{ width: long }}>
+          <div className={styles.ruler} onPointerDown={(e) => { session.seek(timeAt(e)); drag(e, (time) => session.seek(time)); }}>
+            {marks.map((it) => <span key={it} style={{ left: it * perSecond }}>{it >= 60 ? `${Math.floor(it / 60)}:${String(Math.round(it % 60)).padStart(2, '0')}` : `${Number(it.toFixed(2))}s`}</span>)}
+            <i ref={headTop} />
+          </div>
+          {lanes.map((lane) => {
+            const { node, key } = lane;
+            if (!key) {
+              const [start, end] = node.clip ?? [0, flow.length];
+              const set = (clip: [number, number], merge: number) => store.edit((it) => edits.change(it, node.id, { clip }), merge);
               return (
-                <div key={lane.id} className={styles.lane} onDoubleClick={(e) => {
-                  const time = near(timeAt(e)), before = [...keys].reverse().find((k) => k.time <= time) ?? keys[0];
-                  store.edit((it) => edits.setKey(it, node.id, key, { ...before, time }));
-                  setChosen({ node: node.id, key, time });
-                }}>
-                  <div className={styles.span} style={{ left: keys[0].time * perSecond, width: (keys.at(-1)!.time - keys[0].time) * perSecond }} />
-                  {keys.map((k, i) => (
-                    <button /* ygg-allow: a key on the timeline is a drawn mark */
-                      key={i} type="button" className={styles.key} style={{ left: k.time * perSecond }} aria-label={`Key at ${clock(k.time)}: ${k.value}`}
-                      data-chosen={(chosen?.node === node.id && chosen.key === key && Math.abs(chosen.time - k.time) < 0.005) || undefined}
-                      onDoubleClick={(e) => e.stopPropagation()}
-                      onPointerDown={(e) => {
-                        store.select([node.id]);
-                        setChosen({ node: node.id, key, time: k.time });
-                        const others = keys.filter((o) => o !== k);
-                        drag(e, (time, merge) => {
-                          const to = near(time);
-                          if (others.some((o) => Math.abs(o.time - to) < 0.01)) return;
-                          store.edit((it) => edits.setKeys(it, node.id, key, [...others, { ...k, time: to }]), merge);
-                          setChosen({ node: node.id, key, time: to });
-                        });
-                      }}
-                    />
-                  ))}
+                <div key={lane.id} className={styles.lane}>
+                  <div
+                    className={styles.clip} data-sound={lane.isSound || undefined} style={{ left: start * perSecond, width: (end - start) * perSecond }}
+                    onPointerDown={(e) => {
+                      store.select([node.id]);
+                      if (!node.clip) return;
+                      const grabbed = timeAt(e) - start;
+                      drag(e, (time, merge) => { const to = near(Math.max(0, Math.min(flow.length - (end - start), time - grabbed))); set([to, near(to + end - start)], merge); });
+                    }}
+                  >
+                    {lane.isSound && <Waveform node={node.id} file={String(node.settings.file)} width={(end - start) * perSecond} seconds={end - start} />}
+                    <i data-end="start" onPointerDown={(e) => drag(e, (time, merge) => set([near(Math.min(time, end - 0.05)), end], merge))} />
+                    <i data-end="end" onPointerDown={(e) => drag(e, (time, merge) => set([start, near(Math.max(time, start + 0.05))], merge))} />
+                  </div>
                 </div>
               );
-            })}
-            <div ref={head} className={styles.head} />
-          </div>
+            }
+            const keys = node.keys[key];
+            return (
+              <div key={lane.id} className={styles.lane} onDoubleClick={(e) => {
+                const time = near(timeAt(e)), before = [...keys].reverse().find((k) => k.time <= time) ?? keys[0];
+                store.edit((it) => edits.setKey(it, node.id, key, { ...before, time }));
+                setChosen({ node: node.id, key, time });
+              }}>
+                <div className={styles.span} style={{ left: keys[0].time * perSecond, width: (keys.at(-1)!.time - keys[0].time) * perSecond }} />
+                {keys.map((k, i) => (
+                  <button /* ygg-allow: a key on the timeline is a drawn mark */
+                    key={i} type="button" className={styles.key} style={{ left: k.time * perSecond }} aria-label={`Key at ${clock(k.time)}: ${k.value}`}
+                    data-chosen={(chosen?.node === node.id && chosen.key === key && Math.abs(chosen.time - k.time) < 0.005) || undefined}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => {
+                      store.select([node.id]);
+                      setChosen({ node: node.id, key, time: k.time });
+                      const others = keys.filter((o) => o !== k);
+                      drag(e, (time, merge) => {
+                        const to = near(time);
+                        if (others.some((o) => Math.abs(o.time - to) < 0.01)) return;
+                        store.edit((it) => edits.setKeys(it, node.id, key, [...others, { ...k, time: to }]), merge);
+                        setChosen({ node: node.id, key, time: to });
+                      });
+                    }}
+                  />
+                ))}
+              </div>
+            );
+          })}
+          <div ref={head} className={styles.head} />
           {!lanes.length && <Text ref={hint} size="small" tone="muted" className={styles.hint}>Press the diamond beside a setting to move it over time.</Text>}
         </div>
       </div>}
