@@ -57,7 +57,7 @@ fn color(uv: vec2f) -> vec4f {
   p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c) - vec2f(n(3), -n(4));
   let at = p / vec2f(aspect, 1.0) + 0.5;
   let inside = step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0);
-  return max(a(at) * n(0) * inside - select(0.0008, 0.0, n(5) > 0.5), vec4f(0.0));
+  return clamp(a(at) * n(0) * inside - select(0.0008, 0.0, n(5) > 0.5), vec4f(0.0), vec4f(select(60000.0, 1.0, n(6) > 0.5)));
 }";
 
 /// A step of Grow. It keeps how much of the first liquid is gone, and how much there is of the second,
@@ -492,10 +492,11 @@ pub const MOVE_CODE: &str = "
 fn color(uv: vec2f) -> vec4f {
   let x = uv.x * 2.0 - 1.0; let y = 1.0 - uv.y * 2.0; let far = length(vec2f(x * aspect, y)); let angle = atan2(y, x * aspect);
 LINES
-  let spin = radians(TURN); let c = cos(spin); let s = sin(spin); let scale = vec2f(WIDE, HIGH) * (ZOOM);
+  let spin = radians(SPIN); let c = cos(spin); let s = sin(spin); let scale = vec2f(WIDE, HIGH) * (ZOOM);
   var p = (uv - 0.5) * vec2f(aspect, 1.0) / select(vec2f(0.01), scale, abs(scale) > vec2f(0.01));
   p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c) - vec2f(ACROSS, -(UP));
   var at = p / vec2f(aspect, 1.0) + 0.5; var shown = 1.0;
+  FROM
   EDGES
   return max(a(at) * shown * LIGHT, vec4f(0.0));
 }
@@ -505,6 +506,9 @@ fn formula_pow(a: f32, b: f32) -> f32 { if (a == 0.0) { return select(0.0, 1.0, 
 fn formula_log(a: f32) -> f32 { return log(max(a, 1e-30)); }
 fn formula_sqrt(a: f32) -> f32 { return sqrt(max(a, 0.0)); }
 fn formula_tan(a: f32) -> f32 { return formula_part(sin(a), cos(a)); }
+fn formula_asin(a: f32) -> f32 { return asin(clamp(a, -1.0, 1.0)); }
+fn formula_acos(a: f32) -> f32 { return acos(clamp(a, -1.0, 1.0)); }
+fn formula_atan2(a: f32, b: f32) -> f32 { return select(atan2(a, b), 0.0, a == 0.0 && b == 0.0); }
 fn formula_round(a: f32) -> f32 { return sign(a) * floor(abs(a) + 0.5); }
 fn formula_clamp(a: f32, b: f32, c: f32) -> f32 { return min(max(a, b), c); }
 fn formula_smoothstep(a: f32, b: f32, c: f32) -> f32 { let t = formula_clamp(formula_part(c - a, b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }

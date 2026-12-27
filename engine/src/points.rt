@@ -562,23 +562,33 @@ impl Place {
 }
 
 /// What a formula can say about a point, and `i` and `n`.
-pub const OF_A_POINT: [&str; 13] = ["x", "y", "z", "size", "r", "g", "b", "random", "i", "n", "dx", "dy", "dz"];
+pub const OF_A_POINT: [&str; 14] = ["x", "y", "z", "size", "r", "g", "b", "random", "i", "n", "dx", "dy", "dz", "opacity"];
 
-pub fn by_formula(count: usize, given: Option<&[Point]>, formula: &Formula, time: f32, signal: impl Fn(usize) -> f32, list: &mut Vec<Point>) {
+pub fn by_formula(count: usize, given: Option<&[Point]>, formula: &mut Formula, time: f32, signals: [Option<&Signal>; 2], list: &mut Vec<Point>) {
     let count = given.map_or(count, |it| it.len()).min(MOST);
-    let sets: Vec<Option<usize>> = formula.names().iter().map(|name| OF_A_POINT[..7].iter().position(|it| it == name)).collect();
+    let sets: Vec<Option<usize>> = formula.names().iter().map(|name| OF_A_POINT.iter().position(|it| it == name).filter(|it| *it < 7 || *it > 9)).collect();
+    // Of a sound, each point has the sample that is at its place.
+    let long = signals.map(|it| it.map_or(0, |it| it.samples()));
+    let heard = |which: usize, channel: usize, n: usize| match signals[which] {
+        Some(it) if long[which] > 1 => it.at(channel, if count > 1 { n * (long[which] - 1) / (count - 1) } else { 0 }),
+        Some(it) if channel < it.channels.len() => it.last(channel),
+        _ => 0.0,
+    };
     let (mut stack, mut values) = (Vec::new(), Vec::new());
     list.clear();
+    // A line that asks for itself gets what it was at the point before, and the first one gets 0.
+    formula.forget();
     for n in 0..count {
         let from = given.map_or(Point { at: [0.0; 3], size: 1.0, color: [1.0; 4], speed: [0.0; 3], random: random(n as u32, 9) }, |it| it[n]);
-        let mut now = [from.at[0], from.at[1], from.at[2], from.size, from.color[0], from.color[1], from.color[2], from.random, n as f32 / count.saturating_sub(1).max(1) as f32, n as f32, from.speed[0], from.speed[1], from.speed[2]];
-        formula.run_into(time, 0.0, |which, channel| match which { 0 => signal(channel), 2 => now[channel], _ => 0.0 }, &mut stack, &mut values);
+        let mut now = [from.at[0], from.at[1], from.at[2], from.size, from.color[0], from.color[1], from.color[2], from.random, n as f32 / count.saturating_sub(1).max(1) as f32, n as f32, from.speed[0], from.speed[1], from.speed[2], from.color[3]];
+        formula.run_into(time, 0.0, |which, channel| if which == 2 { now[channel] } else { heard(which, channel, n) }, &mut stack, &mut values);
         for (set, value) in sets.iter().zip(&values) {
             if let Some(k) = set {
                 now[*k] = *value;
             }
         }
-        list.push(Point { at: [now[0], now[1], now[2]], size: now[3].max(0.0), color: [now[4], now[5], now[6], from.color[3]], ..from });
+        list.push(Point { at: [now[0], now[1], now[2]], size: now[3].max(0.0), color: [now[4], now[5], now[6], now[13]], speed: [now[10], now[11], now[12]], ..from });
+        formula.next(&mut values);
     }
 }
 

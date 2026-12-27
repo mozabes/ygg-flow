@@ -219,6 +219,18 @@ const steps: [string, () => Promise<void>][] = [
     assert.deepEqual(it.files, ['mine.csv']);
     assert.deepEqual(await page.evaluate((id) => (window as any).flow.engine.summary(id), made.id), { type: 'table', rows: 2, columns: 2 });
   }],
+  ['a MilkDrop preset dropped on the graph opens as a project', async () => {
+    const before = await page.evaluate(() => { const { store } = (window as any).flow; store.markSaved(); return store.flow; });
+    await page.evaluate(() => {
+      const data = new DataTransfer(), graph = document.querySelector('[aria-label=Graph]')!, at = graph.getBoundingClientRect();
+      data.items.add(new File(['[preset00]\nfDecay=0.9\nper_frame_1=zoom = 1 + 0.1*bass;'], 'Slow one.milk'));
+      graph.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, clientX: at.left + 300, clientY: at.top + 400 }));
+    });
+    await page.waitForFunction(() => (window as any).flow.store.flow.name === 'Slow one', undefined, { timeout: 5000 });
+    assert.ok(await nodeOf('formulaMove'));
+    await page.evaluate((flow) => (window as any).flow.store.open(flow, false), before);
+    await wait(200);
+  }],
   ['what was open is there after a reload', async () => {
     await wait(800);
     const n = await count();

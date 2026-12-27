@@ -1,8 +1,8 @@
 //! Signal line: a sound or the bands of a spectrum as a line, a ring or bars.
 
-use crate::kinds::signal_line::*;
+use crate::kinds::{point_line, signal_line::*};
 use crate::maths::{self, TURN, mix};
-use crate::value::Signal;
+use crate::value::{Point, Signal};
 
 /// Where a piece of a line starts and ends, and its color. Up goes from -1 to 1, and across as far as the image is wide.
 pub type Piece = [f32; 8];
@@ -89,4 +89,21 @@ pub fn pieces(now: &[f32], it: &Signal, aspect: f32) -> (Vec<Piece>, f32) {
     }
     let gap = if is_round { TURN * long.abs() } else { 2.0 * long.abs() * aspect } / count as f32;
     (list, if how >= 3 { gap * (1.0 - now[GAP]).max(0.02) } else { now[LINE] * 2.0 })
+}
+
+/// From point to point. 1 is half as high as the image.
+pub fn through(now: &[f32], points: &[Point]) -> Vec<Piece> {
+    let piece = |a: &Point, b: &Point| [a.at[0], a.at[1], b.at[0], b.at[1], b.color[0], b.color[1], b.color[2], b.color[3].max(0.0).min(1.0)];
+    if now[point_line::DOTS] > 0.5 {
+        return points.iter().map(|it| piece(it, it)).collect();
+    }
+    let each = now[point_line::EACH] as usize;
+    let mut list = Vec::with_capacity(points.len());
+    for part in points.chunks(if each < 2 { points.len().max(1) } else { each }) {
+        list.extend(part.windows(2).map(|it| piece(&it[0], &it[1])));
+        if now[point_line::CLOSED] > 0.5 && part.len() > 2 {
+            list.push(piece(&part[part.len() - 1], &part[0]));
+        }
+    }
+    list
 }

@@ -25,6 +25,7 @@ mod js {
         pub unsafe fn gpu_shade(target: u32, code: u32, pictures: *const u32, heard: u32, numbers: *const f32, count: usize) -> u32;
         pub unsafe fn gpu_move(code: u32, buffers: *const u32, count: u32, picture: u32, numbers: *const f32, how_many: usize) -> u32;
         pub safe fn gpu_lines(target: u32, pieces: u32, count: u32, width: f32, glow: f32);
+        pub unsafe fn gpu_stamps(target: u32, points: u32, count: u32, image: u32, numbers: *const f32, how_many: usize);
         pub safe fn gpu_read_points(buffer: u32, node: u32, count: u32);
         pub unsafe fn host_texture(node: u32, numbers: *const f32, count: usize, time: f32, picture: u32) -> u32;
         pub unsafe fn host_shape(node: u32, numbers: *const f32, count: usize, is_small: bool) -> u32;
@@ -71,6 +72,10 @@ pub fn move_points(code: u32, buffers: &[u32; 4], count: u32, picture: u32, numb
 /// Draws the pieces of a line, each with 8 numbers. Where they lie over each other, the brightest is seen.
 pub fn lines(target: u32, pieces: u32, count: usize, width: f32, glow: f32) {
     js::gpu_lines(target, pieces, count as u32, width, glow);
+}
+/// Draws a flat shape at each point, in their order.
+pub fn stamps(target: u32, points: u32, count: usize, image: u32, numbers: &[f32]) {
+    unsafe { js::gpu_stamps(target, points, count as u32, image, numbers.as_ptr(), numbers.len()) }
 }
 /// Asks for a copy of points, which comes to `take_points` later.
 pub fn read_points(buffer: u32, node: u32, count: u32) {

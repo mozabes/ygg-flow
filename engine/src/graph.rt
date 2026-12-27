@@ -377,7 +377,7 @@ impl Graph {
         let Graph { nodes, outputs, room, width, height, frame, .. } = self;
         let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | SWITCH | REPEAT | EXTRUDE | SWEEP);
         // The rest needs points that the engine has.
-        let takes_clouds = matches!(nodes[at].kind, RENDER | SHADER_POINTS | DRIFT | SWITCH);
+        let takes_clouds = matches!(nodes[at].kind, RENDER | SHADER_POINTS | DRIFT | STAMPS | SWITCH);
         let ids: Vec<u32> = nodes[at].inputs.iter().map(|it| it.map_or(0, |it| nodes[it.0].id)).collect();
         let sources = ids.clone();
         let node = &mut nodes[at];
@@ -860,16 +860,21 @@ impl<'a> Work<'a> {
         if picture == 0 {
             return one(Value::Nothing);
         }
-        // How its edges are is a part of the code.
-        let edges = now[EDGES];
-        if self.kept.is_new || self.kept.memory.numbers != [edges] {
-            self.kept.memory.numbers = vec![edges];
-            match Formula::read_with(&words[CODE], &OTHERS) {
+        // How its edges are, and what it gives, are parts of the code.
+        let (edges, gives_way) = (now[EDGES], now[GIVES] > 0.5);
+        if self.kept.is_new || self.kept.memory.numbers != [edges, now[GIVES]] {
+            self.kept.memory.numbers = vec![edges, now[GIVES]];
+            match Formula::read_with(&words[CODE], &OTHERS, false) {
                 Ok(it) => {
                     gpu::problem(self.id, "");
                     let mut code = images::MOVE_CODE.replace("LINES", &it.wgsl(&OTHERS));
-                    code = code.replace("EDGES", if edges < 0.5 { "shown = step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0);" } else if edges < 1.5 { "at = fract(at);" } else { "at = 1.0 - abs(1.0 - (at - 2.0 * floor(at * 0.5)));" });
-                    for (name, without) in [("ZOOM", "1.0"), ("TURN", "0.0"), ("ACROSS", "0.0"), ("UP", "0.0"), ("WIDE", "1.0"), ("HIGH", "1.0"), ("LIGHT", "1.0")] {
+                    if gives_way {
+                        code = code.replace("return max(a(at) * shown * LIGHT, vec4f(0.0));", "return vec4f(at - uv, 0.0, shown);");
+                    }
+                    code = code.replace("EDGES", if gives_way { "" } else if edges < 0.5 { "shown = step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0);" } else if edges < 1.5 { "at = fract(at);" } else { "at = 1.0 - abs(1.0 - (at - 2.0 * floor(at * 0.5)));" });
+                    let from = [("from_x", "at.x = 0.5 + 0.5 * "), ("from_y", "at.y = 0.5 - 0.5 * ")].iter().filter_map(|(name, set)| it.line(name).map(|at| format!("{set}line{at};"))).collect::<Vec<String>>().join(" ");
+                    code = code.replace("FROM", &from).replace("SPIN", &it.line("turn").map_or("0.0".to_string(), |at| format!("line{at}")));
+                    for (name, without) in [("ZOOM", "1.0"), ("ACROSS", "0.0"), ("UP", "0.0"), ("WIDE", "1.0"), ("HIGH", "1.0"), ("LIGHT", "1.0")] {
                         let line = it.line(&name.to_lowercase()).map_or(without.to_string(), |at| format!("line{at}"));
                         code = code.replace(name, &line);
                     }
@@ -1239,6 +1244,20 @@ impl<'a> Work<'a> {
             SIGNAL_LINE => self.signal_line(),
             FORMULA_MOVE => self.formula_move(),
             DISTANCE => self.distance(),
+            POINT_LINE => {
+                let Some(points) = self.points(0) else { return one(Value::Nothing) };
+                let pieces = lines::through(now, &points);
+                let target = self.texture(0);
+                let buffer = if pieces.is_empty() { 0 } else { self.written(gpu::VERTICES, 0, &pieces) };
+                gpu::lines(target, buffer, pieces.len(), now[point_line::LINE] * 2.0, now[point_line::GLOW]);
+                self.image(target)
+            }
+            STAMPS => {
+                let (buffer, count) = self.coming();
+                let target = self.texture(0);
+                gpu::stamps(target, buffer, count, self.picture(1), now);
+                self.image(target)
+            }
 
             GRID => {
                 let heights = self.signal(0);
@@ -1271,7 +1290,7 @@ impl<'a> Work<'a> {
             }
             FORMULA_POINTS => {
                 if self.kept.is_new {
-                    match Formula::read_with(&words[formula_points::CODE], &points::OF_A_POINT) {
+                    match Formula::read_with(&words[formula_points::CODE], &points::OF_A_POINT, true) {
                         Ok(it) => {
                             self.kept.formula = it;
                             gpu::problem(self.id, "");
@@ -1280,8 +1299,8 @@ impl<'a> Work<'a> {
                         Err(problem) => gpu::problem(self.id, &problem),
                     }
                 }
-                let (from, a) = (self.points(0), self.signal(1));
-                self.with_points(|kept, list| points::by_formula(now[formula_points::COUNT].max(1.0) as usize, from.as_ref().map(|it| &it[..]), &kept.formula, time, |channel| match &a { Some(it) if channel < it.channels.len() => it.last(channel), _ => 0.0 }, list))
+                let (from, a, b) = (self.points(0), self.signal(1), self.signal(2));
+                self.with_points(|kept, list| points::by_formula(now[formula_points::COUNT].max(1.0) as usize, from.as_ref().map(|it| &it[..]), &mut kept.formula, time, [a.as_deref(), b.as_deref()], list))
             }
             JOIN_POINTS => {
                 let all: Vec<_> = (0..3).filter_map(|i| self.points(i)).collect();

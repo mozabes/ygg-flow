@@ -149,6 +149,9 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'scenes.order': return !!node.inputs[8];
     case 'frames.echoes': case 'frames.fade': case 'frames.mix': return s.how === 1;
     case 'frames.angle': return s.how === 2;
+    case 'stamps.edge': return !!s.own;
+    case 'stamps.zoom': case 'stamps.spin': return !!node.inputs[1];
+    case 'stamps.lineColor': case 'stamps.lineOpacity': return Number(s.line) > 0 || node.drives.some((d) => d.key === 'line');
     case 'signalLine.line': return Number(s.how) < 3;
     case 'signalLine.gap': return Number(s.how) >= 3;
     case 'signalLine.long': case 'signalLine.both': return s.how !== 2;

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { KINDS } from '../nodes/catalog.ts';
 import * as edits from '../src/flow/edits.ts';
+import { GRAIN, NOISES } from '../src/flow/noises.ts';
 import { canConnect, emptyFlow, portsOf, type Flow, type SettingValue } from '../src/flow/types.ts';
 
 const DROP = new URL('../../ygg-drop/', import.meta.url);
@@ -70,18 +71,6 @@ const assignments = (code: string) => code.replace(/\/\/.*$/gm, '').split(';').m
 const PRELUDE = read('src/gpu/prelude.ts');
 const between = (from: string, to: string) => PRELUDE.slice(PRELUDE.indexOf(from), PRELUDE.indexOf(to));
 const PIXELS = between('struct Pixel {', '// ── sampling') + between('// ── helpers', 'struct VOut');
-const noise2 = (name: string, size: number, seed: number) => `fn ${name}(uv: vec2f) -> vec4f { let p = uv * ${size}.0 - 0.5; let i = vec2i(floor(p)); let f = fract(p);
-  return mix(mix(drop_grain(vec3i(i, 0), ${size}, ${seed}), drop_grain(vec3i(i + vec2i(1, 0), 0), ${size}, ${seed}), f.x), mix(drop_grain(vec3i(i + vec2i(0, 1), 0), ${size}, ${seed}), drop_grain(vec3i(i + 1, 0), ${size}, ${seed}), f.x), f.y); }`;
-const noise3 = (name: string, size: number, seed: number) => `fn ${name}(at: vec3f) -> vec4f { let p = at * ${size}.0 - 0.5; let i = vec3i(floor(p)); let f = fract(p); var sum = vec4f(0.0);
-  for (var k = 0; k < 8; k++) { let c = vec3i(k & 1, (k >> 1) & 1, k >> 2); let part = mix(1.0 - f, f, vec3f(c)); sum += part.x * part.y * part.z * drop_grain(i + c, ${size}, ${seed}); }
-  return sum; }`;
-/** ygg-drop has pictures of noise. Here it is worked out where it is needed, and goes around at the same size. */
-const NOISES: Record<string, string> = { noise_lq: noise2('noise_lq', 256, 1), noise_mq: noise2('noise_mq', 64, 2), noise_hq: noise2('noise_hq', 16, 3), noisevol_lq: noise3('noisevol_lq', 32, 4), noisevol_hq: noise3('noisevol_hq', 8, 5) };
-const GRAIN = `fn drop_grain(at: vec3i, size: i32, seed: u32) -> vec4f {
-  let p = vec3u(((at % size) + size) % size); var h = (p.x * 1597334677u) ^ (p.y * 3812015801u) ^ (p.z * 2798796415u) ^ (seed * 2654435761u);
-  h = (h ^ (h >> 16u)) * 2246822519u; h = (h ^ (h >> 13u)) * 3266489917u; h ^= h >> 16u;
-  return vec4f(vec4u(h, h >> 8u, h >> 16u, h >> 24u) & vec4u(255u)) / 255.0;
-}`;
 const SOUNDS = `// Spectrum has the square root of how loud it is, and presets want decibels.
 fn spectrum(t: f32) -> f32 { return clamp((40.0 * log(max(band(t), 1e-4)) / log(10.0) + 76.4) / 70.0, 0.0, 1.0); }`;
 

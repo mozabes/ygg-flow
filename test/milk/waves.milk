@@ -1,0 +1,33 @@
+[preset00]
+fDecay=0.95
+nWaveMode=7
+bWaveThick=0
+fWaveAlpha=0.6
+wave_r=0.2
+wave_g=0.6
+wave_b=1
+wave_y=0.5
+zoom=1.01
+warp=0.05
+wavecode_0_enabled=1
+wavecode_0_samples=512
+wavecode_0_bAdditive=1
+wavecode_0_scaling=1.2
+wavecode_0_r=1
+wavecode_0_g=0.5
+wavecode_0_b=0.2
+wavecode_0_a=0.8
+wave_0_init1=t2 = 3;
+wave_0_per_frame1=spin = spin + 0.01 + 0.02*bass; t1 = spin;
+wave_0_per_point1=n = sample*6.2831853*t2 + t1;
+wave_0_per_point2=smoothed = smoothed*0.8 + value1*0.2;
+wave_0_per_point3=rr = 0.2 + 0.1*sin(sample*18.84) + smoothed*0.4;
+wave_0_per_point4=x = 0.5 + rr*cos(n); y = 0.5 + rr*sin(n);
+wave_0_per_point5=g = 0.5 + 0.5*sin(sample*12); b = 1 - sample;
+wavecode_1_enabled=1
+wavecode_1_samples=256
+wavecode_1_bSpectrum=1
+wavecode_1_bUseDots=1
+wavecode_1_bDrawThick=1
+wavecode_1_scaling=0.5
+wave_1_per_point1=x = sample; y = 0.75 - value1*0.4;

@@ -306,6 +306,7 @@ export const CATALOG: NodeKind[] = [
     settings: [
       whole('bands', 'Bands', 16, 1, 512), num('low', 'From', 40, 20, 2000, 1, 'In hertz.'), num('high', 'To', 12000, 200, 20000, 1, 'In hertz.'),
       num('gain', 'Gain', 1, 0, 8), num('fall', 'Fall', 0.15, 0, 2, 0.01, 'In seconds.'),
+      toggle('along', 'One after the other', false, 'Gives one channel with a band at each place, for Points by formula.'),
     ],
   },
   {
@@ -471,11 +472,25 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
+    kind: 'pointLine', label: 'Line through points', group: 'Images', about: 'A flat line from each point to the next, in their colors. 1 is half as high as the image.',
+    inputs: [{ name: 'Points', type: 'points' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [num('line', 'Line', 0.004, 0.0005, 0.2, 0.0005), num('glow', 'Glow', 0, 0, 3), toggle('closed', 'Closed', false), toggle('dots', 'Only dots', false), whole('each', 'A new line after', 0, 0, 10000, 'So many points. 0 makes one line of all.')],
+  },
+  {
+    kind: 'stamps', label: 'Stamps', group: 'Images', about: 'A flat shape at each point, or a piece of an image. 1 is half as high as the image.',
+    inputs: [{ name: 'Points', type: 'points' }, { name: 'Image', type: 'image', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      num('size', 'Size', 0.1, 0, 4, 0.001), num('sides', 'Sides', 30, 3, 100, 1), num('turn', 'Turn', 0, -360, 360, 1), toggle('way', 'Turned the way they go', false, 'By dx and dy of a point.'), toggle('adds', 'Adds light', false),
+      num('inner', 'Opacity in the middle', 1, 0, 1), num('outer', 'Opacity at the edge', 1, 0, 1), toggle('own', 'Another color at the edge', false), color('edge', 'Color at the edge', '#4f7dff'),
+      num('zoom', 'Zoom of the image', 1, 0.01, 20), num('spin', 'Turn of the image', 0, -360, 360, 1), num('line', 'Border', 0, 0, 0.1, 0.0005), color('lineColor', 'Border color', '#ffffff'), num('lineOpacity', 'Border opacity', 1, 0, 1),
+    ],
+  },
+  {
     kind: 'formulaMove', label: 'Move by formula', group: 'Images', about: 'Moves each place of an image by your own math. In a loop with Feedback, it makes currents, tunnels and swirls.',
     inputs: [{ name: 'Image', type: 'image' }, { name: 'A', type: 'signal', optional: true }, { name: 'B', type: 'signal', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
     settings: [
-      code('code', 'Formula', MOVE_FORMULA, 'Lines called zoom, turn, across, up, wide, high and light say what happens at each place. x and y go from -1 to 1, far is how far it is from the middle, and angle goes around it. a and b are the inputs, a2 is the second channel of a, and t is the time.'),
-      choice('edges', 'Past the edges', ['Empty', 'Repeat', 'Mirror'], 2),
+      code('code', 'Formula', MOVE_FORMULA, 'Lines called zoom, turn, across, up, wide, high and light say what happens at each place. x and y go from -1 to 1, far is how far it is from the middle, and angle goes around it. a and b are the inputs, a2 is the second channel of a, and t is the time. from_x and from_y say outright which place is seen here.'),
+      choice('edges', 'Past the edges', ['Empty', 'Repeat', 'Mirror'], 2), choice('gives', 'Gives', ['The image', 'How far each place is moved'], 0, 'The second one is for a Shader that looks there itself: red is across, and green is down.'),
     ],
   },
   {
@@ -489,7 +504,7 @@ export const CATALOG: NodeKind[] = [
   {
     kind: 'feedback', label: 'Feedback', group: 'Images', about: 'The image from the frame before. Wire a later node back into it to make a loop.',
     inputs: [{ name: 'Image', type: 'image' }, { name: 'Clear', type: 'event', optional: true }], outputs: [{ name: 'Before', type: 'image' }],
-    settings: [num('keep', 'Keep', 0.95, 0, 1, 0.001), num('zoom', 'Zoom', 1.01, 0.8, 1.25, 0.001), num('turn', 'Turn', 0, -20, 20, 0.05), num('x', 'Across', 0, -0.1, 0.1, 0.001), num('y', 'Up', 0, -0.1, 0.1, 0.001), toggle('exact', 'Keeps faint traces', false, 'Else they are cleared, so that dark places get black.')],
+    settings: [num('keep', 'Keep', 0.95, 0, 1, 0.001), num('zoom', 'Zoom', 1.01, 0.8, 1.25, 0.001), num('turn', 'Turn', 0, -20, 20, 0.05), num('x', 'Across', 0, -0.1, 0.1, 0.001), num('y', 'Up', 0, -0.1, 0.1, 0.001), toggle('exact', 'Keeps faint traces', false, 'Else they are cleared, so that dark places get black.'), toggle('stops', 'Stops at white', false, 'Nothing gets brighter than white, so that a loop that adds light doesn’t stay white for long.')],
   },
   {
     kind: 'recolor', label: 'Recolor', group: 'Images', about: 'Gives an image four new colors, from dark to bright.',
@@ -770,10 +785,10 @@ export const CATALOG: NodeKind[] = [
   },
   {
     kind: 'formulaPoints', label: 'Points by formula', group: 'Points and meshes', about: 'Your own math for each point: a curve, or a change to points that come in.',
-    inputs: [{ name: 'Points', type: 'points', optional: true }, { name: 'A', type: 'signal', optional: true }], outputs: [{ name: 'Points', type: 'points' }],
+    inputs: [{ name: 'Points', type: 'points', optional: true }, { name: 'A', type: 'signal', optional: true }, { name: 'B', type: 'signal', optional: true }], outputs: [{ name: 'Points', type: 'points' }],
     settings: [
       whole('count', 'How many', 100, 1, 5000, 'Without points that come in.'),
-      code('code', 'Formula', 'x = i * 4 - 2\ny = sin(i * 6 + t) * 0.5', 'Lines called x, y, z, size, r, g and b set those of a point. In them, dx, dy and dz are the way it goes, i goes from 0 to 1 over all points, n is the number of the point, random is its own number, a is the signal, and t is the time.'),
+      code('code', 'Formula', 'x = i * 4 - 2\ny = sin(i * 6 + t) * 0.5', 'Lines called x, y, z, size, r, g, b and opacity set those of a point, and dx, dy and dz the way it goes. i goes from 0 to 1 over all points, n is the number of the point, random is its own number, a and b are the signals, and t is the time. Of a sound, a is the sample that is at the place of the point. A line can use its own name, which is what it was at the point before.'),
     ],
   },
   {

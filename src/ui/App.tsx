@@ -50,6 +50,8 @@ const focusGraph = () => setTimeout(() => document.querySelector<HTMLElement>('[
 type Asking = { place: [number, number]; from?: From } | null;
 type Driving = { node: number; from: From } | null;
 
+const isPreset = (it: File) => /\.milk$/i.test(it.name);
+
 export function App({ examples }: { examples: files.Example[] }) {
   const session = useSession(), { store, engine } = session;
   const { toast } = useToast();
@@ -128,7 +130,18 @@ export function App({ examples }: { examples: files.Example[] }) {
   /** Asks first if there is something that was never saved. */
   const leave = (then: () => void) => (store.isSaved ? then() : setPending(() => then));
   const openFile = async (file: File) => {
+    if (isPreset(file)) return openPresets([file]);
     try { open(readFlow(await file.text())); } catch (error) { complain('That file couldn’t be opened', error); }
+  };
+  /** Presets of MilkDrop. Several of them are one project that goes from one to the next. */
+  const openPresets = async (list: File[]) => {
+    try {
+      const { readMilk, readMilks } = await import('../flow/milk.ts');
+      const all = await Promise.all(list.map(async (it) => ({ name: it.name.replace(/\.milk$/i, ''), text: await it.text() })));
+      const { flow, missing } = all.length === 1 ? readMilk(all[0].name, all[0].text) : readMilks(all);
+      open(flow);
+      if (missing.length) toast({ title: 'Opened, but not all of it works here', message: missing.join('. '), variant: 'warning' });
+    } catch (error) { complain('That preset couldn’t be opened', error); }
   };
   const save = async (isNew = false) => {
     try { if (await files.save(store, isNew)) toast({ title: 'Saved', variant: 'success' }); } catch (error) { complain('It couldn’t be saved', error); }
@@ -303,6 +316,8 @@ export function App({ examples }: { examples: files.Example[] }) {
     if (own) return addSaved(own, place);
     const list = [...e.dataTransfer.files], project = list.find((it) => it.name.endsWith('.yggf'));
     if (project) return leave(() => void openFile(project));
+    const presets = list.filter(isPreset);
+    if (presets.length) return leave(() => void openPresets(presets));
     const refused = await files.dropFiles(store, list, place);
     if (refused.length) toast({ title: 'Not a file that it can read', message: refused.join(', '), variant: 'warning' });
   };
@@ -397,7 +412,7 @@ export function App({ examples }: { examples: files.Example[] }) {
           <Tooltip content="On the whole screen (F)"><Button size="small" variant="primary" onClick={openShow}>Show</Button></Tooltip>
         </div>
       </header>
-      <div ref={picker} hidden><FileButton accept=".yggf" onFiles={([file]) => void openFile(file)}>Open</FileButton></div>
+      <div ref={picker} hidden><FileButton accept=".yggf,.milk" onFiles={([file]) => void openFile(file)}>Open</FileButton></div>
 
       <Splitter ref={main} orientation="vertical" value={dragged ?? fitting} defaultValue={fitting} onChange={(it) => setDragged(it === fitting ? null : it)} min={35} max={Math.max(92, fitting)} className={styles.main} handleLabel="Resize the timeline" collapsed={!panels.timeline && 'second'}>
         <div className={styles.columns} data-library={panels.library || undefined} data-settings={panels.settings || undefined}>

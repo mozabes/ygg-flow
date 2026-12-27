@@ -1,6 +1,6 @@
 # ygg-flow
 
-A node editor with a timeline, for visuals made from music, data, video and code. Every node shows what it makes. Projects are `.yggf` files.
+A node editor with a timeline, for visuals made from music, data, video and code. Every node shows what it makes. Projects are `.yggf` files, and it opens MilkDrop presets too.
 
 | | | | | |
 |---|---|---|---|---|
@@ -54,6 +54,7 @@ npm run build      # the whole site, as files in dist/
 | Steady wave | The shape of the sound, moved in each frame so that it holds still |
 | Signal line | A sound or a spectrum as a line, a ring, bars, or left against right |
 | Move by formula | Your own math for where each place of an image comes from. In a loop with Feedback, that is what MilkDrop does |
+| Line through points, Stamps | Flat drawings of points: a line from one to the next, or a shape at each |
 | Distance | How far each place is from what is bright, for outlines, glows and rings |
 | Drift | Up to a million points that a Fluid or any image carries along. Fluid can have walls |
 | Points by formula | A line of math for the place, size and color of each point: a wing, a feather, a ribbon |
@@ -66,11 +67,13 @@ npm run build      # the whole site, as files in dist/
 
 ## How it works
 
-- `nodes/catalog.ts` lists the 140 kinds of nodes, for the editor and the engine both.
+- `nodes/catalog.ts` lists the 142 kinds of nodes, for the editor and the engine both.
 - `engine/` runs a frame. Only nodes that can be seen, or lead to Screen, Speaker or Record, are run.
 - `order/` decides what runs when. `npm run prove` proves that for any graph, each node that has a place in the order comes after everything wired into it. It doesn't prove the rest of the engine, which runs the nodes in that order.
 - `src/engine/` is the browser's side: WebGPU, sound, files, camera, MIDI and recording.
 - `src/flow/` has the project, its edits and undo. `src/ui/` is the editor.
+
+Open or drop a MilkDrop preset (`.milk`), and it becomes a project of nodes that you can take apart: its equations are Formulas, its loop is a Feedback, its waves and shapes are points and lines, and its shaders are Shaders. Drop up to eight, and they are one project that goes from one to the next on a beat. If a preset has something that doesn't work here, such as `megabuf` or a picture of its own, a message says so.
 
 `npm run drops` turns the presets of [ygg-drop](https://github.com/mozabes/ygg-drop), a MilkDrop-like visualizer, into projects of plain nodes. It has to be beside this folder.
 

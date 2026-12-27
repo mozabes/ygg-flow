@@ -1,0 +1,40 @@
+[preset00]
+fDecay=0.94
+fGammaAdj=1.0
+nWaveMode=4
+fWaveAlpha=0
+zoom=0.99
+rot=0.02
+warp=0
+bDarkenCenter=1
+shapecode_0_enabled=1
+shapecode_0_sides=5
+shapecode_0_additive=1
+shapecode_0_num_inst=24
+shapecode_0_rad=0.1
+shapecode_0_r=1
+shapecode_0_g=0.4
+shapecode_0_b=0.1
+shapecode_0_a=0.5
+shapecode_0_a2=0
+shapecode_0_border_a=0.4
+shape_0_init1=t1 = 6.2831853/num_inst;
+shape_0_per_frame1=way = instance*t1 + time*0.3;
+shape_0_per_frame2=x = 0.5 + 0.28*cos(way)*0.5625; y = 0.5 + 0.28*sin(way);
+shape_0_per_frame3=ang = way*2; rad = 0.05 + 0.03*bass_att;
+shape_0_per_frame4=r = 0.5 + 0.5*sin(way); g = 0.5 + 0.5*sin(way + 2); b = 0.5 + 0.5*sin(way+4);
+shapecode_1_enabled=1
+shapecode_1_sides=40
+shapecode_1_textured=1
+shapecode_1_rad=0.35
+shapecode_1_r=1
+shapecode_1_g=1
+shapecode_1_b=1
+shapecode_1_a=0.9
+shapecode_1_r2=1
+shapecode_1_g2=1
+shapecode_1_b2=1
+shapecode_1_a2=0.0
+shapecode_1_tex_zoom=0.8
+shapecode_1_border_a=0
+shape_1_per_frame1=tex_ang = time*0.2; tex_zoom = 0.7 + 0.2*mid_att;

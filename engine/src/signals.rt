@@ -385,7 +385,7 @@ pub fn spectrum(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signa
             memory.numbers[band] = if level > before { level } else { before + (level - before) * fall };
         }
     }
-    Signal::of(&memory.numbers)
+    if now[spectrum::ALONG] > 0.5 { Signal { names: Vec::new(), rate: 0.0, channels: vec![memory.numbers.clone()] } } else { Signal::of(&memory.numbers) }
 }
 
 /// The bass, the middle, the treble and all of them, beside what is usual in this song. The second result is calmer.

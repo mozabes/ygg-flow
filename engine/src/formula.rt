@@ -18,9 +18,10 @@ enum Op {
     Call(usize),
 }
 
-const CALLS: [(&str, usize); 21] = [
+const CALLS: [(&str, usize); 25] = [
     ("sin", 1), ("cos", 1), ("tan", 1), ("abs", 1), ("floor", 1), ("ceil", 1), ("round", 1), ("fract", 1), ("sqrt", 1), ("exp", 1), ("log", 1),
     ("sign", 1), ("min", 2), ("max", 2), ("pow", 2), ("step", 2), ("random", 1), ("noise", 1), ("mix", 3), ("clamp", 3), ("smoothstep", 3),
+    ("asin", 1), ("acos", 1), ("atan", 1), ("atan2", 2),
 ];
 
 /// How many channels of an input a formula on the graphics card can read.
@@ -189,13 +190,13 @@ impl<'a> Reader<'a> {
 
 impl Formula {
     pub fn read(text: &str) -> Result<Formula, String> {
-        Formula::read_with(text, &[])
+        Formula::read_with(text, &[], true)
     }
 
-    pub fn read_with(text: &str, others: &[&str]) -> Result<Formula, String> {
+    /// `remembers` says that a line can ask for what a line was the last time.
+    pub fn read_with(text: &str, others: &[&str], remembers: bool) -> Result<Formula, String> {
         let mut lines: Vec<Line> = Vec::new();
-        // Points have no memory, as thousands of them share one formula.
-        let names: Vec<String> = if others.is_empty() {
+        let names: Vec<String> = if remembers {
             text.split('\n').map(|line| match line.find('#') { Some(at) => &line[..at], None => line }).filter(|it| !it.trim().is_empty()).map(|line| line.find('=').map_or(String::new(), |at| line[..at].trim().to_string())).collect()
         } else {
             Vec::new()
@@ -251,7 +252,7 @@ impl Formula {
                     Op::Call(call) => {
                         let from = stack.len().saturating_sub(CALLS[call].1);
                         let all = stack.split_off(from).join(", ");
-                        let name = match CALLS[call].0 { "log" | "pow" | "sqrt" | "random" | "noise" | "clamp" | "smoothstep" | "round" | "tan" => format!("formula_{}", CALLS[call].0), it => it.to_string() };
+                        let name = match CALLS[call].0 { "log" | "pow" | "sqrt" | "random" | "noise" | "clamp" | "smoothstep" | "round" | "tan" | "asin" | "acos" | "atan2" => format!("formula_{}", CALLS[call].0), it => it.to_string() };
                         format!("{name}({all})")
                     }
                     _ => {
@@ -298,6 +299,10 @@ impl Formula {
             self.before = self.lines.iter().map(|it| old.lines.iter().rposition(|other| other.name == it.name).and_then(|at| old.before.get(at).copied()).unwrap_or(0.0)).collect();
         }
         self
+    }
+    /// Goes on to the next one of many that share this formula. `results` gets room that can be used again.
+    pub fn next(&mut self, results: &mut Vec<f32>) {
+        std::mem::swap(&mut self.before, results);
     }
     pub fn forget(&mut self) {
         self.before.clear();
@@ -372,6 +377,10 @@ fn called(call: usize, it: [f32; 3]) -> f32 {
         17 => maths::noise(a, 0.37, 0.71),
         18 => maths::mix(a, b, c),
         19 => a.max(b).min(c),
+        21 => a.max(-1.0).min(1.0).asin(),
+        22 => a.max(-1.0).min(1.0).acos(),
+        23 => a.atan(),
+        24 => a.atan2(b),
         _ => {
             let t = ((c - a) / (b - a)).max(0.0).min(1.0);
             t * t * (3.0 - 2.0 * t)
