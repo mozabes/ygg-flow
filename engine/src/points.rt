@@ -9,7 +9,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 /// The most points that a node makes.
-const MOST: usize = 400_000;
+pub const MOST: usize = 400_000;
 
 fn color(from: &[f32], to: &[f32], t: f32) -> [f32; 4] {
     let t = t.max(0.0).min(1.0);
@@ -572,7 +572,7 @@ pub fn by_formula(count: usize, given: Option<&[Point]>, formula: &Formula, time
     for n in 0..count {
         let from = given.map_or(Point { at: [0.0; 3], size: 1.0, color: [1.0; 4], speed: [0.0; 3], random: random(n as u32, 9) }, |it| it[n]);
         let mut now = [from.at[0], from.at[1], from.at[2], from.size, from.color[0], from.color[1], from.color[2], from.random, n as f32 / count.saturating_sub(1).max(1) as f32, n as f32, from.speed[0], from.speed[1], from.speed[2]];
-        formula.run_into(time, |which, channel| match which { 0 => signal(channel), 2 => now[channel], _ => 0.0 }, &mut stack, &mut values);
+        formula.run_into(time, 0.0, |which, channel| match which { 0 => signal(channel), 2 => now[channel], _ => 0.0 }, &mut stack, &mut values);
         for (set, value) in sets.iter().zip(&values) {
             if let Some(k) = set {
                 now[*k] = *value;

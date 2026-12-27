@@ -1,0 +1,148 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Black hole",
+ "width": 1280,
+ "height": 720,
+ "length": 128,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 492,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "levels",
+   "x": 280,
+   "y": 611,
+   "settings": {
+    "usual": 12,
+    "bass": 250,
+    "treble": 4000,
+    "rise": 0.06,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "formula",
+   "x": 560,
+   "y": 671,
+   "settings": {
+    "code": "spin = spin + 0.006 * (0.7 + b1)\nq1 = spin\nq2 = b1\nq3 = 0.16 + 0.12 * sin(t * 0.11)\nq4 = t * 0.03\nq5 = 0.25 * sin(t * 0.07)"
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    },
+    "1": {
+     "node": 2,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In each frame"
+  },
+  {
+   "id": 4,
+   "kind": "spectrum",
+   "x": 560,
+   "y": 433,
+   "settings": {
+    "bands": 512,
+    "low": 20,
+    "high": 16000,
+    "gain": 1,
+    "fall": 0.4
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "shader",
+   "x": 840,
+   "y": 552,
+   "settings": {
+    "code": "// Coordinate tricks. #include \"space\"\n\nfn rot2(a: f32) -> mat2x2f {\n  let c = cos(a);\n  let s = sin(a);\n  return mat2x2f(c, s, -s, c);\n}\n\n/** Fold a centred, aspect-correct point into `n` mirrored wedges. */\nfn kaleido(q: vec2f, n: f32) -> vec2f {\n  let r = length(q);\n  let seg = TAU / n;\n  var a = atan2(q.y, q.x);\n  a = abs((a - seg * floor(a / seg)) - seg * 0.5);\n  return vec2f(cos(a), sin(a)) * r;\n}\n\n/** Centred aspect-correct coords back to 0..1 uv. */\nfn from_aspect(q: vec2f) -> vec2f { return q / vec2f(vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x, 1.0) + 0.5; }\n\n/** Mirror-repeat uv into 0..1 so out-of-range lookups bounce instead of tiling. */\nfn mirror_uv(uv: vec2f) -> vec2f { return 1.0 - abs(1.0 - fract(uv * 0.5) * 2.0); }\n\n// Colour helpers. #include \"color\"\n\nfn hsv2rgb(c: vec3f) -> vec3f {\n  let k = vec3f(1.0, 2.0 / 3.0, 1.0 / 3.0);\n  let p = abs(fract(c.xxx + k) * 6.0 - 3.0);\n  return c.z * mix(vec3f(1.0), clamp(p - 1.0, vec3f(0.0), vec3f(1.0)), c.y);\n}\n\nfn rgb2hsv(c: vec3f) -> vec3f {\n  let k = vec4f(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);\n  let p = mix(vec4f(c.bg, k.wz), vec4f(c.gb, k.xy), step(c.b, c.g));\n  let q = mix(vec4f(p.xyw, c.r), vec4f(c.r, p.yzx), step(p.x, c.r));\n  let d = q.x - min(q.w, q.y);\n  let e = 1.0e-10;\n  return vec3f(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);\n}\n\n/** Rotate hue by `turns` (1.0 = full circle). */\nfn hue_shift(c: vec3f, turns: f32) -> vec3f {\n  var h = rgb2hsv(c);\n  h.x = fract(h.x + turns);\n  return hsv2rgb(h);\n}\n\n/** Inigo Quilez cosine palette. */\nfn palette(t: f32, a: vec3f, b: vec3f, c: vec3f, d: vec3f) -> vec3f {\n  return a + b * cos(TAU * (c * t + d));\n}\n\nfn luma(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }\n\n/** Filmic-ish tonemap so bright feedback rolls off instead of clipping. */\nfn tonemap(c: vec3f) -> vec3f { return c / (1.0 + c * 0.6) * 1.3; }\n\n// Repeatable random numbers from a cell or point. #include \"hash\"\n\n/** One value in 0..1. */\nfn hash21(p: vec2f) -> f32 {\n  var q = fract(vec3f(p.xyx) * 0.1031);\n  q += dot(q, q.yzx + 33.33);\n  return fract((q.x + q.y) * q.z);\n}\n\n/** Two values in 0..1. */\nfn hash22(p: vec2f) -> vec2f {\n  var q = fract(vec3f(p.xyx) * vec3f(0.1031, 0.1030, 0.0973));\n  q += dot(q, q.yzx + 33.33);\n  return fract((q.xx + q.yz) * q.zy);\n}\n\n\n\n\nfn stars(d: vec3f) -> vec3f {\n  let q = vec2f(atan2(d.z, d.x) / TAU * 160.0, d.y * 50.0);\n  let id = floor(q);\n  let r = hash22(id);\n  let dist = length(fract(q) - 0.2 - 0.6 * r);\n  let on = step(0.88, hash21(id + 7.0));\n  return mix(vec3f(0.6, 0.75, 1.0), vec3f(1.0, 0.8, 0.6), r.x) * on * smoothstep(0.14, 0.0, dist) * r.y;\n}\n\n// rgb + how much of what's behind it the disc hides\nfn disc(at: vec3f, rd: vec3f) -> vec4f {\n  let r = length(at.xz);\n  let x = (r - 2.4) / 5.0;\n  if (x < 0.0 || x > 1.0) { return vec4f(0.0); }\n  let a = atan2(at.z, at.x) / TAU;\n  let grain = noise_hq(vec2f(a * 2.0 + r * 0.16 - num(1) * 0.5, r * 0.22)).x * 0.6\n            + noise_mq(vec2f(a * 2.0 + r * 0.22 - num(1) * 0.7, r * 0.4)).x * 0.4;\n  let level = spectrum(0.04 + x * 0.75);\n  let edge = smoothstep(0.0, 0.06, x) * smoothstep(1.0, 0.5, x);\n  // the side turning towards you is brighter\n  let towards = 1.0 - 0.65 * dot(normalize(vec3f(-at.z, 0.0, at.x)), rd);\n  let heat = mix(vec3f(1.0, 0.85, 0.65), vec3f(0.95, 0.25, 0.06), smoothstep(0.0, 0.6, x));\n  let k = edge * (0.25 + grain * grain * 1.6);\n  return vec4f(heat * k * towards * (0.45 + 1.8 * level * level), clamp(k * 1.2, 0.0, 0.9));\n}\n\nfn comp(p: Pixel) -> vec3f {\n  let q = vec2f(1.0, -1.0) * aspect_uv(p.uv_orig) * rot2(num(5));\n  let tilt = rot2(num(3));\n  let turn = rot2(num(4));\n  var ro = vec3f(0.0, 0.0, -13.0);\n  var rd = normalize(vec3f(q, 0.9));\n  let a = tilt * ro.yz;\n  let b = tilt * rd.yz;\n  let c = turn * vec2f(ro.x, a.y);\n  let d = turn * vec2f(rd.x, b.y);\n  ro = vec3f(c.x, a.x, c.y);\n  rd = vec3f(d.x, b.x, d.y);\n\n  var pos = ro;\n  var vel = rd;\n  let m = cross(pos, vel);\n  let h2 = dot(m, m);\n  var col = vec3f(0.0);\n  var through = 1.0;\n  var fell = false;\n  for (var i = 0; i < 110; i++) {\n    let r2 = dot(pos, pos);\n    if (r2 < 1.0) { fell = true; break; }\n    if (r2 > 200.0 && dot(pos, vel) > 0.0) { break; }\n    let r = sqrt(r2);\n    let dt = clamp(r * 0.09, 0.04, 0.8);\n    vel -= 1.5 * h2 * pos / (r2 * r2 * r) * dt;\n    let next = pos + vel * dt;\n    if (pos.y * next.y < 0.0) {\n      let s = disc(mix(pos, next, pos.y / (pos.y - next.y)), normalize(vel));\n      col += s.rgb * through;\n      through *= 1.0 - s.a;\n    }\n    pos = next;\n  }\n  if (!fell) { col += stars(normalize(vel)) * through; }\n  return tonemap(col * (1.1 + 0.3 * num(2)));\n}\n\nfn color(uv: vec2f) -> vec4f { return vec4f(comp(make_pixel(uv)), 1.0); }\n\n// What ygg-drop has for its presets.\nconst PI: f32 = 3.14159265; const TAU: f32 = 6.28318531;\nstruct Pixel {\n  uv: vec2f,       // where this pixel samples from (after motion); same as uv_orig in comp\n  uv_orig: vec2f,  // this pixel's screen position, 0..1, y down\n  x: f32,          // -1..1, left to right\n  y: f32,          // -1..1, bottom to top\n  rad: f32,        // 0 at centre, 1 at the corners (aspect-correct)\n  ang: f32,        // angle around the centre, radians\n};\n\nstruct Motion {\n  zoom: f32, zoomexp: f32, rot: f32, warp: f32,\n  cx: f32, cy: f32, dx: f32, dy: f32, sx: f32, sy: f32,\n};\n\n// ── helpers ─────────────────────────────────────────────────────────────\nfn aspect_uv(uv: vec2f) -> vec2f { return (uv - 0.5) * vec2f(vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x, 1.0); }\n\nfn make_pixel(uv: vec2f) -> Pixel {\n  var p: Pixel;\n  p.uv = uv;\n  p.uv_orig = uv;\n  p.x = uv.x * 2.0 - 1.0;\n  p.y = 1.0 - uv.y * 2.0;\n  let a = vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x;\n  p.rad = length(vec2f(p.x * a, p.y)) / length(vec2f(a, 1.0));\n  p.ang = atan2(p.y, p.x * a);\n  return p;\n}\n\nfn base_motion() -> Motion {\n  return Motion(1.0, 1.0, 0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 1.0, 1.0);\n}\n\n// The classic zoom / stretch / warp / rotate / translate, evaluated per pixel.\n// The zoom-exponent curve and the warp (its four frequencies, phases and 0.0035 strength) follow\n// MilkDrop 2 by Ryan Geiss (Nullsoft), released under the BSD license, so presets move the way\n// MilkDrop users expect. See Credits in the README.\nfn apply_motion(m: Motion, p: Pixel) -> vec2f {\n  let a = vec2f(vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x, 1.0);\n  let c = vec2f(m.cx, 1.0 - m.cy);\n  let zoom2 = pow(max(m.zoom, 1e-4), pow(max(m.zoomexp, 1e-4), p.rad * 2.0 - 1.0));\n  var q = (p.uv_orig - c) * a / zoom2;\n  q = q / vec2f(m.sx, m.sy);\n  if (m.warp != 0.0) {\n    let t = time * 1.0;\n    let si = 1.0 / max(1.0, 1e-4);\n    let f0 = 11.68 + 4.0 * cos(time * 1.413 + 10.0);\n    let f1 = 8.77  + 3.0 * cos(time * 1.113 + 7.0);\n    let f2 = 10.54 + 3.0 * cos(time * 1.233 + 3.0);\n    let f3 = 11.49 + 4.0 * cos(time * 0.933 + 5.0);\n    let k = m.warp * 0.0035;\n    q.x += k * sin(t * 0.333 + si * (p.x * f0 - p.y * f3));\n    q.y += k * cos(t * 0.375 - si * (p.x * f2 + p.y * f1));\n    q.x += k * cos(t * 0.753 - si * (p.x * f1 - p.y * f2));\n    q.y += k * sin(t * 0.825 + si * (p.x * f0 + p.y * f3));\n  }\n  let cs = cos(m.rot);\n  let sn = sin(m.rot);\n  q = vec2f(q.x * cs - q.y * sn, q.x * sn + q.y * cs);\n  return q / a + c - vec2f(m.dx, -m.dy);\n}\n\n\nfn tex_main(uv: vec2f) -> vec3f { return a(fract(uv)).rgb; }\nfn tex_main_clamp(uv: vec2f) -> vec3f { return a(uv).rgb; }\n// Spectrum has the square root of how loud it is, and presets want decibels.\nfn spectrum(t: f32) -> f32 { return clamp((40.0 * log(max(band(t), 1e-4)) / log(10.0) + 76.4) / 70.0, 0.0, 1.0); }\nfn noise_mq(uv: vec2f) -> vec4f { let p = uv * 64.0 - 0.5; let i = vec2i(floor(p)); let f = fract(p);\n  return mix(mix(drop_grain(vec3i(i, 0), 64, 2), drop_grain(vec3i(i + vec2i(1, 0), 0), 64, 2), f.x), mix(drop_grain(vec3i(i + vec2i(0, 1), 0), 64, 2), drop_grain(vec3i(i + 1, 0), 64, 2), f.x), f.y); }\nfn noise_hq(uv: vec2f) -> vec4f { let p = uv * 16.0 - 0.5; let i = vec2i(floor(p)); let f = fract(p);\n  return mix(mix(drop_grain(vec3i(i, 0), 16, 3), drop_grain(vec3i(i + vec2i(1, 0), 0), 16, 3), f.x), mix(drop_grain(vec3i(i + vec2i(0, 1), 0), 16, 3), drop_grain(vec3i(i + 1, 0), 16, 3), f.x), f.y); }\nfn drop_grain(at: vec3i, size: i32, seed: u32) -> vec4f {\n  let p = vec3u(((at % size) + size) % size); var h = (p.x * 1597334677u) ^ (p.y * 3812015801u) ^ (p.z * 2798796415u) ^ (seed * 2654435761u);\n  h = (h ^ (h >> 16u)) * 2246822519u; h = (h ^ (h >> 13u)) * 3266489917u; h ^= h >> 16u;\n  return vec4f(vec4u(h, h >> 8u, h >> 16u, h >> 24u) & vec4u(255u)) / 255.0;\n}",
+    "x": 0.5,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "4": {
+     "node": 3,
+     "output": 0
+    },
+    "5": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shows it"
+  },
+  {
+   "id": 6,
+   "kind": "screen",
+   "x": 1120,
+   "y": 552,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 7,
+   "kind": "speaker",
+   "x": 280,
+   "y": 373,
+   "settings": {
+    "volume": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}

@@ -26,6 +26,7 @@ interface Program {
   take_drawing(app: number, node: number): void;
   take_model(app: number, node: number, corners: number): void;
   take_pixels(app: number, node: number, columns: number, rows: number): void;
+  take_points(app: number, node: number): void;
 }
 
 export type Summary =
@@ -59,7 +60,8 @@ export class Engine {
       else engine.problems.delete(node);
       engine.onProblems();
     };
-    const gpu = new Gpu(device, problem, (node, pixels, columns, rows) => engine?.given(pixels, (p, app) => p.take_pixels(app, node, columns, rows)));
+    const gpu = new Gpu(device, problem, (node, pixels, columns, rows) => engine?.given(pixels, (p, app) => p.take_pixels(app, node, columns, rows)),
+      (node, points) => engine?.given(points, (p, app) => p.take_points(app, node)));
     const sound = new Sound(problem);
     const sources = new Sources(flow, gpu, sound, {
       table: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_table(app, node)),

@@ -3,7 +3,7 @@
 use crate::gpu;
 use crate::kinds::render;
 use crate::maths::{self, TURN, Vec3, cross, dot, minus, unit};
-use crate::value::{Light, Mesh, Point};
+use crate::value::{Light, Mesh, Value};
 
 /// How many lights a picture can have, besides its own.
 pub const LIGHTS: usize = 8;
@@ -139,7 +139,7 @@ impl View {
 }
 
 /// `buffers` are the copies and the points of this picture, which are written again each time.
-pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: Option<&[Point]>, around: u32, buffers: &mut Vec<u32>) {
+pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: &Value, around: u32, buffers: &mut Vec<u32>) {
     let mut jobs = Vec::new();
     for part in meshes.iter().flat_map(|it| it.parts.iter()) {
         if part.copies.is_empty() || part.geometry.indices.is_empty() {
@@ -148,7 +148,8 @@ pub fn film(target: u32, aspect: f32, view: &View, meshes: &[&Mesh], points: Opt
         jobs.push((part.geometry.buffers(), part.geometry.indices.len(), part.copies.len(), written(buffers, jobs.len() + 1, &part.copies), part.image, part.stuff, part.raised_by, part.mirrors));
     }
     let dots = match points {
-        Some(it) if !it.is_empty() => Some((written(buffers, 0, it), it.len())),
+        Value::Points(it) if !it.is_empty() => Some((written(buffers, 0, it), it.len())),
+        Value::Cloud(it) if it.count > 0 => Some((it.buffer, it.count as usize)),
         _ => None,
     };
     gpu::scene(target, &view.numbers(aspect, meshes, around), around);

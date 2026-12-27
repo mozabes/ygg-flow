@@ -741,5 +741,9 @@ list.push({ file: 'poster.yggf', name: 'Poster', about: 'The word LOOP in two in
 list.push({ file: 'paper.yggf', name: 'Paper', about: 'Cut paper that jumps and turns over to the music.', ...(existsSync('public/examples/paper.webp') && { picture: 'paper.webp' }) });
 list.push({ file: 'slow-glass.yggf', name: 'Slow glass', about: 'You in sheets of colored glass, each from another moment.', ...(existsSync('public/examples/slow-glass.webp') && { picture: 'slow-glass.webp' }) });
 list.push({ file: 'slipstream.yggf', name: 'Slipstream', about: 'Follow a bird down a canyon, while the music changes the colors.', ...(existsSync('public/examples/slipstream.webp') && { picture: 'slipstream.webp' }) });
+// `npm run drops -- public/examples black-hole kaleido tube` makes these out of presets of ygg-drop.
+list.push({ file: 'black-hole.yggf', name: 'Black hole', about: 'Light that bends around it. Each ring of its disc is one pitch of the music.', ...(existsSync('public/examples/black-hole.webp') && { picture: 'black-hole.webp' }) });
+list.push({ file: 'kaleido.yggf', name: 'Kaleido', about: 'A loop of paint, seen in a kaleidoscope.', ...(existsSync('public/examples/kaleido.webp') && { picture: 'kaleido.webp' }) });
+list.push({ file: 'tube.yggf', name: 'Tube', about: 'A ring of sound that sinks into a tunnel.', ...(existsSync('public/examples/tube.webp') && { picture: 'tube.webp' }) });
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);

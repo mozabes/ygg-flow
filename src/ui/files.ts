@@ -147,6 +147,7 @@ export const SECTIONS: { name: string; examples: string[] }[] = [
   { name: 'Showcase', examples: ['opal', 'veil', 'tremor', 'loom', 'whorl', 'moss', 'paper', 'slipstream', 'poster'] },
   { name: 'Camera', examples: ['hands', 'echoes', 'camera'] },
   { name: 'Ygg Animation', examples: ['living-room', 'animation'] },
+  { name: 'From ygg-drop', examples: ['black-hole', 'kaleido', 'tube'] },
   { name: 'Other', examples: ['meadow', 'seedhead', 'sand-garden', 'ink', 'ribbons', 'swarm', 'kaleidoscope', 'coral', 'stained-glass', 'set-list', 'tab-music', 'earthquakes'] },
 ];
 export async function openExample(file: string): Promise<Flow> {

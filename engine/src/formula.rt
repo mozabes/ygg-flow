@@ -6,9 +6,13 @@ use crate::maths;
 enum Op {
     Number(f32),
     Time,
+    /// How long a frame takes.
+    Step,
     /// An input (0 or 1) and its channel.
     Input(usize, usize),
     Line(usize),
+    /// What a line was a frame ago.
+    Before(usize),
     Add, Subtract, Multiply, Divide, Remainder, Power, Negate,
     Less, More,
     Call(usize),
@@ -27,6 +31,8 @@ struct Line {
 #[derive(Default)]
 pub struct Formula {
     lines: Vec<Line>,
+    /// What each line was a frame ago, if one of them asks for that.
+    before: Vec<f32>,
 }
 
 struct Reader<'a> {
@@ -35,6 +41,8 @@ struct Reader<'a> {
     lines: &'a [Line],
     /// Words that stand for something else, such as the place of a point. They are the channels of a third input.
     others: &'a [&'a str],
+    /// The names of all lines, if they can be asked for what they were.
+    names: &'a [String],
     ops: Vec<Op>,
     depth: usize,
 }
@@ -164,7 +172,11 @@ impl<'a> Reader<'a> {
             match (input, channel) {
                 (b'a', Some(n)) if n > 0 => Op::Input(0, n - 1),
                 (b'b', Some(n)) if n > 0 => Op::Input(1, n - 1),
-                _ => return Err(format!("There is nothing called {word}")),
+                _ => match self.names.iter().rposition(|it| *it == word) {
+                    Some(it) => Op::Before(it),
+                    None if word == "dt" && self.others.is_empty() => Op::Step,
+                    None => return Err(format!("There is nothing called {word}")),
+                },
             }
         };
         self.ops.push(op);
@@ -179,6 +191,12 @@ impl Formula {
 
     pub fn read_with(text: &str, others: &[&str]) -> Result<Formula, String> {
         let mut lines: Vec<Line> = Vec::new();
+        // Points have no memory, as thousands of them share one formula.
+        let names: Vec<String> = if others.is_empty() {
+            text.split('\n').map(|line| match line.find('#') { Some(at) => &line[..at], None => line }).filter(|it| !it.trim().is_empty()).map(|line| line.find('=').map_or(String::new(), |at| line[..at].trim().to_string())).collect()
+        } else {
+            Vec::new()
+        };
         for (number, line) in text.split('\n').enumerate() {
             let line = match line.find('#') { Some(at) => &line[..at], None => line };
             if line.trim().is_empty() {
@@ -188,7 +206,7 @@ impl Formula {
                 Some(at) => (line[..at].trim().to_string(), &line[at + 1..]),
                 None => (format!("{}", lines.len() + 1), line),
             };
-            let mut reader = Reader { text: rest.as_bytes(), at: 0, lines: &lines, others, ops: Vec::new(), depth: 0 };
+            let mut reader = Reader { text: rest.as_bytes(), at: 0, lines: &lines, others, names: &names, ops: Vec::new(), depth: 0 };
             let mut answer = reader.compare();
             if answer.is_ok() && reader.next() != 0 {
                 answer = Err(format!("Didn't expect {}", reader.next() as char));
@@ -199,26 +217,40 @@ impl Formula {
             }
             lines.push(Line { name, ops });
         }
-        Ok(Formula { lines })
+        Ok(Formula { lines, before: Vec::new() })
     }
 
     /// If it says the same at any time.
     pub fn is_still(&self) -> bool {
-        !self.lines.iter().any(|it| it.ops.iter().any(|op| matches!(op, Op::Time)))
+        !self.lines.iter().any(|it| it.ops.iter().any(|op| matches!(op, Op::Time | Op::Step | Op::Before(_))))
     }
 
     pub fn names(&self) -> Vec<String> {
         self.lines.iter().map(|it| it.name.clone()).collect()
     }
 
-    pub fn run(&self, time: f32, input: impl Fn(usize, usize) -> f32) -> Vec<f32> {
+    pub fn run(&mut self, time: f32, dt: f32, input: impl Fn(usize, usize) -> f32) -> Vec<f32> {
         let mut results = Vec::new();
-        self.run_into(time, input, &mut Vec::new(), &mut results);
+        self.run_into(time, dt, input, &mut Vec::new(), &mut results);
+        // While it is paused, nothing goes on.
+        if dt > 0.0 {
+            self.before = results.clone();
+        }
         results
+    }
+    /// Goes on from where another one was, for new code. Lines are told by their names.
+    pub fn continued(mut self, old: &Formula) -> Formula {
+        if !old.before.is_empty() {
+            self.before = self.lines.iter().map(|it| old.lines.iter().rposition(|other| other.name == it.name).and_then(|at| old.before.get(at).copied()).unwrap_or(0.0)).collect();
+        }
+        self
+    }
+    pub fn forget(&mut self) {
+        self.before.clear();
     }
 
     /// The same, with room that is used again: a formula for points runs thousands of times in a frame.
-    pub fn run_into(&self, time: f32, input: impl Fn(usize, usize) -> f32, stack: &mut Vec<f32>, results: &mut Vec<f32>) {
+    pub fn run_into(&self, time: f32, dt: f32, input: impl Fn(usize, usize) -> f32, stack: &mut Vec<f32>, results: &mut Vec<f32>) {
         results.clear();
         for line in &self.lines {
             stack.clear();
@@ -226,6 +258,8 @@ impl Formula {
                 let value = match *op {
                     Op::Number(it) => it,
                     Op::Time => time,
+                    Op::Step => dt,
+                    Op::Before(it) => self.before.get(it).copied().unwrap_or(0.0),
                     Op::Input(which, channel) => input(which, channel),
                     Op::Line(it) => results[it],
                     Op::Negate => -stack.pop().unwrap_or(0.0),

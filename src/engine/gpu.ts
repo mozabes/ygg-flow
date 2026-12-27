@@ -1,5 +1,7 @@
 /** The page's half of `engine/src/gpu.rt`: it keeps the GPU's objects and does what the engine asks. */
 
+import { pointCode, shaderCode } from './code.ts';
+
 export const FORMAT: GPUTextureFormat = 'rgba16float';
 
 /** What comes before each image node's code. */
@@ -232,9 +234,12 @@ const SHOW = `@group(0) @binding(1) var smooth_sampler: sampler;
   return vec4f(it.rgb, max(it.a, max(it.r, max(it.g, it.b))));
 }`;
 
-interface Kept { texture?: GPUTexture; view?: GPUTextureView; buffer?: GPUBuffer; room?: number; pipeline?: GPURenderPipeline | null; /** Whose pipeline it is, and what is wrong with it. */ node?: number; problem?: string; /** How often a filter has drawn it. */ drawn?: number }
+interface Kept { texture?: GPUTexture; view?: GPUTextureView; buffer?: GPUBuffer; room?: number; pipeline?: GPURenderPipeline | GPUComputePipeline | null; /** Whose pipeline it is, and what is wrong with it. */ node?: number; problem?: string; /** How often a filter has drawn it. */ drawn?: number }
 export interface Memory { bytes(at: number, size: number): Uint8Array<ArrayBuffer>; floats(at: number, count: number): Float32Array }
 export type OnPixels = (node: number, pixels: Uint8Array, columns: number, rows: number) => void;
+export type OnPoints = (node: number, points: Uint8Array) => void;
+/** What a point takes: 12 numbers. */
+const POINT = 48;
 
 /** Makes an image half as large and softer, for what is around a scene. It goes around from the right side to the left one. */
 const SOFTER = `fn color(uv: vec2f) -> vec4f {
@@ -249,6 +254,8 @@ const SOFTER = `fn color(uv: vec2f) -> vec4f {
 const HALF = 'fn color(uv: vec2f) -> vec4f { return a(uv); }';
 const AROUND: [number, number] = [512, 256], AROUND_LEVELS = 7, SHADOW = 2048;
 
+/** What a buffer is for, by the numbers that `gpu.rt` has for it. */
+const usageOf = (kind: number) => [GPUBufferUsage.VERTEX, GPUBufferUsage.INDEX, GPUBufferUsage.STORAGE, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_SRC][kind];
 const SLOT = 256, SLOTS = 4096;
 /** What the numbers of a scene take: 164 of them. */
 const VIEW_SLOTS = 3;
@@ -281,7 +288,11 @@ export class Gpu {
   private whole: GPUPipelineLayout;
   private sampler: GPUSampler;
   private blank: GPUTextureView;
-  private working = new Map<number, GPURenderPipeline>();
+  /** For a person's own code: images from four images and three signals, and points. */
+  private shaderLayout: GPUBindGroupLayout;
+  private pointsLayout: GPUBindGroupLayout;
+  private nothing: GPUBuffer;
+  private working = new Map<number, GPURenderPipeline | GPUComputePipeline>();
   private copyPipeline: GPURenderPipeline;
   private readPipeline: GPURenderPipeline;
   private fitPipeline: GPURenderPipeline;
@@ -301,7 +312,7 @@ export class Gpu {
   private project = 0;
   private afterSubmit: (() => void)[] = [];
 
-  constructor(device: GPUDevice, private onProblem: (node: number, text: string) => void, private onPixels: OnPixels) {
+  constructor(device: GPUDevice, private onProblem: (node: number, text: string) => void, private onPixels: OnPixels, private onPoints: OnPoints) {
     this.device = device;
     this.uniforms = device.createBuffer({ size: SLOT * SLOTS, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.layout = device.createBindGroupLayout({ entries: [
@@ -311,6 +322,18 @@ export class Gpu {
       { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ] });
     this.whole = device.createPipelineLayout({ bindGroupLayouts: [this.layout] });
+    const picture = (binding: number, visibility: number): GPUBindGroupLayoutEntry => ({ binding, visibility, texture: {} });
+    const list = (binding: number, visibility: number, type: GPUBufferBindingType = 'read-only-storage'): GPUBindGroupLayoutEntry => ({ binding, visibility, buffer: { type } });
+    const { FRAGMENT, COMPUTE } = GPUShaderStage;
+    this.shaderLayout = device.createBindGroupLayout({ entries: [
+      { binding: 0, visibility: FRAGMENT, buffer: { hasDynamicOffset: true, minBindingSize: SLOT } }, { binding: 1, visibility: FRAGMENT, sampler: {} },
+      ...[2, 3, 4, 5].map((it) => picture(it, FRAGMENT)), list(6, FRAGMENT),
+    ] });
+    this.pointsLayout = device.createBindGroupLayout({ entries: [
+      { binding: 0, visibility: COMPUTE, buffer: { hasDynamicOffset: true, minBindingSize: SLOT } }, { binding: 1, visibility: COMPUTE, sampler: {} },
+      picture(2, COMPUTE), list(3, COMPUTE), list(4, COMPUTE, 'storage'), list(5, COMPUTE), list(6, COMPUTE),
+    ] });
+    this.nothing = device.createBuffer({ size: 256, usage: GPUBufferUsage.STORAGE });
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.blank = device.createTexture({ size: [1, 1], format: FORMAT, usage: GPUTextureUsage.TEXTURE_BINDING }).createView();
     this.copyPipeline = this.filterPipeline(COPY, FORMAT);
@@ -487,9 +510,9 @@ export class Gpu {
     pass.end();
   }
 
-  private filterPipeline(code: string, format: GPUTextureFormat, module = this.device.createShaderModule({ code: PRELUDE + code })) {
+  private filterPipeline(code: string, format: GPUTextureFormat, module = this.device.createShaderModule({ code: PRELUDE + code }), layout = this.whole) {
     return this.device.createRenderPipeline({
-      layout: this.whole, vertex: { module, entryPoint: 'vertex_main' }, fragment: { module, entryPoint: 'fragment_main', targets: [{ format }] },
+      layout, vertex: { module, entryPoint: 'vertex_main' }, fragment: { module, entryPoint: 'fragment_main', targets: [{ format }] },
     });
   }
 
@@ -566,6 +589,29 @@ export class Gpu {
     pass.setBindGroup(0, group, [offset]);
     pass.draw(3);
     pass.end();
+  }
+
+  /** Code of a node, which the browser checks while the last code that worked goes on. */
+  private codeOf(node: number, code: string, linesBefore: number, make: (module: GPUShaderModule) => GPURenderPipeline | GPUComputePipeline): number {
+    const it: Kept = { pipeline: this.working.get(node) ?? null, node }, number = this.keep(it);
+    this.device.pushErrorScope('validation');
+    const module = this.device.createShaderModule({ code });
+    const pipeline = make(module);
+    const failed = this.device.popErrorScope();
+    const check = Promise.all([module.getCompilationInfo(), failed]).then(([{ messages }, error]) => {
+      // Its node may be gone by now, or have other code.
+      if (this.kept[number] !== it) return;
+      const problem = messages.find((m) => m.type === 'error');
+      if (!problem && !error) {
+        it.pipeline = pipeline;
+        this.working.set(node, pipeline);
+      }
+      it.problem = problem ? `Line ${Math.max(1, problem.lineNum - linesBefore)}: ${problem.message}` : (error?.message ?? '');
+      // A node can have several, and one that works says nothing about the others.
+      this.onProblem(node, this.kept.find((other) => other?.node === node && other.problem)?.problem ?? '');
+    }).finally(() => this.checks.delete(check));
+    this.checks.add(check);
+    return number;
   }
 
   /** Shows a texture on a canvas, over all of it. */
@@ -647,7 +693,7 @@ export class Gpu {
     return {
       gpu_texture: (width: number, height: number) => this.makeTexture(width, height),
       gpu_buffer: (kind: number, from: number, size: number) => {
-        const it = makeBuffer(kind === 1 ? GPUBufferUsage.INDEX : GPUBufferUsage.VERTEX, size);
+        const it = makeBuffer(usageOf(kind), size);
         write(it, from, size);
         return this.keep(it);
       },
@@ -655,35 +701,64 @@ export class Gpu {
         let it = this.kept[number]!;
         if (it.room! < size) {
           this.unused.push(it.buffer!);
-          it = this.kept[number] = makeBuffer(GPUBufferUsage.VERTEX, size * 1.5);
+          it = this.kept[number] = makeBuffer(it.buffer!.usage, size * 1.5);
         }
         write(it, from, size);
         return number;
       },
       gpu_free: (number: number) => this.drop(number),
-      gpu_pipeline: (node: number, at: number, size: number) => {
-        const it: Kept = { pipeline: this.working.get(node) ?? null, node }, number = this.keep(it);
-        this.device.pushErrorScope('validation');
-        const module = this.device.createShaderModule({ code: PRELUDE + text(at, size) });
-        const pipeline = this.filterPipeline('', FORMAT, module);
-        const failed = this.device.popErrorScope();
-        const check = Promise.all([module.getCompilationInfo(), failed]).then(([{ messages }, error]) => {
-          // Its node may be gone by now, or have other code.
-          if (this.kept[number] !== it) return;
-          const problem = messages.find((m) => m.type === 'error');
-          if (!problem && !error) {
-            it.pipeline = pipeline;
-            this.working.set(node, pipeline);
-          }
-          it.problem = problem ? `Line ${Math.max(1, problem.lineNum - PRELUDE_LINES)}: ${problem.message}` : (error?.message ?? '');
-          // A node can have several, and one that works says nothing about the others.
-          this.onProblem(node, this.kept.find((other) => other?.node === node && other.problem)?.problem ?? '');
-        }).finally(() => this.checks.delete(check));
-        this.checks.add(check);
-        return number;
+      gpu_pipeline: (node: number, at: number, size: number) =>
+        this.codeOf(node, PRELUDE + text(at, size), PRELUDE_LINES, (module) => this.filterPipeline('', FORMAT, module)),
+      gpu_code: (node: number, what: number, at: number, size: number) => {
+        const { code, before } = what === 2 ? pointCode(text(at, size)) : shaderCode(PRELUDE, text(at, size));
+        const layout = this.device.createPipelineLayout({ bindGroupLayouts: [what === 2 ? this.pointsLayout : this.shaderLayout] });
+        return this.codeOf(node, code, before, (module) => (what === 2 ? this.device.createComputePipeline({ layout, compute: { module, entryPoint: 'points_main' } }) : this.filterPipeline('', FORMAT, module, layout)));
+      },
+      gpu_shade: (target: number, code: number, pictures: number, heard: number, at: number, count: number) => {
+        const it = this.kept[target]!, pipeline = this.kept[code]?.pipeline as GPURenderPipeline | null | undefined;
+        if (!pipeline) return 0;
+        const numbers = memory.floats(at, count), offset = this.uniform((to) => {
+          to.set([this.time, it.texture!.width / it.texture!.height, it.texture!.width, it.texture!.height]);
+          to.set(numbers, 4);
+        });
+        const images = [...new Uint32Array(memory.bytes(pictures, 16).slice().buffer)];
+        const group = this.device.createBindGroup({ layout: this.shaderLayout, entries: [
+          { binding: 0, resource: { buffer: this.uniforms, size: SLOT } }, { binding: 1, resource: this.sampler },
+          ...images.map((image, i) => ({ binding: 2 + i, resource: this.kept[image]?.view ?? this.blank })), { binding: 6, resource: { buffer: this.kept[heard]!.buffer! } },
+        ] });
+        const pass = this.commands().beginRenderPass({ colorAttachments: [{ view: it.view!, loadOp: 'clear', storeOp: 'store' }] });
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, group, [offset]);
+        pass.draw(3);
+        pass.end();
+        it.drawn = (it.drawn ?? 0) + 1;
+        return 1;
+      },
+      gpu_move: (code: number, buffers: number, count: number, picture: number, at: number, howMany: number) => {
+        const pipeline = this.kept[code]?.pipeline as GPUComputePipeline | null | undefined;
+        if (!pipeline) return 0;
+        const numbers = memory.floats(at, howMany), offset = this.uniform((to) => to.set(numbers));
+        const [old, next, coming, heard] = [...new Uint32Array(memory.bytes(buffers, 16).slice().buffer)].map((it) => this.kept[it]?.buffer ?? this.nothing);
+        const pass = this.commands().beginComputePass();
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, this.device.createBindGroup({ layout: this.pointsLayout, entries: [
+          { binding: 0, resource: { buffer: this.uniforms, size: SLOT } }, { binding: 1, resource: this.sampler }, { binding: 2, resource: this.kept[picture]?.view ?? this.blank },
+          ...[old, next, coming, heard].map((buffer, i) => ({ binding: 3 + i, resource: { buffer } })),
+        ] }), [offset]);
+        pass.dispatchWorkgroups(Math.ceil(count / 64));
+        pass.end();
+        return 1;
+      },
+      gpu_room: (kind: number, size: number) => this.keep(makeBuffer(usageOf(kind), size)),
+      gpu_read_points: (number: number, node: number, count: number) => {
+        // Pixels of a node have its own number here.
+        if (this.reads.has(-node) || !this.kept[number]) return;
+        const size = count * POINT, buffer = this.device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+        this.commands().copyBufferToBuffer(this.kept[number]!.buffer!, 0, buffer, 0, size);
+        this.readLater(-node, buffer, (all) => this.onPoints(node, all), () => buffer.destroy());
       },
       gpu_filter: (target: number, pipeline: number, a: number, b: number, at: number, count: number) => {
-        const it = this.kept[target]!, code = this.kept[pipeline]?.pipeline;
+        const it = this.kept[target]!, code = this.kept[pipeline]?.pipeline as GPURenderPipeline | null | undefined;
         // Code that is still compiling leaves the last picture.
         if (code) { this.filter(it.view!, sizeOf(it), code, a, b, memory.floats(at, count)); it.drawn = (it.drawn ?? 0) + 1; }
         return code ? 1 : 0;
@@ -718,23 +793,27 @@ export class Gpu {
         if (columns * rows === 1) this.readOne(texture, small, atX, atY);
         else this.filter(small.createView(), [columns, rows], this.readPipeline, texture, 0, []);
         this.commands().copyTextureToBuffer({ texture: small }, { buffer, bytesPerRow: row }, [columns, rows]);
-        let come = () => {};
-        const { project } = this;
-        this.reads.set(node, new Promise<void>((done) => (come = done)));
-        this.afterSubmit.push(() => {
-          buffer.mapAsync(GPUMapMode.READ).then(() => {
-            const all = new Uint8Array(buffer.getMappedRange()), pixels = new Uint8Array(columns * rows * 4);
-            for (let y = 0; y < rows; y++) pixels.set(all.subarray(y * row, y * row + columns * 4), y * columns * 4);
-            if (project === this.project) this.onPixels(node, pixels, columns, rows);
-          }, () => {}).finally(() => {
-            buffer.destroy();
-            small.destroy();
-            this.reads.delete(node);
-            come();
-          });
-        });
+        this.readLater(node, buffer, (all) => {
+          const pixels = new Uint8Array(columns * rows * 4);
+          for (let y = 0; y < rows; y++) pixels.set(all.subarray(y * row, y * row + columns * 4), y * columns * 4);
+          this.onPixels(node, pixels, columns, rows);
+        }, () => { buffer.destroy(); small.destroy(); });
       },
     };
+  }
+
+  /** Gives what a buffer has to the engine, once the graphics card has written it. */
+  private readLater(key: number, buffer: GPUBuffer, take: (all: Uint8Array) => void, end: () => void) {
+    let come = () => {};
+    const { project } = this;
+    this.reads.set(key, new Promise<void>((done) => (come = done)));
+    this.afterSubmit.push(() => {
+      buffer.mapAsync(GPUMapMode.READ).then(() => { if (project === this.project) take(new Uint8Array(buffer.getMappedRange())); }, () => {}).finally(() => {
+        end();
+        this.reads.delete(key);
+        come();
+      });
+    });
   }
 
   private onePipeline: GPURenderPipeline | null = null;

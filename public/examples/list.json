@@ -235,5 +235,23 @@
   "name": "Slipstream",
   "about": "Follow a bird down a canyon, while the music changes the colors.",
   "picture": "slipstream.webp"
+ },
+ {
+  "file": "black-hole.yggf",
+  "name": "Black hole",
+  "about": "Light that bends around it. Each ring of its disc is one pitch of the music.",
+  "picture": "black-hole.webp"
+ },
+ {
+  "file": "kaleido.yggf",
+  "name": "Kaleido",
+  "about": "A loop of paint, seen in a kaleidoscope.",
+  "picture": "kaleido.webp"
+ },
+ {
+  "file": "tube.yggf",
+  "name": "Tube",
+  "about": "A ring of sound that sinks into a tunnel.",
+  "picture": "tube.webp"
  }
 ]

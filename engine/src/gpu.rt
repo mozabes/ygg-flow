@@ -20,6 +20,11 @@ mod js {
         pub safe fn gpu_scene_points(points: u32, count: u32, adds: bool);
         pub safe fn gpu_scene_end();
         pub safe fn gpu_read(texture: u32, node: u32, columns: u32, rows: u32, x: f32, y: f32);
+        pub safe fn gpu_room(kind: u32, bytes: usize) -> u32;
+        pub unsafe fn gpu_code(node: u32, what: u32, code: *const u8, bytes: usize) -> u32;
+        pub unsafe fn gpu_shade(target: u32, code: u32, pictures: *const u32, heard: u32, numbers: *const f32, count: usize) -> u32;
+        pub unsafe fn gpu_move(code: u32, buffers: *const u32, count: u32, picture: u32, numbers: *const f32, how_many: usize) -> u32;
+        pub safe fn gpu_read_points(buffer: u32, node: u32, count: u32);
         pub unsafe fn host_texture(node: u32, numbers: *const f32, count: usize, time: f32, picture: u32) -> u32;
         pub unsafe fn host_shape(node: u32, numbers: *const f32, count: usize, is_small: bool) -> u32;
         pub unsafe fn host_words(node: u32, text: *const u8, bytes: usize);
@@ -33,12 +38,38 @@ use crate::value::Stuff;
 
 pub const VERTICES: u32 = 0;
 pub const INDICES: u32 = 1;
+/// Numbers for a shader, and points that a shader moves.
+pub const NUMBERS: u32 = 2;
+pub const POINTS: u32 = 3;
+/// What code is for: an image from four images and three signals, or points.
+pub const FOR_IMAGE: u32 = 1;
+pub const FOR_POINTS: u32 = 2;
 
 pub fn texture(width: u32, height: u32) -> u32 {
     js::gpu_texture(width, height)
 }
 pub fn buffer<T: Copy>(kind: u32, items: &[T]) -> u32 {
     unsafe { js::gpu_buffer(kind, items.as_ptr() as *const u8, items.len() * size_of::<T>()) }
+}
+/// A buffer with nothing in it. It may still have what another one had.
+pub fn room(kind: u32, bytes: usize) -> u32 {
+    js::gpu_room(kind, bytes)
+}
+/// Code of a person's own, with all that `web` code can use. Mistakes are shown at the node.
+pub fn code(node: u32, what: u32, code: &str) -> u32 {
+    unsafe { js::gpu_code(node, what, code.as_ptr(), code.len()) }
+}
+/// Says if it was drawn.
+pub fn shade(target: u32, code: u32, pictures: &[u32; 4], heard: u32, numbers: &[f32]) -> bool {
+    unsafe { js::gpu_shade(target, code, pictures.as_ptr(), heard, numbers.as_ptr(), numbers.len()) != 0 }
+}
+/// Moves points. `buffers` are what they were, what they become, the points that come in, and what is heard.
+pub fn move_points(code: u32, buffers: &[u32; 4], count: u32, picture: u32, numbers: &[f32]) -> bool {
+    unsafe { js::gpu_move(code, buffers.as_ptr(), count, picture, numbers.as_ptr(), numbers.len()) != 0 }
+}
+/// Asks for a copy of points, which comes to `take_points` later.
+pub fn read_points(buffer: u32, node: u32, count: u32) {
+    js::gpu_read_points(buffer, node, count);
 }
 /// Writes to a buffer, and makes a larger one if this doesn't fit. The number may change.
 pub fn write<T: Copy>(buffer: u32, items: &[T]) -> u32 {

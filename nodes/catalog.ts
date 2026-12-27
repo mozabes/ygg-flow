@@ -68,6 +68,27 @@ fn color(uv: vec2f) -> vec4f {
   return vec4f(mix(vec3f(0.05, 0.1, 0.3), vec3f(1.0, 0.5, 0.3), rings) * (1.0 - d), 1.0);
 }`;
 
+/** What Points by shader starts with. */
+export const POINT_SHADER = `// Called for each point in each frame, on the graphics card.
+// last is the point as this left it a frame ago, and i is its number.
+// is_new is true for its first frame. x, y, z and w are the settings.
+fn point(last: Point, i: u32) -> Point {
+  var p = last;
+  if is_new {
+    let around = random(i, 1u) * 6.2832; let up = random(i, 2u) * 2.0 - 1.0;
+    let out = sqrt(1.0 - up * up);
+    p.at = vec3f(cos(around) * out, up, sin(around) * out) * (0.3 + 0.9 * random(i, 3u));
+  }
+  // It goes along with a current, and is pulled back to a ball.
+  let home = -p.at * max(length(p.at) - 1.1, 0.0) * 2.0;
+  let wanted = curl(p.at * (0.6 + x) + time * 0.05) * 0.5 + home;
+  p.speed = mix(p.speed, wanted, 1.0 - exp(-dt * 4.0));
+  p.at += p.speed * dt;
+  p.size = 0.25 + 0.35 * p.random;
+  p.color = vec4f(mix(vec3f(0.1, 0.35, 1.0), vec3f(1.0, 0.4, 0.2), smoothstep(0.1, 0.9, length(p.speed))), 0.35);
+  return p;
+}`;
+
 export const CATALOG: NodeKind[] = [
   // ── Sources ──
   {
@@ -280,8 +301,23 @@ export const CATALOG: NodeKind[] = [
     kind: 'spectrum', label: 'Spectrum', group: 'Signals', about: 'How loud each pitch in a sound is, from low to high.',
     inputs: [{ name: 'Sound', type: 'signal' }], outputs: [{ name: 'Bands', type: 'signal' }],
     settings: [
-      whole('bands', 'Bands', 16, 1, 64), num('low', 'From', 40, 20, 2000, 1, 'In hertz.'), num('high', 'To', 12000, 200, 20000, 1, 'In hertz.'),
+      whole('bands', 'Bands', 16, 1, 512), num('low', 'From', 40, 20, 2000, 1, 'In hertz.'), num('high', 'To', 12000, 200, 20000, 1, 'In hertz.'),
       num('gain', 'Gain', 1, 0, 8), num('fall', 'Fall', 0.15, 0, 2, 0.01, 'In seconds.'),
+    ],
+  },
+  {
+    kind: 'levels', label: 'Music levels', group: 'Signals', about: 'How strong the bass, the middle and the treble are for this song: 1 is usual, and 2 is twice that. Quiet songs move as much as loud ones.',
+    inputs: [{ name: 'Sound', type: 'signal' }], outputs: [{ name: 'Now', type: 'signal' }, { name: 'Smooth', type: 'signal' }],
+    settings: [
+      num('usual', 'Usual is over', 12, 0.5, 60, 0.1, 'In seconds. What is usual follows the song this slowly.'), num('bass', 'Bass goes up to', 250, 40, 1000, 1, 'In hertz.'), num('treble', 'Treble starts at', 4000, 1000, 12000, 1, 'In hertz.'),
+      num('rise', 'Smooth: rise', 0.06, 0, 2, 0.01, 'In seconds.'), num('fall', 'Smooth: fall', 0.15, 0, 5, 0.01, 'In seconds.'),
+    ],
+  },
+  {
+    kind: 'steadyWave', label: 'Steady wave', group: 'Signals', about: 'The wave of a sound, held still so that it can be drawn. Wire it into a Grid or a Shader.',
+    inputs: [{ name: 'Sound', type: 'signal' }], outputs: [{ name: 'Wave', type: 'signal' }],
+    settings: [
+      num('length', 'Length', 12, 2, 40, 0.5, 'In milliseconds.'), choice('how', 'Holds still', ['Each side by itself', 'Both sides together', 'Not at all'], 0, 'Together keeps left and right in step, for a shape made of both.'), num('gain', 'Gain', 1, 0, 20),
     ],
   },
   {
@@ -425,7 +461,7 @@ export const CATALOG: NodeKind[] = [
   {
     kind: 'feedback', label: 'Feedback', group: 'Images', about: 'The image from the frame before. Wire a later node back into it to make a loop.',
     inputs: [{ name: 'Image', type: 'image' }, { name: 'Clear', type: 'event', optional: true }], outputs: [{ name: 'Before', type: 'image' }],
-    settings: [num('keep', 'Keep', 0.95, 0, 1, 0.001), num('zoom', 'Zoom', 1.01, 0.8, 1.25, 0.001), num('turn', 'Turn', 0, -20, 20, 0.05), num('x', 'Across', 0, -0.1, 0.1, 0.001), num('y', 'Up', 0, -0.1, 0.1, 0.001)],
+    settings: [num('keep', 'Keep', 0.95, 0, 1, 0.001), num('zoom', 'Zoom', 1.01, 0.8, 1.25, 0.001), num('turn', 'Turn', 0, -20, 20, 0.05), num('x', 'Across', 0, -0.1, 0.1, 0.001), num('y', 'Up', 0, -0.1, 0.1, 0.001), toggle('exact', 'Keeps faint traces', false, 'Else they are cleared, so that dark places get black.')],
   },
   {
     kind: 'recolor', label: 'Recolor', group: 'Images', about: 'Gives an image four new colors, from dark to bright.',
@@ -713,6 +749,18 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
+    kind: 'shaderPoints', label: 'Points by shader', group: 'Points and meshes', about: 'Your own WGSL for each point. It runs on the graphics card, up to a million points, and remembers where they were.',
+    inputs: [
+      { name: 'Points', type: 'points', optional: true }, { name: 'Numbers', type: 'signal', optional: true }, { name: 'Spectrum', type: 'signal', optional: true }, { name: 'Wave', type: 'signal', optional: true },
+      { name: 'Image', type: 'image', optional: true }, { name: 'Event', type: 'event', optional: true },
+    ],
+    outputs: [{ name: 'Points', type: 'points' }],
+    settings: [
+      code('code', 'WGSL', POINT_SHADER, 'A Point has at, size, color, speed and random. coming(i) is a point of the input, before(i) is any of these a frame ago, and count is how many there are. num(0), band(0.5), wave(0.5) and image(uv) read the other inputs, and event is above 0 when there is one. random(i, 1u), noise(at) and curl(at) help.'),
+      whole('count', 'Points', 100000, 1, 1000000, 'With points coming in, there are as many as those.'), num('x', 'x', 0.5, -10, 10), num('y', 'y', 0, -10, 10), num('z', 'z', 0, -10, 10), num('w', 'w', 0, -10, 10),
+    ],
+  },
+  {
     kind: 'joinPoints', label: 'Join points', group: 'Points and meshes', about: 'Points from several places together.',
     inputs: [{ name: 'A', type: 'points' }, { name: 'B', type: 'points', optional: true }, { name: 'C', type: 'points', optional: true }], outputs: [{ name: 'Points', type: 'points' }], settings: [],
   },
@@ -884,13 +932,17 @@ export const CATALOG: NodeKind[] = [
     kind: 'formula', label: 'Formula', group: 'Code', about: 'Your own math, with a channel for each line.',
     inputs: [{ name: 'A', type: 'signal', optional: true }, { name: 'B', type: 'signal', optional: true }], outputs: [{ name: 'Signal', type: 'signal' }],
     settings: [
-      code('code', 'Formula', 'x = sin(t * 2) * 0.5\ny = cos(t * 2) * 0.5', 'a and b are the inputs, and a2 is the second channel of a. t is the time.'),
+      code('code', 'Formula', 'x = sin(t * 2) * 0.5\ny = cos(t * 2) * 0.5', 'a and b are the inputs, and a2 is the second channel of a. t is the time, and dt how long a frame takes. A line can use its own name, which is what it was a frame ago: far = far + a * dt.'),
     ],
   },
   {
     kind: 'shader', label: 'Shader', group: 'Code', about: 'Your own image, in WGSL.',
-    inputs: [{ name: 'A', type: 'image', optional: true }, { name: 'B', type: 'image', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
-    settings: [code('code', 'WGSL', SHADER), num('x', 'x', 0.5, -10, 10), num('y', 'y', 0, -10, 10), num('z', 'z', 0, -10, 10), num('w', 'w', 0, -10, 10)],
+    inputs: [
+      ...['A', 'B', 'C', 'D'].map((name): Port => ({ name, type: 'image', optional: true })),
+      { name: 'Numbers', type: 'signal', optional: true }, { name: 'Spectrum', type: 'signal', optional: true }, { name: 'Wave', type: 'signal', optional: true },
+    ],
+    outputs: [{ name: 'Image', type: 'image' }],
+    settings: [code('code', 'WGSL', SHADER, 'a(uv) to d(uv) read the images. num(0) is the first channel of Numbers. band(0) to band(1) goes from the lowest to the highest channel of Spectrum, and wave(0) to wave(1) along the samples of Wave. sides(0.5) has left and right.'), num('x', 'x', 0.5, -10, 10), num('y', 'y', 0, -10, 10), num('z', 'z', 0, -10, 10), num('w', 'w', 0, -10, 10)],
   },
 
   // ── Output ──

@@ -5,14 +5,14 @@ This says what a node is for, not that every option is there. Nobody has compare
 
 | | Yes | Partly | Missing | All |
 |---|---|---|---|---|
-| Images (TOPs) | 42 | 24 | 82 | 148 |
+| Images (TOPs) | 43 | 23 | 82 | 148 |
 | Signals (CHOPs) | 45 | 24 | 102 | 171 |
 | Meshes (SOPs) | 25 | 8 | 80 | 113 |
-| Points (POPs) | 20 | 8 | 78 | 106 |
+| Points (POPs) | 22 | 8 | 76 | 106 |
 | Tables and text (DATs) | 9 | 12 | 53 | 74 |
 | Components (COMPs) | 17 | 4 | 22 | 43 |
 | Materials (MATs) | 4 | 2 | 7 | 13 |
-| All | 162 | 82 | 424 | 668 |
+| All | 165 | 81 | 422 | 668 |
 
 ## Images (TOPs)
 
@@ -40,8 +40,8 @@ This says what a node is for, not that every option is there. Nobody has compare
 | Fit | Image | Partly. On the sources |
 | Flip | Transform | Partly. Turning, no mirroring |
 | Function | Shader | Partly. As code |
-| GLSL | Shader | In WGSL, with two images |
-| GLSL Multi | Shader | Partly. Two images |
+| GLSL | Shader | In WGSL, with four images and three signals |
+| GLSL Multi | Shader | Four images and three signals |
 | HSV Adjust | Color |  |
 | HSV to RGB | Shader | Partly. As code |
 | In | In the editor | A group shows any input |
@@ -214,6 +214,8 @@ Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bo
 | DAT to | Points from table |  |
 | Feedback | Push | Partly. It remembers where points were |
 | Force Radial | Push | Partly. Pull home, Swirl and Burst |
+| GLSL | Points by shader | In WGSL |
+| GLSL Create | Points by shader | Without points going in |
 | Grid | Grid |  |
 | In | In the editor |  |
 | Lookup Texture | Points from image | Partly |
@@ -236,7 +238,7 @@ Missing: Add, Alembic, Align, Arm, Attribute, Attribute Create, Basis, Blend, Bo
 | Trail | Trails |  |
 | Transform | Move points |  |
 
-Missing: Accumulate, Alembic In, Alembic Out, Analyze, Attribute, Attribute Combine, Attribute Convert, Blend, CPlusPlus, Cache, Cache Blend, Cache Select, Color Mix, Connectivity, Convert, Curve, DMX Fixture, DMX Out, Delaunay, Delete, Dimension, Extrude, Facet, Field, File In, File Out, GLSL, GLSL Advanced, GLSL Copy, GLSL Create, GLSL Select, Group, Histogram, Import Select, Limit, Line, Line Break, Line Divide, Line Metrics, Line Resample, Line Smooth, Line Thick, Lookup Attribute, Lookup Channel, Math, Math Combine, Math Mix, Neighbor, Normal, Normalize, OAK Select, Phaser, Point, Polygonize, Primitive, Projection, Quantize, Ray, ReRange, Rectangle, Revolve, SOP to, Script, Skin, Skin Deform, Sort, Subdivide, Text, Texture Map, Time Filter, Topology, Torus, Trace, Triangulate, Trig, Tube, Twist, ZED.
+Missing: Accumulate, Alembic In, Alembic Out, Analyze, Attribute, Attribute Combine, Attribute Convert, Blend, CPlusPlus, Cache, Cache Blend, Cache Select, Color Mix, Connectivity, Convert, Curve, DMX Fixture, DMX Out, Delaunay, Delete, Dimension, Extrude, Facet, Field, File In, File Out, GLSL Advanced, GLSL Copy, GLSL Select, Group, Histogram, Import Select, Limit, Line, Line Break, Line Divide, Line Metrics, Line Resample, Line Smooth, Line Thick, Lookup Attribute, Lookup Channel, Math, Math Combine, Math Mix, Neighbor, Normal, Normalize, OAK Select, Phaser, Point, Polygonize, Primitive, Projection, Quantize, Ray, ReRange, Rectangle, Revolve, SOP to, Script, Skin, Skin Deform, Sort, Subdivide, Text, Texture Map, Time Filter, Topology, Torus, Trace, Triangulate, Trig, Tube, Twist, ZED.
 
 ## Tables and text (DATs)
 

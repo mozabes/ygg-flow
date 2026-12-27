@@ -336,44 +336,174 @@ pub fn logic(now: &[f32], a: &Signal, b: Option<&Signal>, memory: &mut Memory) -
 
 const WINDOW: usize = 2048;
 
+/// Takes the new sound into `list`, which has the last `WINDOW` samples, and says how strong each pitch in them is.
+fn pitches(it: &Signal, list: &mut Vec<f32>) -> Vec<f32> {
+    list.resize(WINDOW, 0.0);
+    for i in 0..it.samples() {
+        let sum: f32 = (0..it.channels.len()).map(|c| it.at(c, i)).sum();
+        list.push(sum / it.channels.len().max(1) as f32);
+    }
+    let extra = list.len() - WINDOW;
+    list.drain(..extra);
+    let mut real: Vec<f32> = list.iter().enumerate().map(|(i, x)| x * (0.5 - 0.5 * maths::cos(TURN * i as f32 / WINDOW as f32))).collect();
+    let mut imaginary = vec![0.0; WINDOW];
+    transform(&mut real, &mut imaginary);
+    (0..WINDOW / 2).map(|i| real[i] * real[i] + imaginary[i] * imaginary[i]).collect()
+}
+/// How far apart those pitches are, in hertz.
+fn pitch_step(it: &Signal) -> f32 {
+    if it.rate > 0.0 { it.rate / WINDOW as f32 } else { 60.0 / WINDOW as f32 }
+}
+
 /// Bands from low to high. `lists[0]` has the last sound, and `numbers` each band's level.
 pub fn spectrum(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
     let bands = now[spectrum::BANDS].max(1.0) as usize;
     memory.numbers.resize(bands, 0.0);
-    if memory.lists.is_empty() {
-        memory.lists = vec![vec![0.0; WINDOW]];
-    }
+    memory.lists.resize(1, Vec::new());
     if dt > 0.0 {
-        let list = &mut memory.lists[0];
-        for i in 0..it.samples() {
-            let sum: f32 = (0..it.channels.len()).map(|c| it.at(c, i)).sum();
-            list.push(sum / it.channels.len().max(1) as f32);
-        }
-        let extra = list.len() - WINDOW;
-        list.drain(..extra);
-
-        let mut real: Vec<f32> = list.iter().enumerate().map(|(i, x)| x * (0.5 - 0.5 * maths::cos(TURN * i as f32 / WINDOW as f32))).collect();
-        let mut imaginary = vec![0.0; WINDOW];
-        transform(&mut real, &mut imaginary);
-        let step = if it.rate > 0.0 { it.rate } else { 60.0 } / WINDOW as f32;
+        let strong = pitches(it, &mut memory.lists[0]);
+        let step = pitch_step(it);
         let (low, high) = (now[spectrum::LOW].max(1.0), now[spectrum::HIGH].max(now[spectrum::LOW] + 1.0));
         let grows = (high / low).ln();
         let edge = |band: usize| low * (grows * band as f32 / bands as f32).exp() / step;
         let fall = maths::share(dt, now[spectrum::FALL]);
         for band in 0..bands {
-            let first = (edge(band) as usize).max(1).min(WINDOW / 2 - 1);
-            let end = (edge(band + 1) as usize).max(first + 1).min(WINDOW / 2);
-            let mut most = 0.0f32;
-            for i in first..end {
-                most = most.max(real[i] * real[i] + imaginary[i] * imaginary[i]);
-            }
+            let (from, to) = (edge(band), edge(band + 1));
+            let first = (from as usize).max(1).min(WINDOW / 2 - 1);
+            let end = (to as usize).max(first + 1).min(WINDOW / 2);
+            let most = if bands > 64 && to - from < 1.0 {
+                // Many bands share a low pitch, so they go from one to the next in place of a stair.
+                let place = ((from + to) * 0.5).max(1.0).min((WINDOW / 2 - 2) as f32);
+                let at = place as usize;
+                mix(strong[at].sqrt(), strong[at + 1].sqrt(), place - at as f32)
+            } else {
+                strong[first..end].iter().copied().fold(0.0, f32::max).sqrt()
+            };
             // The square root brings quiet bands closer to loud ones.
-            let level = (most.sqrt() * 4.0 / WINDOW as f32).sqrt() * now[spectrum::GAIN];
+            let level = (most * 4.0 / WINDOW as f32).sqrt() * now[spectrum::GAIN];
             let before = memory.numbers[band];
             memory.numbers[band] = if level > before { level } else { before + (level - before) * fall };
         }
     }
     Signal::of(&memory.numbers)
+}
+
+/// The bass, the middle, the treble and all of them, beside what is usual in this song. The second result is calmer.
+/// `lists[0]` has the last sound. `numbers` has how long it has listened, and for each part how strong it is, the same
+/// but calmer, and what is usual.
+pub fn levels(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> (Signal, Signal) {
+    memory.numbers.resize(10, 0.0);
+    memory.lists.resize(1, Vec::new());
+    if dt > 0.0 {
+        let strong = pitches(it, &mut memory.lists[0]);
+        let step = pitch_step(it);
+        let (bass, treble) = (now[levels::BASS], now[levels::TREBLE].max(now[levels::BASS] + step));
+        let m = &mut memory.numbers;
+        m[0] += dt;
+        // At the start there is no usual yet, so it is the average of all so far.
+        let usual = maths::share(dt, now[levels::USUAL].min(m[0] * 3.0));
+        for (k, (from, to)) in [(20.0, bass), (bass, treble), (treble, 16_000.0)].into_iter().enumerate() {
+            let first = ((from / step) as usize).max(1).min(WINDOW / 2 - 1);
+            let end = ((to / step).ceil() as usize).max(first + 1).min(WINDOW / 2);
+            let level = (strong[first..end].iter().sum::<f32>() / (end - first) as f32).sqrt() * 4.0 / WINDOW as f32;
+            let pace = if level > m[4 + k] { now[levels::RISE] } else { now[levels::FALL] };
+            m[1 + k] = level;
+            m[4 + k] += (level - m[4 + k]) * maths::share(dt, pace);
+            m[7 + k] += (level - m[7 + k]) * usual;
+        }
+    }
+    let m = &memory.numbers;
+    let beside = |from: usize| {
+        // Without any sound, nothing moves.
+        let of = |k: usize| if m[7 + k] < 1e-5 { 0.0 } else { (m[from + k] / m[7 + k]).min(10.0) };
+        Signal::named(&["bass", "middle", "treble", "all"], &[of(0), of(1), of(2), (of(0) + of(1) + of(2)) / 3.0])
+    };
+    (beside(1), beside(4))
+}
+
+/// How far back it looks for a part that is like the last one: one turn of 50 hertz.
+const REACH: usize = 960;
+
+/// The wave of a sound. `lists` has the last sound of two sides, and then what was shown of each.
+pub fn steady_wave(now: &[f32], it: &Signal, dt: f32, memory: &mut Memory) -> Signal {
+    if it.rate <= 0.0 || it.channels.is_empty() {
+        return it.clone();
+    }
+    let sides = it.channels.len().min(2);
+    let long = ((now[steady_wave::LENGTH] * 0.001 * it.rate) as usize).max(16).min(4096);
+    memory.lists.resize(4, Vec::new());
+    if dt > 0.0 || memory.lists[2].len() != long {
+        for c in 0..sides {
+            let list = &mut memory.lists[c];
+            if dt > 0.0 {
+                list.extend_from_slice(&it.channels[c]);
+            }
+            let room = long + REACH;
+            if list.len() > room {
+                let extra = list.len() - room;
+                list.drain(..extra);
+            } else {
+                // What it hasn't heard yet was silent.
+                let missing = room - list.len();
+                list.splice(0..0, std::iter::repeat(0.0).take(missing));
+            }
+        }
+        let how = now[steady_wave::HOW] as u32;
+        let together = how == 1 && sides > 1;
+        let mut starts = [REACH; 2];
+        if how < 2 {
+            for c in 0..if together { 1 } else { sides } {
+                let of: &[usize] = if together { &[0, 1] } else if c == 0 { &[0] } else { &[1] };
+                let start = alike(&memory.lists, of, long);
+                starts[c] = start;
+                if together {
+                    starts[1] = start;
+                }
+            }
+        }
+        for c in 0..sides {
+            memory.lists[2 + c] = memory.lists[c][starts[c]..starts[c] + long].to_vec();
+        }
+    }
+    let channels = (0..sides).map(|c| memory.lists[2 + c].iter().map(|x| x * now[steady_wave::GAIN]).collect()).collect();
+    Signal { names: if sides > 1 { vec!["left".to_string(), "right".to_string()] } else { Vec::new() }, rate: 0.0, channels }
+}
+
+/// Where the part of these sides starts that is most like what was shown last.
+fn alike(lists: &[Vec<f32>], of: &[usize], long: usize) -> usize {
+    if of.iter().any(|c| lists[2 + c].len() != long) {
+        return REACH;
+    }
+    let score = |start: usize, step: usize| {
+        let (mut same, mut size) = (0.0f32, 0.0f32);
+        for c in of {
+            let (sound, shown) = (&lists[*c][start..start + long], &lists[2 + *c]);
+            for i in (0..long).step_by(step) {
+                // The middle counts the most, as that is where one looks.
+                let weight = 1.0 - (i as f32 * 2.0 / long as f32 - 1.0).abs() * 0.8;
+                same += sound[i] * shown[i] * weight;
+                size += sound[i] * sound[i] * weight;
+            }
+        }
+        // Of two that are as good, the newer one.
+        if size < 1e-9 { 0.0 } else { same / size.sqrt() * (1.0 + 0.02 * start as f32 / REACH as f32) }
+    };
+    let mut best = (0.0, REACH);
+    let mut try_at = |start: usize, step: usize, best: &mut (f32, usize)| {
+        let it = score(start, step);
+        if it > best.0 {
+            *best = (it, start);
+        }
+    };
+    for start in (0..=REACH).step_by(4) {
+        try_at(start, 4, &mut best);
+    }
+    let near = best.1;
+    best.0 = 0.0;
+    for start in near.saturating_sub(3)..=(near + 3).min(REACH) {
+        try_at(start, 2, &mut best);
+    }
+    best.1
 }
 
 /// The Fourier transform, in place.

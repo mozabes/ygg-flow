@@ -91,6 +91,16 @@ pub struct Copy1 {
 
 pub const ONE: Copy1 = Copy1 { at: [0.0; 3], turn: 0.0, scale: [1.0; 3], own: 0.0, color: [1.0; 4] };
 
+/// Points that the graphics card has. The engine only gets a copy of them if a node asks for one, and that comes a
+/// frame or more later.
+#[derive(Clone)]
+pub struct Cloud {
+    pub buffer: u32,
+    pub count: u32,
+    /// The last copy that came.
+    pub copy: Rc<Vec<Point>>,
+}
+
 #[derive(Default)]
 pub struct Geometry {
     pub vertices: Vec<Vertex>,
@@ -212,6 +222,8 @@ pub enum Value {
     Image(Image),
     Shape(Rc<Shape>),
     Points(Rc<Vec<Point>>),
+    /// The same to a wire as Points.
+    Cloud(Cloud),
     Mesh(Rc<Mesh>),
     Table(Rc<Table>),
 }

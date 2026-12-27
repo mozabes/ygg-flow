@@ -15,6 +15,7 @@
     "coverage": "node --experimental-strip-types --no-warnings docs/coverage.ts",
     "pictures": "node --experimental-strip-types --no-warnings scripts/pictures.ts",
     "examples": "node --experimental-strip-types --no-warnings scripts/examples.ts",
+    "drops": "node --experimental-strip-types --no-warnings scripts/drops.ts",
     "music": "node --experimental-strip-types --no-warnings scripts/music.ts",
     "bench": "node --experimental-strip-types --no-warnings test/bench.ts",
     "check:all": "bash scripts/check.sh",
