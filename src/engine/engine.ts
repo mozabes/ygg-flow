@@ -4,7 +4,7 @@ import { spread, type Spread } from '../flow/repeat.ts';
 import { Gpu } from './gpu/gpu.ts';
 import { importsOf, type Memory } from './gpu/imports.ts';
 import { Sound } from './sound.ts';
-import { Sources } from './sources.ts';
+import { Sources } from './sources/sources.ts';
 
 /** What `engine/src/main.rt` exports. Pointers and sizes are plain numbers here. */
 interface Program {
@@ -169,7 +169,7 @@ export class Engine {
   run(wanted: number[], time: number, dt: number) {
     this.gpu.time = time;
     this.given(new Uint8Array(new Uint32Array(wanted).buffer), (p, app) => p.run(app, time, dt));
-    this.sources.handOver();
+
     this.sources.endFrame();
   }
 

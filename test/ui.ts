@@ -1353,7 +1353,7 @@ steps.push([
       store.open(flow);
     });
     await page.waitForFunction(
-      () => [2, 3].every((id) => (window as any).flow.engine.sources.kept.get(id)?.looker?.done > 2),
+      () => [2, 3].every((id) => (window as any).flow.engine.sources.keeper.find(id)?.looker?.done > 2),
       { timeout: 20_000 },
     );
     assert.equal(
