@@ -1,14 +1,14 @@
 //! The graph: which nodes there are, what is wired to what, and running them.
 
 use std::sync::atomic::{AtomicU32, Ordering};
-use crate::formula::Formula;
+use crate::formula::{Formula, INPUT_ROOM};
 use crate::kinds::*;
 use crate::scene::{self, View};
 use crate::outlines::{self, Morph};
 use crate::shape::{self, Copies, Layer, Paint, Part, Repeat, Shape, Single, Trim};
 use crate::signals::{self, Memory};
 use crate::value::{Cloud, Image, Mesh, Point, Signal, Table, Value};
-use crate::{gpu, images, maths, meshes, points};
+use crate::{gpu, images, lines, maths, meshes, points};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
@@ -317,10 +317,10 @@ impl Graph {
                     gpu::clear(it.texture);
                 }
             }
-            if node.kind == SHADER_POINTS {
+            if matches!(node.kind, SHADER_POINTS | DRIFT) {
                 kept.points = Rc::default();
             }
-            if matches!(node.kind, PUSH | SAMPLE | SHADER_POINTS) {
+            if matches!(node.kind, PUSH | SAMPLE | SHADER_POINTS | DRIFT) {
                 *output = [Value::Nothing, Value::Nothing];
             }
         }
@@ -377,7 +377,7 @@ impl Graph {
         let Graph { nodes, outputs, room, width, height, frame, .. } = self;
         let takes_shapes = matches!(nodes[at].kind, FILL | OUTLINE | TRIM | SHAPE_LAYERS | MORPH | COMBINE | SHAPE_COPIES | SHAPE_MASK | SWITCH | REPEAT | EXTRUDE | SWEEP);
         // The rest needs points that the engine has.
-        let takes_clouds = matches!(nodes[at].kind, RENDER | SHADER_POINTS | SWITCH);
+        let takes_clouds = matches!(nodes[at].kind, RENDER | SHADER_POINTS | DRIFT | SWITCH);
         let ids: Vec<u32> = nodes[at].inputs.iter().map(|it| it.map_or(0, |it| nodes[it.0].id)).collect();
         let sources = ids.clone();
         let node = &mut nodes[at];
@@ -465,6 +465,7 @@ impl Graph {
         let target = texture_at(&mut kept.small, 0, SMALL);
         let view = View {
             around, above, distance, lens: 40.0, look_at: [0.0; 3], light: 40.0, shade: 0.3, shine: 0.3, color: [0.87, 0.9, 1.0], back: [0.0; 4], point_size: 1.6, glows: false, power: 1.0, shadows: 0.0, mirrors: 1.0, shows_around: false, roll: 0.0, shadow_reach: 0.0, fog: 0.0, fog_from: 0.0, mirrored: false, mirror_at: 0.0,
+            streaks: 0.0,
         };
         let aspect = SMALL.0 as f32 / SMALL.1 as f32;
         match &output {
@@ -732,11 +733,20 @@ impl<'a> Work<'a> {
                 all.extend((0..samples).map(|i| it.at(c, i)));
             }
         }
+        self.written(gpu::NUMBERS, slot, &all)
+    }
+    /// Only numbers, for code that reads them with `num`.
+    fn numbers_buffer(&mut self, numbers: &[f32], slot: usize) -> u32 {
+        let mut all = vec![numbers.len() as f32, 0.0, 0.0, 0.0];
+        all.extend_from_slice(numbers);
+        self.written(gpu::NUMBERS, slot, &all)
+    }
+    fn written<T: Copy>(&mut self, kind: u32, slot: usize, items: &[T]) -> u32 {
         let buffers = &mut self.kept.buffers;
         if buffers.len() <= slot {
             buffers.resize(slot + 1, 0);
         }
-        buffers[slot] = if buffers[slot] == 0 { gpu::buffer(gpu::NUMBERS, &all) } else { gpu::write(buffers[slot], &all) };
+        buffers[slot] = if buffers[slot] == 0 { gpu::buffer(kind, items) } else { gpu::write(buffers[slot], items) };
         buffers[slot]
     }
     /// A person's own code. The page keeps using the last that worked, if the new one has a mistake.
@@ -777,16 +787,27 @@ impl<'a> Work<'a> {
         let (words, now) = (self.words, self.now);
         let code = self.own_code(gpu::FOR_POINTS, &words[CODE]);
         let heard = self.heard_buffer(1, 3);
-        let (coming, count) = match &self.inputs[0] {
+        let from = self.coming();
+        let count = if matches!(self.inputs[0], Value::Points(_) | Value::Cloud(_)) { from.1 } else { now[COUNT].max(1.0) as usize };
+        self.moved(code, heard, from, count, self.picture(4), 5, [now[X], now[Y], now[Z], now[W]])
+    }
+    /// Its code is ours, and reads the settings as numbers.
+    fn drift(&mut self) -> Two {
+        let now = self.now;
+        let code = self.own_code(gpu::FOR_POINTS, images::DRIFT_CODE);
+        let heard = self.numbers_buffer(now, 3);
+        let from = self.coming();
+        self.moved(code, heard, from, now[drift::COUNT].max(1.0) as usize, self.picture(1), 2, [0.0; 4])
+    }
+    /// The buffer of the points that come in, and how many there are.
+    fn coming(&mut self) -> (u32, usize) {
+        match self.inputs[0].clone() {
             Value::Cloud(it) => (it.buffer, it.count as usize),
-            Value::Points(it) if !it.is_empty() => {
-                let buffers = &mut self.kept.buffers;
-                buffers[2] = if buffers[2] == 0 { gpu::buffer(gpu::POINTS, it) } else { gpu::write(buffers[2], it) };
-                (buffers[2], it.len())
-            }
-            Value::Points(_) => (0, 0),
-            _ => (0, now[COUNT].max(1.0) as usize),
-        };
+            Value::Points(it) if !it.is_empty() => (self.written(gpu::POINTS, 2, &it), it.len()),
+            _ => (0, 0),
+        }
+    }
+    fn moved(&mut self, code: u32, heard: u32, (coming, how_many): (u32, usize), count: usize, picture: u32, bursts: usize, four: [f32; 4]) -> Two {
         let count = count.min(1_000_000);
         if count == 0 {
             return one(Value::Nothing);
@@ -805,13 +826,13 @@ impl<'a> Work<'a> {
         let (old, next) = (self.kept.buffers[newest], self.kept.buffers[1 - newest]);
         let frame = memory[2];
         let had = memory[1];
-        let event = self.events(5).iter().copied().fold(0.0, f32::max);
+        let event = self.events(bursts).iter().copied().fold(0.0, f32::max);
         let numbers = [
-            self.time, self.dt, self.size.0 as f32 / self.size.1 as f32, event, count as f32, had, if coming == 0 { 0.0 } else { count as f32 }, frame,
-            now[X], now[Y], now[Z], now[W],
+            self.time, self.dt, self.size.0 as f32 / self.size.1 as f32, event, count as f32, had, how_many as f32, frame,
+            four[0], four[1], four[2], four[3],
         ];
         // Until its code works there are no points, and a pause leaves them where they are.
-        let moved = gpu::move_points(code, &[old, next, coming, heard], count as u32, self.picture(4), &numbers);
+        let moved = gpu::move_points(code, &[old, next, coming, heard], count as u32, picture, &numbers);
         if moved && self.dt > 0.0 {
             self.kept.memory.numbers = vec![1.0 - newest as f32, count as f32, (frame + 1.0) % 16_000_000.0];
         }
@@ -820,6 +841,81 @@ impl<'a> Work<'a> {
         }
         let (buffer, count) = if moved { (next, count) } else { (old, had as usize) };
         one(Value::Cloud(Cloud { buffer, count: count as u32, copy: self.kept.points.clone() }))
+    }
+    fn signal_line(&mut self) -> Two {
+        let now = self.now;
+        let Some(it) = self.signal(0) else { return one(Value::Nothing) };
+        let (pieces, width) = lines::pieces(now, &it, self.size.0 as f32 / self.size.1 as f32);
+        let target = self.texture(0);
+        let buffer = if pieces.is_empty() { 0 } else { self.written(gpu::VERTICES, 0, &pieces) };
+        gpu::lines(target, buffer, pieces.len(), width, now[signal_line::GLOW]);
+        self.image(target)
+    }
+    /// Its formula becomes a shader. With a mistake in it, the last one goes on.
+    fn formula_move(&mut self) -> Two {
+        use formula_move::*;
+        const OTHERS: [&str; 4] = ["x", "y", "far", "angle"];
+        let (words, now) = (self.words, self.now);
+        let picture = self.picture(0);
+        if picture == 0 {
+            return one(Value::Nothing);
+        }
+        // How its edges are is a part of the code.
+        let edges = now[EDGES];
+        if self.kept.is_new || self.kept.memory.numbers != [edges] {
+            self.kept.memory.numbers = vec![edges];
+            match Formula::read_with(&words[CODE], &OTHERS) {
+                Ok(it) => {
+                    gpu::problem(self.id, "");
+                    let mut code = images::MOVE_CODE.replace("LINES", &it.wgsl(&OTHERS));
+                    code = code.replace("EDGES", if edges < 0.5 { "shown = step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0);" } else if edges < 1.5 { "at = fract(at);" } else { "at = 1.0 - abs(1.0 - (at - 2.0 * floor(at * 0.5)));" });
+                    for (name, without) in [("ZOOM", "1.0"), ("TURN", "0.0"), ("ACROSS", "0.0"), ("UP", "0.0"), ("WIDE", "1.0"), ("HIGH", "1.0"), ("LIGHT", "1.0")] {
+                        let line = it.line(&name.to_lowercase()).map_or(without.to_string(), |at| format!("line{at}"));
+                        code = code.replace(name, &line);
+                    }
+                    if let Some(old) = self.kept.pipelines.pop() {
+                        gpu::free(old);
+                    }
+                    self.kept.pipelines.push(gpu::code(self.id, gpu::FOR_IMAGE, &code));
+                }
+                Err(problem) => gpu::problem(self.id, &problem),
+            }
+        }
+        let Some(code) = self.kept.pipelines.first().copied() else { return one(self.inputs[0].clone()) };
+        let mut given = vec![0.0; 2 * INPUT_ROOM];
+        for input in 0..2 {
+            if let Some(it) = self.signal(1 + input) {
+                for c in 0..it.channels.len().min(INPUT_ROOM) {
+                    given[input * INPUT_ROOM + c] = it.last(c);
+                }
+            }
+        }
+        let heard = self.numbers_buffer(&given, 0);
+        let target = self.texture(0);
+        gpu::shade(target, code, &[picture, 0, 0, 0], heard, now);
+        self.image(target)
+    }
+    /// Half as wide and high as the image is enough, as it is smoothed in the end.
+    fn distance(&mut self) -> Two {
+        use distance::*;
+        let (now, picture) = (self.now, self.picture(0));
+        if picture == 0 {
+            return one(Value::Nothing);
+        }
+        let small = ((self.size.0 / 2).max(8), (self.size.1 / 2).max(8));
+        let both = [texture_at(&mut self.kept.textures, 1, small), texture_at(&mut self.kept.textures, 2, small)];
+        let (start, step, show) = (self.pipeline(0, images::DISTANCE_START), self.pipeline(1, images::DISTANCE_STEP), self.pipeline(2, images::DISTANCE_SHOW));
+        gpu::filter(both[0], start, picture, 0, &[now[LEVEL], now[WAY]]);
+        let mut newest = 0;
+        let mut far = small.0.max(small.1).next_power_of_two() / 2;
+        while far > 0 {
+            gpu::filter(both[1 - newest], step, both[newest], 0, &[far as f32]);
+            newest = 1 - newest;
+            far /= 2;
+        }
+        let target = self.texture(0);
+        gpu::filter(target, show, both[newest], picture, now);
+        self.image(target)
     }
     /// A picture that the page makes: a file, a camera, words or an animation.
     fn from_page(&mut self) -> Two {
@@ -1139,6 +1235,10 @@ impl<'a> Work<'a> {
             }
             SHADER => self.shader(),
             SHADER_POINTS => self.shader_points(),
+            DRIFT => self.drift(),
+            SIGNAL_LINE => self.signal_line(),
+            FORMULA_MOVE => self.formula_move(),
+            DISTANCE => self.distance(),
 
             GRID => {
                 let heights = self.signal(0);
@@ -1460,11 +1560,13 @@ impl<'a> Work<'a> {
         if picture == 0 {
             return one(Value::Nothing);
         }
+        let walls = self.picture(2);
         let small = ((self.size.0 / 4).max(16), (self.size.1 / 4).max(16));
         let inks = [self.texture(0), self.texture(1)];
         let water = [texture_at(&mut self.kept.textures, 2, small), texture_at(&mut self.kept.textures, 3, small)];
-        let codes = [images::FLUID_MOVE, images::FLUID_MEASURE, images::FLUID_PRESS, images::FLUID_LEVEL, images::FLUID_CARRY, images::FLUID_INK];
-        let steps = [0, 1, 2, 3, 4, 5].map(|i| self.pipeline(i, codes[i]));
+        let flow = texture_at(&mut self.kept.textures, 4, small);
+        let codes = [images::FLUID_MOVE, images::FLUID_MEASURE, images::FLUID_PRESS, images::FLUID_LEVEL, images::FLUID_CARRY, images::FLUID_INK, images::FLUID_WALLS, images::FLUID_FLOW];
+        let steps = [0, 1, 2, 3, 4, 5, 6, 7].map(|i| self.pipeline(i, codes[i]));
         // How fast the stir moves is how far it came since the last frame.
         let place = self.signal(1).filter(|it| it.channels.len() > 1).map(|it| [it.last(0) * 0.5 + 0.5, 0.5 - it.last(1) * 0.5]);
         let at = place.unwrap_or([0.5, 0.5]);
@@ -1476,18 +1578,27 @@ impl<'a> Work<'a> {
             let fast = [(at[0] - before[0]) * aspect / dt, (at[1] - before[1]) / dt].map(|x| (x * now[fluid::STIR]).max(-3.0).min(3.0));
             let given = [dt, (-now[fluid::CALM] * dt).exp(), now[fluid::RISE], now[fluid::SWIRL], at[0], at[1], fast[0], fast[1], now[fluid::REACH].max(0.001)];
             gpu::filter(water[1], steps[0], water[0], inks[0], &given);
+            // `by` is only room for this.
+            let walled = |it: u32, by: u32, is_ink: f32| if walls != 0 {
+                gpu::filter(by, steps[6], it, walls, &[is_ink]);
+                gpu::copy(by, it);
+            };
+            walled(water[1], water[0], 0.0);
             gpu::filter(water[0], steps[1], water[1], 0, &[]);
             // An odd number of these ends in the second texture, and the last step brings it back.
             for i in 0..19 {
                 gpu::filter(water[1 - i % 2], steps[2], water[i % 2], 0, &[]);
             }
             gpu::filter(water[0], steps[3], water[1], 0, &[]);
+            walled(water[0], water[1], 0.0);
             // As much is lost in a second, whatever the frames.
             let stays = now[fluid::STAYS].max(0.0).min(1.0).powf(dt * 60.0);
             gpu::filter(inks[1], steps[4], inks[0], water[0], &[dt, stays]);
             gpu::filter(inks[0], steps[5], inks[1], picture, &[now[fluid::INK]]);
+            walled(inks[0], inks[1], 1.0);
         }
-        self.image(inks[0])
+        gpu::filter(flow, steps[7], water[0], 0, &[]);
+        [Value::Image(Image { texture: inks[0], width: self.size.0, height: self.size.1, drawn: 0 }), Value::Image(Image { texture: flow, width: small.0, height: small.1, drawn: 0 })]
     }
     /// Its memory: which texture has the average, how much moves, where across and up, and if it ran before.
     fn movement(&mut self) -> Two {

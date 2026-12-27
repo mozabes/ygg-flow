@@ -23,6 +23,9 @@ const CALLS: [(&str, usize); 21] = [
     ("sign", 1), ("min", 2), ("max", 2), ("pow", 2), ("step", 2), ("random", 1), ("noise", 1), ("mix", 3), ("clamp", 3), ("smoothstep", 3),
 ];
 
+/// How many channels of an input a formula on the graphics card can read.
+pub const INPUT_ROOM: usize = 64;
+
 struct Line {
     name: String,
     ops: Vec<Op>,
@@ -227,6 +230,57 @@ impl Formula {
 
     pub fn names(&self) -> Vec<String> {
         self.lines.iter().map(|it| it.name.clone()).collect()
+    }
+
+    /// The same math as WGSL: a `let` for each step, and `line0` and so on for the lines. The channels of A are the
+    /// first `INPUT_ROOM` numbers and those of B the next, and `others` are the words of the third input.
+    pub fn wgsl(&self, others: &[&str]) -> String {
+        let mut code = String::new();
+        let mut count = 0;
+        for (at, line) in self.lines.iter().enumerate() {
+            let mut stack: Vec<String> = Vec::new();
+            for op in &line.ops {
+                let value = match *op {
+                    Op::Number(it) => format!("f32({it:?})"),
+                    Op::Time => "time".to_string(),
+                    Op::Step | Op::Before(_) => "0.0".to_string(),
+                    Op::Input(2, it) => others[it].to_string(),
+                    Op::Input(which, channel) => format!("num({})", which * INPUT_ROOM + channel.min(INPUT_ROOM - 1)),
+                    Op::Line(it) => format!("line{it}"),
+                    Op::Negate => format!("-{}", stack.pop().unwrap_or_default()),
+                    Op::Call(call) => {
+                        let from = stack.len().saturating_sub(CALLS[call].1);
+                        let all = stack.split_off(from).join(", ");
+                        let name = match CALLS[call].0 { "log" | "pow" | "sqrt" | "random" | "noise" | "clamp" | "smoothstep" | "round" | "tan" => format!("formula_{}", CALLS[call].0), it => it.to_string() };
+                        format!("{name}({all})")
+                    }
+                    _ => {
+                        let b = stack.pop().unwrap_or_default();
+                        let a = stack.pop().unwrap_or_default();
+                        match *op {
+                            Op::Add => format!("{a} + {b}"),
+                            Op::Subtract => format!("{a} - {b}"),
+                            Op::Multiply => format!("{a} * {b}"),
+                            Op::Divide => format!("formula_part({a}, {b})"),
+                            Op::Remainder => format!("formula_rest({a}, {b})"),
+                            Op::Power => format!("formula_pow({a}, {b})"),
+                            Op::Less => format!("select(0.0, 1.0, {b} > {a})"),
+                            _ => format!("select(0.0, 1.0, {a} > {b})"),
+                        }
+                    }
+                };
+                // Numbers in a `let` aren't worked out by the compiler, which would refuse a log of 0.
+                code.push_str(&format!("  let v{count} = {value};\n"));
+                stack.push(format!("v{count}"));
+                count += 1;
+            }
+            code.push_str(&format!("  let line{at} = {};\n", stack.pop().unwrap_or("0.0".to_string())));
+        }
+        code
+    }
+    /// Where the last line with this name is.
+    pub fn line(&self, name: &str) -> Option<usize> {
+        self.lines.iter().rposition(|it| it.name == name)
     }
 
     pub fn run(&mut self, time: f32, dt: f32, input: impl Fn(usize, usize) -> f32) -> Vec<f32> {

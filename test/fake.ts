@@ -16,7 +16,7 @@ export async function openFake(given: (node: number, time: number, dt: number) =
   let onScene = (_: number[]) => {}, onMesh = (_stuff: number[], _corners: number, _triangles: number) => {};
   const env: Record<string, (...args: number[]) => number | void> = {
     gpu_texture: make, gpu_atlas: make, gpu_buffer: (_kind, at, size) => { const it = make(); buffers.set(it, new Uint8Array(memory.buffer, at, size).slice()); return it; }, gpu_pipeline: make,
-    gpu_room: make, gpu_code: make, gpu_shade: () => 1, gpu_move: () => 1,
+    gpu_room: make, gpu_code: make, gpu_shade: () => 1, gpu_move: () => 1, gpu_lines: () => {},
     gpu_write: (it) => it,
     gpu_free: (it) => { if (!live.delete(it)) throw new Error(`${it} was freed twice`); },
     host_texture: () => 0,

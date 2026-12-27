@@ -204,14 +204,21 @@ struct Behind { @builtin(position) at: vec4f, @location(0) corner: vec2f }
   return vec4f(from_around(select(way, way * vec3f(1.0, -1.0, 1.0), view.mirrored.x > 0.5), 0.0), 1.0);
 }
 
-struct Dot { @builtin(position) at: vec4f, @location(0) from_middle: vec2f, @location(1) color: vec4f, @location(2) place: vec3f }
-@vertex fn point_vertex(@builtin(vertex_index) i: u32, @location(0) at: vec4f, @location(1) color: vec4f) -> Dot {
+struct Dot { @builtin(position) at: vec4f, @location(0) from_middle: vec2f, @location(1) color: vec4f, @location(2) place: vec3f, @location(3) @interpolate(flat) long: f32 }
+@vertex fn point_vertex(@builtin(vertex_index) i: u32, @location(0) at: vec4f, @location(1) color: vec4f, @location(2) speed: vec4f) -> Dot {
   let corner = vec2f(f32(i & 1u), f32(i >> 1u)) * 2.0 - 1.0;
+  // Along its way as it is seen from here, from where it was to where it is.
+  let seen = vec2f(dot(speed.xyz, view.across.xyz), dot(speed.xyz, view.up.xyz)) * view.mirrored.z * 0.5; let r = at.w * view.color.w; let half = length(seen);
+  if half > r * 0.05 {
+    let way = (view.across.xyz * seen.x + view.up.xyz * seen.y) / half; let side = (view.up.xyz * seen.x - view.across.xyz * seen.y) / half;
+    let place = at.xyz - way * half + way * corner.x * (half + r) + side * corner.y * r;
+    return Dot(view.matrix * vec4f(place, 1.0), vec2f(corner.x * (half / r + 1.0), corner.y), color, place, half / r);
+  }
   let place = at.xyz + (view.across.xyz * corner.x + view.up.xyz * corner.y) * at.w * view.color.w;
-  return Dot(view.matrix * vec4f(place, 1.0), corner, color, place);
+  return Dot(view.matrix * vec4f(place, 1.0), corner, color, place, 0.0);
 }
 @fragment fn glow_fragment(it: Dot) -> @location(0) vec4f {
-  let far = length(it.from_middle);
+  let far = length(vec2f(max(abs(it.from_middle.x) - it.long, 0.0), it.from_middle.y));
   let clear = select(1.0, exp(-max(length(it.place - view.eye.xyz) - view.has_around.w, 0.0) * view.has_around.z), view.has_around.z > 0.0);
   return vec4f(it.color.rgb * it.color.a * (1.0 - smoothstep(0.35, 1.0, far)) * clear, 0.0);
 }
@@ -240,6 +247,28 @@ export type OnPixels = (node: number, pixels: Uint8Array, columns: number, rows:
 export type OnPoints = (node: number, points: Uint8Array) => void;
 /** What a point takes: 12 numbers. */
 const POINT = 48;
+
+/** Pieces of a line, each a rectangle with round ends. told is the size of the image, how thick they are, and the glow. */
+const LINES = `@group(0) @binding(0) var<uniform> told: vec4f;
+struct Out { @builtin(position) at: vec4f, @location(0) place: vec2f, @location(1) @interpolate(flat) ends: vec4f, @location(2) @interpolate(flat) color: vec4f }
+fn reach() -> f32 { return max(told.z * 0.5, 0.5 / told.y) + 3.0 / told.y; }
+@vertex fn vertex_main(@builtin(vertex_index) i: u32, @location(0) ends: vec4f, @location(1) color: vec4f) -> Out {
+  let corner = vec2f(f32(i & 1u), f32(i >> 1u)) * 2.0 - 1.0; let gap = ends.zw - ends.xy; let far = length(gap);
+  let way = select(vec2f(1.0, 0.0), gap / max(far, 1e-6), far > 1e-6); let out = reach() + told.w * 0.12;
+  let place = (ends.xy + ends.zw) * 0.5 + way * corner.x * (far * 0.5 + out) + vec2f(-way.y, way.x) * corner.y * out;
+  return Out(vec4f(place.x * told.y / told.x, place.y, 0.0, 1.0), place, ends, color);
+}
+@fragment fn fragment_main(it: Out) -> @location(0) vec4f {
+  let gap = it.ends.zw - it.ends.xy; let from_start = it.place - it.ends.xy;
+  let far = length(from_start - gap * clamp(dot(from_start, gap) / max(dot(gap, gap), 1e-12), 0.0, 1.0));
+  // A line that is thinner than a pixel is as wide as one, and darker.
+  let half = told.z * 0.5; let pixel = 2.0 / told.y; let thin = clamp(told.z / pixel, 0.0, 1.0);
+  let line = (1.0 - smoothstep(max(half, pixel * 0.5) - pixel * 0.5, max(half, pixel * 0.5) + pixel * 0.5, far)) * thin;
+  let edge = told.w * 0.12; let near = clamp(1.0 - max(far - half, 0.0) / max(edge, 1e-5), 0.0, 1.0);
+  let glow = select(0.0, near * near * near * 0.45 * min(told.w, 1.0), edge > 0.0);
+  let all = max(line, glow);
+  return vec4f(it.color.rgb * all, all);
+}`;
 
 /** Makes an image half as large and softer, for what is around a scene. It goes around from the right side to the left one. */
 const SOFTER = `fn color(uv: vec2f) -> vec4f {
@@ -292,6 +321,7 @@ export class Gpu {
   private shaderLayout: GPUBindGroupLayout;
   private pointsLayout: GPUBindGroupLayout;
   private nothing: GPUBuffer;
+  private linePipeline: GPURenderPipeline;
   private working = new Map<number, GPURenderPipeline | GPUComputePipeline>();
   private copyPipeline: GPURenderPipeline;
   private readPipeline: GPURenderPipeline;
@@ -333,6 +363,11 @@ export class Gpu {
       { binding: 0, visibility: COMPUTE, buffer: { hasDynamicOffset: true, minBindingSize: SLOT } }, { binding: 1, visibility: COMPUTE, sampler: {} },
       picture(2, COMPUTE), list(3, COMPUTE), list(4, COMPUTE, 'storage'), list(5, COMPUTE), list(6, COMPUTE),
     ] });
+    const lineModule = device.createShaderModule({ code: LINES }), most: GPUBlendComponent = { operation: 'max', srcFactor: 'one', dstFactor: 'one' };
+    this.linePipeline = device.createRenderPipeline({
+      layout: 'auto', primitive: { topology: 'triangle-strip' }, fragment: { module: lineModule, entryPoint: 'fragment_main', targets: [{ format: FORMAT, blend: { color: most, alpha: most } }] },
+      vertex: { module: lineModule, entryPoint: 'vertex_main', buffers: [{ arrayStride: 32, stepMode: 'instance', attributes: [0, 1].map((it) => ({ shaderLocation: it, offset: it * 16, format: 'float32x4' as const })) }] },
+    });
     this.nothing = device.createBuffer({ size: 256, usage: GPUBufferUsage.STORAGE });
     this.sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
     this.blank = device.createTexture({ size: [1, 1], format: FORMAT, usage: GPUTextureUsage.TEXTURE_BINDING }).createView();
@@ -373,7 +408,7 @@ export class Gpu {
       depthStencil: { format: 'depth24plus', depthCompare: vertex === 'around_vertex' ? 'less-equal' : 'less', depthWriteEnabled: solid },
       multisample: { count: 4 },
     });
-    const points: GPUVertexBufferLayout[] = [{ arrayStride: 48, stepMode: 'instance', attributes: [four(0, 0), four(1, 16)] }];
+    const points: GPUVertexBufferLayout[] = [{ arrayStride: 48, stepMode: 'instance', attributes: [four(0, 0), four(1, 16), four(2, 32)] }];
     const meshes: GPUVertexBufferLayout[] = [
       { arrayStride: 32, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x3' }, { shaderLocation: 2, offset: 24, format: 'float32x2' }] },
       { arrayStride: 48, stepMode: 'instance', attributes: [four(3, 0), four(4, 16), four(5, 32)] },
@@ -748,6 +783,18 @@ export class Gpu {
         pass.dispatchWorkgroups(Math.ceil(count / 64));
         pass.end();
         return 1;
+      },
+      gpu_lines: (target: number, pieces: number, count: number, width: number, glow: number) => {
+        const it = this.kept[target]!, pass = this.commands().beginRenderPass({ colorAttachments: [{ view: it.view!, loadOp: 'clear', storeOp: 'store' }] });
+        if (count) {
+          const offset = this.uniform((to) => to.set([it.texture!.width, it.texture!.height, width, glow]));
+          pass.setPipeline(this.linePipeline);
+          pass.setBindGroup(0, this.device.createBindGroup({ layout: this.linePipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: this.uniforms, offset, size: 16 } }] }));
+          pass.setVertexBuffer(0, this.kept[pieces]!.buffer!);
+          pass.draw(4, count);
+        }
+        pass.end();
+        it.drawn = (it.drawn ?? 0) + 1;
       },
       gpu_room: (kind: number, size: number) => this.keep(makeBuffer(usageOf(kind), size)),
       gpu_read_points: (number: number, node: number, count: number) => {

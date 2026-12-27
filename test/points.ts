@@ -1,4 +1,4 @@
-/** Points by shader and the inputs of Shader, on the real graphics card. The dev server has to run. */
+/** What Shader, Points by shader, Drift, Signal line, Move by formula, Distance and Fluid make, on the real graphics card. The dev server has to run. */
 import assert from 'node:assert/strict';
 import { openApp } from '../scripts/browser.ts';
 import type { Flow } from '../src/flow/types.ts';
@@ -77,6 +77,60 @@ const checks: Record<string, () => Promise<void>> = {
     const { pixels, problem } = await run(small(['shader', { code: 'fn wave(t: f32) -> f32 { return 0.5; }\nfn c(q: f32) -> f32 { return q; }\nfn color(uv: vec2f) -> vec4f { let d = wave(1.0); return vec4f(c(d)); }' }]), 1);
     assert.equal(problem, undefined);
     near(pixels[0], 0.5, 0.001, 'its color');
+  },
+  async 'Move by formula does what Feedback does with the same numbers, and shows its mistakes'() {
+    const paint = 'fn color(uv: vec2f) -> vec4f { return vec4f(uv, 0.5 + 0.5 * sin(uv.x * 9.0), 1.0); }';
+    const formula = await run(small(['shader', { code: paint }], ['formula', { code: '1.1\n7' }], ['formulaMove', { edges: 0, code: 'zoom = a1\nturn = a2\nacross = 0.05\nup = 0.02 + 0 * log(0)' }, [[1, 0], [2, 0]]]), 3);
+    // Feedback shows the frame before, which is the same here.
+    const feedback = await run(small(['shader', { code: paint }], ['feedback', { keep: 1, zoom: 1.1, turn: 7, x: 0.05, y: 0.02, exact: 1 }, [[1, 0]]]), 2);
+    formula.pixels.forEach((it, i) => near(it, feedback.pixels[i], 0.004, `number ${i}`));
+    assert.ok(formula.pixels.some((it) => it > 0.3));
+    assert.match((await run(small(['gradient', {}], ['formulaMove', { code: 'zoom = 1\nturn = nothing' }, [[1, 0]]]), 2)).problem ?? '', /^Line 2: /);
+    // Each function of a Formula, each sign, and an odd power of what is below 0.
+    const all = 'light = 0.1 * (sin(x) + cos(x) + tan(x) + abs(x) + floor(x) + ceil(x) + round(x) + fract(x) + sqrt(x) + exp(x) + log(x) + sign(x) + min(x, y) + max(x, y) + pow(x, 2) + step(x, y) + random(x) + noise(x) + mix(x, y, 0.5) + clamp(x, 1, 0) + smoothstep(0, 1, x) + (x < y) + (x > y) + x % 0.3 + x / 0 + (0 - 2) ^ 3)';
+    assert.equal((await run(small(['gradient', {}], ['formulaMove', { code: all }, [[1, 0]]]), 2)).problem, undefined);
+  },
+  async 'Distance is how far the nearest bright place is'() {
+    // One bright column at the left edge, and 1 is as far as the image is high.
+    const flow = { ...flowOf(['shader', { code: 'fn color(uv: vec2f) -> vec4f { return vec4f(vec3f(step(uv.x, 0.02)), 1.0); }' }], ['distance', { show: 1, reach: 2 }, [[1, 0]]]), width: 200, height: 100 };
+    const { pixels } = await run(flow, 2);
+    for (const x of [20, 60, 100, 180]) near(pixels[(50 * 200 + x) * 4] * 2, (x - 3) / 100, 0.03, `at ${x}`);
+  },
+  async 'water stays on its side of a wall, and the flow goes with it'() {
+    const ink = 'fn color(uv: vec2f) -> vec4f { return vec4f(1.0) * step(distance(uv, vec2f(0.25, 0.5)), 0.12); }', wall = 'fn color(uv: vec2f) -> vec4f { return vec4f(1.0) * step(abs(uv.x - 0.5), 0.06); }';
+    const right = async (isWalled: boolean) => {
+      const flow = { ...flowOf(['shader', { code: ink }], ['formula', { code: 'fract(t * 2) * 1.2 - 0.9\n0' }], ['shader', { code: wall }], ['fluid', { stays: 1, rise: 0, stir: 3, reach: 0.2 }, [[1, 0], [2, 0], isWalled ? [3, 0] : null]]), width: 160, height: 90 };
+      const { pixels } = await run(flow, 4, 90, 1 / 30);
+      let sum = 0;
+      for (let y = 0; y < 90; y++) for (let x = 95; x < 160; x++) sum += pixels[(y * 160 + x) * 4];
+      return sum;
+    };
+    const [open, walled] = [await right(false), await right(true)];
+    assert.ok(open > 100 && walled < open * 0.02, `${open} went over without a wall, and ${walled} with one`);
+  },
+  async 'Drift is carried by a flow, and a still image doesn’t move it'() {
+    const at = async (red: number) => {
+      const flow = small(['shader', { code: `fn color(uv: vec2f) -> vec4f { return vec4f(${red}, 0.5, 0.5, 1.0); }` }], ['drift', { count: 2000, life: 60, width: 0.1, depth: 0.1, out: 0, wander: 0, drag: 20, light: 1 }, [null, [1, 0]]], ['movePoints', {}, [[2, 0]]], ['render', { distance: 4, points: 20, around: 0, above: 0, opacity: 0 }, [null, null, [3, 0]]]);
+      const { pixels } = await run(flow, 4, 12);
+      let sum = 0, all = 0;
+      for (let i = 0; i < pixels.length / 4; i++) { sum += (i % 32) * pixels[4 * i + 1]; all += pixels[4 * i + 1]; }
+      return sum / all;
+    };
+    near(await at(0.5), 15.5, 0.7, 'without a flow');
+    const [right, left] = [await at(0.6), await at(0.4)];
+    assert.ok(right > 18 && left < 13, `it is carried to ${right} and ${left}`);
+  },
+  async 'Signal line draws where the signal is'() {
+    const line = (settings: object, code = '0.5\n0.5\n0.5') => run({ ...flowOf(['formula', { code }], ['signalLine', { height: 1, glow: 0, line: 0.05, ...settings }, [[1, 0]]]), width: 100, height: 100 }, 2).then(({ pixels }) => (x: number, y: number) => pixels[(y * 100 + x) * 4 + 3]);
+    // Up is from -1 to 1, so that a half is a quarter from the top.
+    const across = await line({}); near(across(50, 25), 1, 0.01, 'the line'); near(across(50, 40), 0, 0.01, 'beside it');
+    const bars = await line({ how: 3 }); near(bars(16, 40), 1, 0.01, 'a bar'); near(bars(33, 40), 0, 0.01, 'between two bars'); near(bars(16, 70), 0, 0.01, 'below it');
+    const ring = await line({ how: 1, long: 0.3 }, Array(64).fill('0.1').join('\n')); near(ring(70, 50), 1, 0.01, 'the ring'); near(ring(50, 50), 0, 0.01, 'its middle');
+  },
+  async 'points draw streaks'() {
+    const lit = async (streaks: number) => (await run({ ...flowOf(['shaderPoints', { count: 1, code: still('p.at = vec3f(0.0); p.speed = vec3f(2.0, 0.0, 0.0); p.size = 6.0;') }], ['render', { around: 0, above: 0, streaks }, [null, null, [1, 0]]]), width: 160, height: 90 }, 2)).pixels.filter((it, i) => i % 4 === 0 && it > 0.05).length;
+    const [dot, streak] = [await lit(0), await lit(0.5)];
+    assert.ok(streak > dot * 3, `${dot} places are lit, and ${streak} with a streak`);
   },
   async 'an exact Feedback loses nothing'() {
     for (const [exact, wanted] of [[1, 0.5], [0, 0.44]]) {

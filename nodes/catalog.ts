@@ -89,6 +89,9 @@ fn point(last: Point, i: u32) -> Point {
   return p;
 }`;
 
+/** What Move by formula starts with. */
+export const MOVE_FORMULA = 'zoom = 1.01 + 0.02 * far\nturn = 1.5 * sin(far * 6 - t)\nlight = 0.97';
+
 export const CATALOG: NodeKind[] = [
   // ── Sources ──
   {
@@ -459,6 +462,31 @@ export const CATALOG: NodeKind[] = [
     settings: [num('strength', 'Strength', 2, 0, 20), num('width', 'Width', 1, 0.5, 8), num('over', 'Keep the image', 0, 0, 1), color('color', 'Color', '#ffffff')],
   },
   {
+    kind: 'signalLine', label: 'Signal line', group: 'Images', about: 'Draws a sound or a spectrum: as a line, a ring, bars, or one side against the other.',
+    inputs: [{ name: 'Signal', type: 'signal' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('how', 'As', ['A line', 'A ring', 'Left against right', 'Bars', 'Bars around a ring']), num('height', 'Height', 0.5, -4, 4), num('long', 'Length', 1, 0, 2, 0.01, '1 goes from edge to edge. For a ring, it is how large it is.'),
+      num('line', 'Line', 0.004, 0.0005, 0.2, 0.0005), num('gap', 'Gap', 0.35, 0, 0.98), num('glow', 'Glow', 0.3, 0, 3), toggle('both', 'Up and down', false), color('color', 'Color', '#4fd8ff'), color('last', 'Other color', '#b06bff'),
+      num('x', 'Across', 0, -1, 1), num('y', 'Up', 0, -1, 1), num('turned', 'Turn', 0, -360, 360, 1), whole('most', 'Places at most', 512, 2, 2048),
+    ],
+  },
+  {
+    kind: 'formulaMove', label: 'Move by formula', group: 'Images', about: 'Moves each place of an image by your own math. In a loop with Feedback, it makes currents, tunnels and swirls.',
+    inputs: [{ name: 'Image', type: 'image' }, { name: 'A', type: 'signal', optional: true }, { name: 'B', type: 'signal', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      code('code', 'Formula', MOVE_FORMULA, 'Lines called zoom, turn, across, up, wide, high and light say what happens at each place. x and y go from -1 to 1, far is how far it is from the middle, and angle goes around it. a and b are the inputs, a2 is the second channel of a, and t is the time.'),
+      choice('edges', 'Past the edges', ['Empty', 'Repeat', 'Mirror'], 2),
+    ],
+  },
+  {
+    kind: 'distance', label: 'Distance', group: 'Images', about: 'How far each place is from what is bright: for glows, outlines and rings around any shape.',
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [{ name: 'Image', type: 'image' }],
+    settings: [
+      choice('show', 'Shows', ['Bright near it', 'Bright far away', 'Rings', 'The nearest color']), choice('way', 'Measures', ['Outward', 'Inward']), num('level', 'Bright from', 0.5, 0.001, 1, 0.001),
+      num('reach', 'Reach', 0.3, 0.001, 2, 0.001, '1 is as far as the image is high.'), num('rings', 'Rings', 6, 1, 60), num('move', 'Rings move', 0, -100, 100, 0.01), num('curve', 'Curve', 1, 0.1, 8),
+    ],
+  },
+  {
     kind: 'feedback', label: 'Feedback', group: 'Images', about: 'The image from the frame before. Wire a later node back into it to make a loop.',
     inputs: [{ name: 'Image', type: 'image' }, { name: 'Clear', type: 'event', optional: true }], outputs: [{ name: 'Before', type: 'image' }],
     settings: [num('keep', 'Keep', 0.95, 0, 1, 0.001), num('zoom', 'Zoom', 1.01, 0.8, 1.25, 0.001), num('turn', 'Turn', 0, -20, 20, 0.05), num('x', 'Across', 0, -0.1, 0.1, 0.001), num('y', 'Up', 0, -0.1, 0.1, 0.001), toggle('exact', 'Keeps faint traces', false, 'Else they are cleared, so that dark places get black.')],
@@ -549,8 +577,8 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
-    kind: 'fluid', label: 'Fluid', group: 'Images', about: 'An image as ink in water. A signal that moves stirs it.',
-    inputs: [{ name: 'Ink', type: 'image' }, { name: 'Stir', type: 'signal', optional: true }], outputs: [{ name: 'Image', type: 'image' }],
+    kind: 'fluid', label: 'Fluid', group: 'Images', about: 'An image as ink in water. A signal that moves stirs it, and it goes around what is bright in Walls. Flow can carry the points of Drift.',
+    inputs: [{ name: 'Ink', type: 'image' }, { name: 'Stir', type: 'signal', optional: true }, { name: 'Walls', type: 'image', optional: true }], outputs: [{ name: 'Image', type: 'image' }, { name: 'Flow', type: 'image' }],
     settings: [
       num('ink', 'New ink', 0.15, 0, 1), num('stays', 'Ink stays', 0.985, 0.8, 1, 0.001), num('rise', 'Ink rises', 1, -5, 5), num('swirl', 'Swirl', 0.4, 0, 2), num('calm', 'Calms down', 0.4, 0, 5), num('stir', 'Stir', 1, 0, 5, 0.01, 'The first two channels are a place, such as from Mouse or Pad.'), num('reach', 'Width of the stir', 0.08, 0.01, 0.5),
     ],
@@ -761,6 +789,15 @@ export const CATALOG: NodeKind[] = [
     ],
   },
   {
+    kind: 'drift', label: 'Drift', group: 'Points and meshes', about: 'Up to a million points on the graphics card that are born, are carried along, and fade.',
+    inputs: [{ name: 'From', type: 'points', optional: true }, { name: 'Flow', type: 'image', optional: true }, { name: 'Burst', type: 'event', optional: true }], outputs: [{ name: 'Points', type: 'points' }],
+    settings: [
+      whole('count', 'Points', 60000, 1, 1000000), num('life', 'Seconds they live', 4, 0.05, 60), num('width', 'Width of the start', 2, 0, 20), num('depth', 'Depth of the start', 1, 0, 20), num('out', 'Thrown out', 0.1, 0, 20),
+      num('flow', 'Follows the flow', 1, -10, 10, 0.01, 'Of Fluid, or of any image: red goes across and green goes down, and half is still.'), num('tall', 'The flow is this high', 3.3, 0.1, 40, 0.1), num('wander', 'Wander', 0.4, 0, 20), num('scale', 'Scale of that', 1, 0.05, 20),
+      num('gravity', 'Gravity', 0, -10, 10), num('drag', 'Drag', 2, 0, 20), num('size', 'Size', 0.5, 0, 20), color('young', 'Color at first', '#7fe3ff'), color('old', 'Color at the end', '#7a3dff'), num('light', 'Light', 0.4, 0, 10),
+    ],
+  },
+  {
     kind: 'joinPoints', label: 'Join points', group: 'Points and meshes', about: 'Points from several places together.',
     inputs: [{ name: 'A', type: 'points' }, { name: 'B', type: 'points', optional: true }, { name: 'C', type: 'points', optional: true }], outputs: [{ name: 'Points', type: 'points' }], settings: [],
   },
@@ -806,8 +843,8 @@ export const CATALOG: NodeKind[] = [
     settings: [num('amount', 'Amount', 1, 0, 10, 0.01, '1 is as water does it: more, the flatter you look at it.'), num('bend', 'Bent by waves', 0.3, 0, 3, 0.01, 'How far a Relief moves what is seen in it.')],
   },
   {
-    kind: 'model', label: 'Model', group: 'Points and meshes', about: 'A mesh from a glTF file.',
-    inputs: [], outputs: [{ name: 'Mesh', type: 'mesh' }], settings: [file('.glb,.gltf'), num('size', 'Size', 1.5, 0.01, 20)],
+    kind: 'model', label: 'Model', group: 'Points and meshes', about: 'A mesh from a glTF or OBJ file.',
+    inputs: [], outputs: [{ name: 'Mesh', type: 'mesh' }], settings: [file('.glb,.gltf,.obj'), num('size', 'Size', 1.5, 0.01, 20)],
   },
   {
     kind: 'extrude', label: 'Extrude', group: 'Points and meshes', about: 'Gives a shape or words a depth, with round edges.',
@@ -872,6 +909,7 @@ export const CATALOG: NodeKind[] = [
       num('fog', 'Fog', 0, 0, 2, 0.001, 'How much of what is behind comes in front of each step into the distance.'), num('fogFrom', 'Fog starts at', 2, 0, 200, 0.1),
       toggle('mirrored', 'As a mirror sees it', false, 'For Reflect: the scene upside down, without what is below the mirror.'), num('mirrorAt', 'The mirror is this high', 0, -20, 20),
       num('sharp', 'Sharpness', 1, 0.1, 1, 0.01, 'At 0.5, the picture is half as wide and high, which is four times less work.'),
+      num('streaks', 'Points are streaks', 0, 0, 2, 0.001, 'How many seconds of its way a point shows, if points add light.'),
     ],
   },
 

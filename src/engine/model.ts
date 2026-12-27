@@ -1,4 +1,47 @@
-/** Reads a glTF file's triangles: 8 numbers for each corner (place, direction, uv) and the corners of each triangle. */
+/** An OBJ file is text: places, uvs and directions, and then faces that say which of them they have. */
+function readObj(text: string) {
+  const lists: Record<string, number[][]> = { v: [], vt: [], vn: [] }, corners: number[] = [], indices: number[] = [], bare: number[] = [], known = new Map<string, number>();
+  // Counted from 1, or back from the last with a minus.
+  const pick = (list: number[][], word = '') => (word ? list[Number(word) < 0 ? list.length + Number(word) : Number(word) - 1] : undefined);
+  const add = (word: string) => {
+    const [at, uv, normal] = word.split('/'), v = pick(lists.v, at);
+    if (!v) throw new Error('This file has a face without a place.');
+    const t = pick(lists.vt, uv), n = pick(lists.vn, normal), k = corners.length / 8;
+    corners.push(v[0], v[1], v[2], n?.[0] ?? 0, n?.[1] ?? 0, n?.[2] ?? 0, t?.[0] ?? 0, 1 - (t?.[1] ?? 0));
+    if (!n) bare.push(k);
+    return k;
+  };
+  for (const line of text.replace(/\\\r?\n/g, ' ').split('\n')) {
+    const [what, ...words] = line.trim().split(/\s+/);
+    if (lists[what]) lists[what].push(words.map(Number));
+    else if (what === 'f') {
+      const all = words.map((word) => {
+        // What was counted back is another corner further down.
+        const key = word.includes('-') ? `${word} ${lists.v.length} ${lists.vt.length} ${lists.vn.length}` : word;
+        if (!known.has(key)) known.set(key, add(word));
+        return known.get(key)!;
+      });
+      for (let i = 2; i < all.length; i++) indices.push(all[0], all[i - 1], all[i]);
+    }
+  }
+  if (!indices.length) throw new Error('There are no triangles in this file.');
+  if (bare.length) {
+    // Without directions, each corner faces the way that the faces around it do.
+    const isBare = new Set(bare);
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = indices.slice(i, i + 3).map((k) => corners.slice(8 * k, 8 * k + 3)), u = b.map((x, k) => x - a[k]), v = c.map((x, k) => x - a[k]);
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      for (const k of indices.slice(i, i + 3)) if (isBare.has(k)) n.forEach((x, d) => { corners[8 * k + 3 + d] += x; });
+    }
+    for (const k of bare) {
+      const n = corners.slice(8 * k + 3, 8 * k + 6), long = Math.hypot(...n) || 1;
+      n.forEach((x, d) => { corners[8 * k + 3 + d] = x / long; });
+    }
+  }
+  return { corners: new Float32Array(corners), indices: new Uint32Array(indices) };
+}
+
+/** Reads an OBJ file's or a glTF file's triangles: 8 numbers for each corner (place, direction, uv) and the corners of each triangle. */
 export async function readModel(file: Blob): Promise<{ corners: Float32Array; indices: Uint32Array }> {
   const bytes = await file.arrayBuffer(), view = new DataView(bytes);
   let json: any, binary: ArrayBuffer | null = null;
@@ -9,7 +52,11 @@ export async function readModel(file: Blob): Promise<{ corners: Float32Array; in
       else if (kind === 0x004e4942) binary = part;
       at += 8 + size;
     }
-  } else json = JSON.parse(new TextDecoder().decode(bytes));
+  } else {
+    const text = new TextDecoder().decode(bytes);
+    if (!/^\s*\{/.test(text)) return readObj(text);
+    json = JSON.parse(text);
+  }
   if (!json?.meshes) throw new Error('There is no mesh in this file.');
   if (json.extensionsRequired?.some((it: string) => /draco|meshopt/i.test(it))) throw new Error('This file is compressed, which isn’t supported yet.');
 

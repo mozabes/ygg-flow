@@ -35,6 +35,8 @@ pub struct View {
     /// The scene as it is seen in a flat mirror, and how high that lies.
     pub mirrored: bool,
     pub mirror_at: f32,
+    /// How many seconds of its way a point shows.
+    pub streaks: f32,
 }
 
 const DEGREE: f32 = TURN / 360.0;
@@ -49,7 +51,7 @@ impl View {
             look_at: [now[render::LOOK_ACROSS], now[render::LOOK_UP], 0.0], light: now[render::LIGHT], shade: now[render::SHADE], shine: now[render::SHINE],
             color: three(render::COLOR), back: [back[0] * o, back[1] * o, back[2] * o, o], point_size: now[render::POINTS], glows: now[render::GLOW] > 0.5,
             power: now[render::POWER], shadows: now[render::SHADOWS], mirrors: now[render::MIRRORS], shows_around: now[render::BEHIND] > 0.5,
-            roll: now[render::ROLL], shadow_reach: now[render::SHADOW_REACH], fog: now[render::FOG], fog_from: now[render::FOG_FROM], mirrored: now[render::MIRRORED] > 0.5, mirror_at: now[render::MIRROR_AT],
+            roll: now[render::ROLL], shadow_reach: now[render::SHADOW_REACH], fog: now[render::FOG], fog_from: now[render::FOG_FROM], mirrored: now[render::MIRRORED] > 0.5, mirror_at: now[render::MIRROR_AT], streaks: now[render::STREAKS],
         }
     }
 
@@ -100,7 +102,7 @@ impl View {
             it.extend_from_slice(&[l.at[0], l.at[1], l.at[2], l.how, l.from[0], l.from[1], l.from[2], l.cone, l.color[0], l.color[1], l.color[2], l.reach]);
         }
         it.resize(156, 0.0);
-        it.extend_from_slice(&[(around != 0) as u32 as f32, (around != 0 && self.shows_around) as u32 as f32, self.fog, self.fog_from, self.mirrored as u32 as f32, self.mirror_at, 0.0, 0.0]);
+        it.extend_from_slice(&[(around != 0) as u32 as f32, (around != 0 && self.shows_around) as u32 as f32, self.fog, self.fog_from, self.mirrored as u32 as f32, self.mirror_at, self.streaks, 0.0]);
         it
     }
 

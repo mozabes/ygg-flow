@@ -149,6 +149,13 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'scenes.order': return !!node.inputs[8];
     case 'frames.echoes': case 'frames.fade': case 'frames.mix': return s.how === 1;
     case 'frames.angle': return s.how === 2;
+    case 'signalLine.line': return Number(s.how) < 3;
+    case 'signalLine.gap': return Number(s.how) >= 3;
+    case 'signalLine.long': case 'signalLine.both': return s.how !== 2;
+    case 'distance.rings': case 'distance.move': return s.show === 2;
+    case 'drift.width': case 'drift.depth': return !node.inputs[0];
+    case 'drift.flow': case 'drift.tall': return !!node.inputs[1];
+    case 'render.streaks': return !!node.inputs[2] && !!s.glow;
     case 'star.inside': return s.shape === 0;
     case 'shapes.thick': return s.shape === 2;
     case 'mix.amount': return s.how !== 2;

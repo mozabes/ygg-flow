@@ -447,3 +447,92 @@ pub const FLUID_CARRY: &str = "
 fn color(uv: vec2f) -> vec4f { return a(uv - b(uv).rg * vec2f(1.0 / aspect, 1.0) * n(0)) * n(1); }";
 pub const FLUID_INK: &str = "
 fn color(uv: vec2f) -> vec4f { let it = b(uv); return max(a(uv), mix(a(uv), it, n(0) * clamp(max(it.a, max(it.r, max(it.g, it.b))), 0.0, 1.0))); }";
+
+/// Nothing goes through a wall, which is what is bright in `b`.
+pub const FLUID_WALLS: &str = "
+fn color(uv: vec2f) -> vec4f { let it = b(uv); let open = 1.0 - smoothstep(0.2, 0.6, max(it.r, max(it.g, it.b))); let water = a(uv); return select(vec4f(water.rg * open, water.ba), water * open, n(0) > 0.5); }";
+/// Where the water goes, as an image: half is still, and all is one height of the image in a second.
+pub const FLUID_FLOW: &str = "
+fn color(uv: vec2f) -> vec4f { return vec4f(0.5 + 0.5 * a(uv).rg, 0.5, 1.0); }";
+
+// Distance: each place first knows itself if it is bright, and then asks others, nearer in each step, for the nearest that they know.
+pub const DISTANCE_START: &str = "
+fn color(uv: vec2f) -> vec4f { let it = a(uv); let is = max(it.r, max(it.g, it.b)) >= n(0); return select(vec4f(-9.0, -9.0, 0.0, 1.0), vec4f(uv, 0.0, 1.0), is == (n(1) < 0.5)); }";
+pub const DISTANCE_STEP: &str = "
+fn color(uv: vec2f) -> vec4f {
+  let last = vec2i(size) - 1; let here = vec2i(uv * size); var best = vec4f(-9.0, -9.0, 0.0, 1.0); var least = 1e9;
+  for (var i = 0; i < 9; i++) {
+    let it = textureLoad(image_a, clamp(here + vec2i(i % 3 - 1, i / 3 - 1) * i32(n(0)), vec2i(0), last), 0);
+    let gap = (it.xy - uv) * vec2f(aspect, 1.0); let far = dot(gap, gap);
+    if (it.x > -5.0 && far < least) { least = far; best = it; }
+  }
+  return best;
+}";
+pub const DISTANCE_SHOW: &str = "
+fn color(uv: vec2f) -> vec4f {
+  // Between four places, or the edges would have steps.
+  let whole = vec2f(textureDimensions(image_a)); let p = uv * whole - 0.5; let i = vec2i(floor(p)); let f = fract(p); let last = vec2i(whole) - 1;
+  var far = 0.0; var nearest = vec2f(-9.0); var least = 1e9;
+  for (var k = 0; k < 4; k++) {
+    let c = vec2i(k & 1, k >> 1); let it = textureLoad(image_a, clamp(i + c, vec2i(0), last), 0).xy;
+    let d = select(9.0, length((it - uv) * vec2f(aspect, 1.0)), it.x > -5.0); let part = mix(1.0 - f, f, vec2f(c));
+    far += d * part.x * part.y; if (d < least) { least = d; nearest = it; }
+  }
+  let t = clamp(far / max(n(3), 1e-4), 0.0, 1.0); let near = pow(1.0 - t, n(6));
+  switch i32(n(0)) {
+    case 1: { return vec4f(vec3f(pow(t, n(6))), 1.0); }
+    case 2: { return vec4f(vec3f((0.5 + 0.5 * cos((t * n(4) - n(5)) * 6.2831853)) * near), 1.0); }
+    case 3: { return select(vec4f(0.0), b(nearest) * near, nearest.x > -5.0); }
+    default: { return vec4f(vec3f(near), 1.0); }
+  }
+}";
+
+/// Moves each place by a formula. `LINES` are its steps, and the rest are lines of it or what they are without one.
+pub const MOVE_CODE: &str = "
+fn color(uv: vec2f) -> vec4f {
+  let x = uv.x * 2.0 - 1.0; let y = 1.0 - uv.y * 2.0; let far = length(vec2f(x * aspect, y)); let angle = atan2(y, x * aspect);
+LINES
+  let spin = radians(TURN); let c = cos(spin); let s = sin(spin); let scale = vec2f(WIDE, HIGH) * (ZOOM);
+  var p = (uv - 0.5) * vec2f(aspect, 1.0) / select(vec2f(0.01), scale, abs(scale) > vec2f(0.01));
+  p = vec2f(p.x * c - p.y * s, p.x * s + p.y * c) - vec2f(ACROSS, -(UP));
+  var at = p / vec2f(aspect, 1.0) + 0.5; var shown = 1.0;
+  EDGES
+  return max(a(at) * shown * LIGHT, vec4f(0.0));
+}
+fn formula_part(a: f32, b: f32) -> f32 { return select(a / select(b, 1.0, b == 0.0), 0.0, b == 0.0); }
+fn formula_rest(a: f32, b: f32) -> f32 { return a - b * floor(formula_part(a, b)); }
+fn formula_pow(a: f32, b: f32) -> f32 { if (a == 0.0) { return select(0.0, 1.0, b == 0.0); } let is_odd = a < 0.0 && fract(b * 0.5) != 0.0; return select(1.0, -1.0, is_odd) * pow(abs(a), b); }
+fn formula_log(a: f32) -> f32 { return log(max(a, 1e-30)); }
+fn formula_sqrt(a: f32) -> f32 { return sqrt(max(a, 0.0)); }
+fn formula_tan(a: f32) -> f32 { return formula_part(sin(a), cos(a)); }
+fn formula_round(a: f32) -> f32 { return sign(a) * floor(abs(a) + 0.5); }
+fn formula_clamp(a: f32, b: f32, c: f32) -> f32 { return min(max(a, b), c); }
+fn formula_smoothstep(a: f32, b: f32, c: f32) -> f32 { let t = formula_clamp(formula_part(c - a, b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+fn formula_random(a: f32) -> f32 { var h = bitcast<u32>(a) * 2654435769u; h = (h ^ (h >> 15u)) * 739982445u; h = (h ^ (h >> 12u)) * 695872825u; h ^= h >> 15u; return f32(h >> 8u) / 16777216.0; }
+fn formula_noise(a: f32) -> f32 { let i = floor(a); let f = a - i; let g = formula_random(i) * 2.0 - 1.0; let h = formula_random(i + 1.0) * 2.0 - 1.0; return mix(g * f, h * (f - 1.0), f * f * (3.0 - 2.0 * f)) * 2.0; }
+";
+
+/// Drift. Its settings are `num(0)` and on, in the catalog's order.
+pub const DRIFT_CODE: &str = "
+fn point(last: Point, i: u32) -> Point {
+  var p = last; let mine = random(i, 0u); let life = max(num(1), 0.01);
+  let age = fract(time / life + mine); let was = fract((time - dt) / life + mine); let turn = u32(frame);
+  let bursts = event > 0.0 && age < 0.35;
+  if (is_new || bursts || (dt > 0.0 && was > age)) {
+    let r = vec4f(random(i, turn * 5u + 1u), random(i, turn * 5u + 2u), random(i, turn * 5u + 3u), random(i, turn * 5u + 4u));
+    let up = r.x * 2.0 - 1.0; let out = sqrt(1.0 - up * up); let way = vec3f(cos(r.y * 6.2831853) * out, up, sin(r.y * 6.2831853) * out);
+    p.at = (r.zwx - 0.5) * vec3f(num(2) * select(1.0, aspect, told.coming == 0.0), num(2), num(3)); p.speed = way * num(4) * (0.4 + 0.6 * r.w);
+    if (told.coming > 0.0) { let from_ = coming(u32(r.z * told.coming)); p.at = from_.at; p.speed += from_.speed * 0.3; }
+    if (bursts) { p.speed += way * max(num(4), 0.3) * 4.0; }
+  }
+  // An image that isn't wired is empty, and that is no flow.
+  let tall = max(num(6), 0.01); let it = image(vec2f(p.at.x / (tall * aspect) + 0.5, 0.5 - p.at.y / tall));
+  let flow = (it.rg - 0.5 * it.a) * 2.0 * tall * num(5);
+  let wanted = vec3f(flow.x, -flow.y, 0.0) + curl(p.at * num(8) + vec3f(0.0, 0.0, time * 0.1)) * num(7);
+  p.speed += (wanted - p.speed) * (1.0 - exp(-dt * num(10))); p.speed.y -= num(9) * dt;
+  p.at += p.speed * dt; p.random = mine;
+  let seen = smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.6, 1.0, age));
+  p.size = num(11) * (0.6 + 0.8 * mine);
+  p.color = vec4f(mix(vec3f(num(12), num(13), num(14)), vec3f(num(15), num(16), num(17)), age), num(18) * seen);
+  return p;
+}";
