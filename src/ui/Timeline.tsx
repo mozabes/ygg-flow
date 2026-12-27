@@ -101,7 +101,7 @@ export function Timeline({ isBar, onToggle, onHeight }: Props) {
   useEffect(() => {
     if (!chosenKey) return;
     const press = (e: KeyboardEvent) => {
-      if ((e.key !== 'Delete' && e.key !== 'Backspace') || (e.target as Element).matches('input, textarea')) return;
+      if ((e.key !== 'Delete' && e.key !== 'Backspace') || (e.target as Element).closest('input, textarea, [contenteditable]')) return;
       e.stopImmediatePropagation();
       removeKey();
     };

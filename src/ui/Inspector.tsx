@@ -1,7 +1,7 @@
 import {
-  Button, CloseIcon, ColorPicker, Combobox, DiamondIcon, EditableText, FileButton, Heading, Input, LinkIcon, NumberInput, Range, Select, Stack, Switch, Text, Textarea, Tooltip,
+  Button, CloseIcon, ColorPicker, Combobox, DiamondIcon, EditableText, FileButton, FormField, Heading, Input, LinkIcon, NumberInput, Range, Select, Stack, Switch, Text, Textarea, Tooltip,
 } from '@mozabes/ygg-ui';
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, lazy, useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { CHARTS, hex, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
 import { hdrOf } from '../engine/hdr.ts';
 import * as edits from '../flow/edits.ts';
@@ -10,8 +10,10 @@ import { REPEAT, dependsOn, isFold, kindOf, nameOf, outputType, type Drive, type
 import { addFile } from './files.ts';
 import { useProblem } from './Graph.tsx';
 import { CONTROLS, Control, ControlPanel, SceneButtons } from './Controls.tsx';
+import type { CodeEditorProps } from './CodeEditor.tsx';
 import { Preview } from './Preview.tsx';
 import { useSession, useSlow } from './session.ts';
+import { hasWgsl, type WgslKind } from './codeKinds.ts';
 import styles from './Inspector.module.css';
 
 /** The settings of the node that is selected. */
@@ -204,6 +206,7 @@ function Row({ node, setting }: { node: FlowNode; setting: Setting }) {
     );
   }
   if (setting.kind === 'color') return <ColorPicker label={setting.label} swatches={SWATCHES} value={hex(value as number[])} onChange={(to) => change(rgb(to))} />;
+  if (setting.kind === 'code' && hasWgsl(node.kind)) return <CodeRow node={node} kind={node.kind} setting={setting} value={String(value)} onChange={change} />;
   if (setting.kind === 'code') {
     return (
       <Textarea
@@ -223,6 +226,19 @@ function Row({ node, setting }: { node: FlowNode; setting: Setting }) {
     );
   }
   return <Input label={setting.label} helpText={setting.help} value={String(value)} onChange={(e) => change(e.target.value)} />;
+}
+
+/** The box for code while the editor loads, and if it can't, such as without a network. */
+const PlainCode = ({ label, value, onChange }: CodeEditorProps) => <Textarea aria-label={label} rows={16} spellCheck={false} className={styles.code} value={value} onChange={(e) => onChange(e.target.value)} />;
+const CodeEditor = lazy(() => import('./CodeEditor.tsx').catch(() => ({ default: PlainCode })));
+
+function CodeRow({ node, kind, setting, value, onChange }: { node: FlowNode; kind: WgslKind; setting: Setting; value: string; onChange(to: string): void }) {
+  const it = { kind, label: setting.label, value, problem: useProblem(node.id), onChange };
+  return (
+    <FormField label={setting.label} helpText={setting.help}>
+      <div><Suspense fallback={<PlainCode {...it} />}><CodeEditor {...it} /></Suspense></div>
+    </FormField>
+  );
 }
 const SWATCHES = ['#ffffff', '#05070d', '#ff5d73', '#ffc53d', '#7be0a0', '#4cc9f0', '#b18cff'];
 

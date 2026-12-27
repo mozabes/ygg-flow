@@ -29,3 +29,13 @@
 }
 .drive > :first-child > :first-child { flex: 1; min-width: 0; }
 .code textarea { font-family: var(--ygg-font-mono); font-size: var(--ygg-font-size-x-small); white-space: pre; overflow-x: auto; }
+.editor {
+  margin-block: var(--ygg-spacing-x-small) var(--ygg-spacing-small);
+  height: 22rem;
+  min-height: 8rem;
+  resize: vertical;
+  overflow: hidden;
+  border: 1px solid var(--ygg-panel-border-color);
+  border-radius: var(--ygg-border-radius-medium);
+  background: var(--ygg-panel-background-color);
+}

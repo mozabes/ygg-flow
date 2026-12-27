@@ -956,6 +956,41 @@ steps.push(['a recording has the first frame of a clip, and a small SVG can’t 
   assert.ok(seen.svg < 3000, `${seen.svg} ms`);
 }]);
 
+steps.push(['WGSL has colors, undo of its own, and a mark where it is wrong', async () => {
+  await page.evaluate(async () => {
+    const path = '/src/flow/types.ts', { emptyFlow, newNode } = await import(path);
+    const { store } = (window as any).flow;
+    store.open({ ...emptyFlow('Code'), nodes: [newNode('shader', 1, 0, 0)] });
+    store.select([1]);
+  });
+  const code = async () => (await flow()).nodes[0].settings.code as string, at = '[contenteditable][aria-label=WGSL]';
+  await page.waitForSelector(at, { timeout: 8000 });
+  const first = await code(), colors = await page.$$eval(`${at} span`, (all) => new Set(all.map((it) => getComputedStyle(it).color)).size);
+  assert.ok(colors >= 5, `${colors} colors`);
+  await page.click(at);
+  await press('Control', 'End');
+  await page.keyboard.type('\nfn mine() -> f32 {\nreturn nothing;', { delay: 5 });
+  await press('Escape');
+  assert.ok((await code()).endsWith('fn mine() -> f32 {\n  return nothing;\n}'), await code());
+  // Halfway through, something else was wrong.
+  await page.waitForFunction(() => document.querySelector('.cm-lintRange-error')?.textContent?.includes('return'), { timeout: 5000 });
+  // Keys that do something to the graph are only letters in here.
+  await press('Control', 'a');
+  await press('Backspace');
+  assert.deepEqual([await count(), await code()], [1, '']);
+  for (let i = 0; i < 40 && (await code()) !== first; i++) await press('Control', 'z');
+  assert.equal(await code(), first);
+  // The project's undo shows here as well, and can be taken back.
+  await page.evaluate(() => { const { store } = (window as any).flow; (document.activeElement as HTMLElement).blur(); store.edit((it: any) => ({ ...it, nodes: it.nodes.map((n: any) => ({ ...n, settings: { ...n.settings, code: 'other' } })) })); });
+  await wait(60);
+  assert.equal(await page.$eval(at, (it) => it.textContent), 'other');
+  await press('Control', 'z');
+  assert.ok((await page.$eval(at, (it) => it.textContent!)).startsWith('// Called for each pixel'));
+  await press('Control', 'y');
+  assert.equal(await code(), 'other');
+  await press('Control', 'z');
+}]);
+
 let failed = 0;
 /** Where a part starts. The first one is a single long session, and the examples take as long as all the others together. */
 const STARTS = ['a new project is empty', 'live sound, without gaps', 'people are looked for on this computer, and nothing gets out', 'every example opens from its picture, and runs without a problem', 'another project starts with nothing of the one before, though its nodes have the same ids'];
