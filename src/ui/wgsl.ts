@@ -19,7 +19,7 @@ const FUNCTIONS = words(`
 `);
 
 /**
- * What each kind of node gives to its code, beside WGSL itself. `src/engine/code.ts` and `PRELUDE` in `gpu.ts` are
+ * What each kind of node gives to its code, beside WGSL itself. `src/engine/code.ts` and `src/engine/gpu/filters.ts` are
  * where these are made.
  */
 const image = (name: string) => ({ [name]: `(uv) -> vec4f, the image ${name.toUpperCase()}` });

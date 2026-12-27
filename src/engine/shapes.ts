@@ -1,6 +1,6 @@
 import { createPainter, type Painter } from 'ygg-animation-rattle';
 import { fileOf, readShape } from '../flow/shape.ts';
-import type { Gpu } from './gpu.ts';
+import type { Gpu } from './gpu/gpu.ts';
 
 interface Kept {
   texture: number;

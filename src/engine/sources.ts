@@ -6,7 +6,7 @@ import { createTextureChart, type TextureChart } from '@mozabes/ygg-charts';
 import { chartOf, readCells, type ChartData } from './chart.ts';
 import type { Font } from 'opentype.js';
 import { ownFont, readFont, svgAsDrawing, wordsAsDrawing } from './drawings.ts';
-import { FORMAT, type Gpu } from './gpu.ts';
+import { FORMAT, type Gpu } from './gpu/gpu.ts';
 import { readModel } from './model.ts';
 import { Shapes } from './shapes.ts';
 import { RATE, decodeSound, type Ear, type Sound } from './sound.ts';

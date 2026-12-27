@@ -1,4 +1,4 @@
-import type { Gpu } from './gpu.ts';
+import type { Gpu } from './gpu/gpu.ts';
 import type { Answer, LookKind, Seen } from './looker.worker.ts';
 
 const MODELS: Record<LookKind, string> = { hands: 'hands.task', body: 'body.task', people: 'people.tflite' };

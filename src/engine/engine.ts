@@ -1,7 +1,8 @@
 import { createHost } from '../../../ygg-rattle-wasm/src/host.js';
 import { forEngine, type Flow, type From } from '../flow/types.ts';
 import { spread, type Spread } from '../flow/repeat.ts';
-import { Gpu, type Memory } from './gpu.ts';
+import { Gpu } from './gpu/gpu.ts';
+import { importsOf, type Memory } from './gpu/imports.ts';
 import { Sound } from './sound.ts';
 import { Sources } from './sources.ts';
 
@@ -100,7 +101,7 @@ export class Engine {
       write: (_: number, part: Uint8Array) => console.error(new TextDecoder().decode(part).trimEnd()),
     });
     const env = {
-      ...gpu.imports(at),
+      ...importsOf(gpu, at),
       host_texture: (node: number, from: number, count: number, time: number, picture: number) =>
         sources.texture(node, at.floats(from, count).slice(), time, picture),
       host_shape: (node: number, from: number, count: number, isSmall: number) =>
