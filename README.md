@@ -2,6 +2,8 @@
 
 A node editor with a timeline, for visuals made from music, data, video and code. Every node shows what it makes. Projects are `.yggf` files, and it opens MilkDrop presets too.
 
+**[Try it at ygg-flow.mikeobrien.io](https://ygg-flow.mikeobrien.io)**, or go straight to [the editor](https://ygg-flow.mikeobrien.io/editor/). It needs a browser with WebGPU.
+
 | | | | | |
 |---|---|---|---|---|
 | ![Loom](public/examples/loom.webp) | ![Veil](public/examples/veil.webp) | ![Opal](public/examples/opal.webp) | ![Whorl](public/examples/whorl.webp) | ![Tremor](public/examples/tremor.webp) |
@@ -13,26 +15,15 @@ I had a design system ([ygg-ui](https://github.com/mozabes/ygg-ui)), an animatio
 
 It is a take on [TouchDesigner](https://derivative.ca), with plainer words. I develop on Linux, which TouchDesigner doesn't support, and I wanted something that runs in the browser first and works with the rest of my software.
 
-The engine is written in [Rattle](https://github.com/anthropics/rattle), runs as wasm and draws with WebGPU.
-
-## Running it
-
-It needs a browser with WebGPU. I use and test it in Chromium, on Linux with an AMD card.
-
-These have to be beside this folder:
-
-| | |
-|---|---|
-| `rattle` | The compiler, built |
-| `ygg-rattle-wasm` | Compiles the engine to wasm |
-| `ygg-animation`, `ygg-animation-rattle` | The player, both built |
-| `ygg-ui`, `ygg-charts` | Packed, with the versions in `package.json` |
+## Start
 
 ```sh
-npm install
-npm run dev        # http://localhost:5206, and the editor is at /editor/
-npm run build      # the whole site, as files in dist/
+git clone https://github.com/mozabes/ygg-flow && cd ygg-flow && npm start
 ```
+
+It needs Node 22.6 or newer. This installs what it uses and opens http://localhost:5206. The editor is at `/editor/`.
+
+I make and test it in Chromium, on Linux with an AMD card.
 
 ## Writing a project as text
 
@@ -80,11 +71,48 @@ bin/yggf look my.yggf --at 1,4,8
 
 ## How it works
 
-- `nodes/catalog.ts` lists the 143 kinds of nodes, for the editor and the engine both.
-- `engine/` runs a frame. Only nodes that can be seen, or lead to Screen, Speaker or Record, are run.
-- `order/` decides what runs when. `npm run prove` proves that for any graph, each node that has a place in the order comes after everything wired into it. It doesn't prove the rest of the engine, which runs the nodes in that order.
-- `src/engine/` is the browser's side: WebGPU, sound, files, camera, MIDI and recording.
-- `src/flow/` has the project, its edits and undo. `src/ui/` is the editor.
+```mermaid
+flowchart LR
+  catalog["nodes/<br>what each node is"] --> editor & engine
+  editor["src/ui/<br>the editor, in React"] -- "a project" --> order
+  subgraph wasm["Rattle, as wasm"]
+    order["order/<br>what runs when"] --> engine["engine/<br>runs one frame"]
+  end
+  browser["src/engine/sources/<br>sound, camera, files, MIDI"] --> engine
+  engine -- "what to draw" --> gpu["src/engine/gpu/<br>WebGPU"]
+  gpu --> screen["Screen, previews, video"]
+```
+
+1. **One list of nodes.** `nodes/` says what each of the 143 kinds takes, gives and can be set to. The editor draws them from it, and `scripts/generate.ts` writes the engine's half, so the two can't disagree.
+2. **Only what is needed runs.** A frame starts from what can be seen: Screen, Speaker, Record, and the previews in view. The engine runs those and whatever leads to them, and nothing else. A filter whose numbers and images didn't change isn't drawn again.
+3. **The engine decides, and the page draws.** The engine is wasm, and handles numbers: signals, points, meshes, and which passes to draw. The page has what only a browser can do. All WebGPU passes of a frame go into one command list.
+4. **Images stay on the graphics card.** A video, a camera and the `.ygga` player go straight into its textures, never over a 2D canvas.
+5. **A project is plain data.** An edit makes a new project out of the old one, which is how undo works, and the same edits serve the editor, the scripts and the text form.
+
+| | |
+|---|---|
+| `nodes/` | The kinds of nodes, a file for each group |
+| `order/` | What runs when, with its proof |
+| `engine/` | Runs a frame. `graph.rt` walks the graph, and `nodes/` has what each group does |
+| `src/engine/` | The browser's side: `gpu/` draws, `sources/` brings in sound, pictures and hands, `record.ts` makes videos |
+| `src/flow/` | The project: its edits, undo, text form, and MilkDrop presets |
+| `src/ui/` | The editor: `graph/`, `timeline/`, `inspector/` |
+| `src/landing/` | The front page, which runs the real engine and shows the editor's own graph |
+| `vendor/` | My own libraries, packed, so that a clone is enough |
+
+### Why Rattle
+
+[Rattle](https://github.com/anthropics/rattle) is a language much like Rust, in which you can also prove things about your code. It only targets x86-64 Linux, so I made [ygg-rattle-wasm](https://github.com/mozabes/ygg-rattle-wasm), which compiles it to wasm. I wanted to know how far that goes in something real, with music, 3D and a million points, and not in a demo.
+
+**What is proved:** the order in which nodes run. For any graph, a node that gets a place in the order comes after everything that is wired into it (`npm run prove`).
+
+**What isn't:** that every node which could run gets a place, which the tests check instead, and all the rest of the engine. The proof is about the source. The step from there to wasm is my own compiler, which has tests and no proof.
+
+### How fast it is
+
+Most of the examples take 3 to 8 ms a frame at 1280 × 720 on an AMD RDNA 1 card, of the 16.7 ms that there are at 60 frames a second. [docs/benchmarks.md](docs/benchmarks.md) has all of them, what was slow at first, and what helped.
+
+### Other things it does
 
 On a monitor that is in HDR, what is brighter than white shines. Screen says how bright it can get, and if the monitor shows HDR now. Record can make an HDR10 video too: PQ and BT.2020 with 10 bits, in the first of HEVC, AV1 and VP9 that the browser makes.
 
@@ -94,17 +122,35 @@ Open or drop a MilkDrop preset (`.milk`), and it becomes a project of nodes that
 
 A recording goes frame by frame from the start, so the same project makes the same video, unless it uses something live.
 
-## Checks
+## How it was made
+
+With coding agents, from the first commit on 2026-12-23. I decide what it is: the words, what a node should feel like, what to build next, and whether a picture is good enough. The agents write nearly all of the code. What keeps that honest is in this repo:
+
+- The node list that both halves are made from, and types all the way through.
+- Tests with a pretend graphics card, every node on a real one, and the editor used as a person would, with a mouse and keys.
+- A proof for the part that everything else leans on.
+- Benchmarks, written down with what was tried.
+- `yggf`, which lets an agent see the picture that it made.
+
+## Changing it
 
 ```sh
+npm start              # all that you need for the page, the editor and the shaders
 npm test               # the engine with a pretend graphics card, the edits, and damaged projects
-npm run check:all      # also types, each node on the real graphics card, and the editor. Needs `npm run dev`
-PART=1 node --experimental-strip-types test/ui.ts   # one of the five parts of the editor's checks
+npm run lint           # oxlint, oxfmt, and no line over 120 characters. `npm run format` fixes most of it
+npm run check:all      # all checks, also on the real graphics card. Needs `npm start` in another terminal
+npm run build          # the whole site, as files in dist/
 npm run examples       # writes the example projects, and `npm run pictures` their pictures
-node --experimental-strip-types test/yggf.ts     # what `yggf look` sees. Needs `npm run dev`
-npm run bench          # how long frames take. Needs `npm run dev`
-npm run prove
-node --experimental-strip-types test/drops.ts   # each preset of ygg-drop as nodes. Needs `npm run dev`
+npm run bench          # how long frames take. Needs `npm start`
+```
+
+The compiled engine, `public/engine.wasm`, is in the repo. After a change to `engine/`, `order/` or `nodes/`, it has to be made again, and the checks say so when it is old. That needs three repos beside this folder: a built `rattle`, `ygg-rattle-wasm`, and `ygg-animation-rattle`.
+
+```sh
+npm run engine         # makes it again
+npm run dev            # makes it again, and starts the page
+npm run prove          # checks the proof
+npm run vendor         # packs my libraries again, from the repos beside this folder
 ```
 
 [docs/coverage.md](docs/coverage.md) says which of TouchDesigner's operators have a counterpart, and [docs/benchmarks.md](docs/benchmarks.md) has numbers.

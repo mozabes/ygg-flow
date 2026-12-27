@@ -19,9 +19,9 @@ The most useful report is the `.yggf` file, what you did, and your browser, grap
 
 ## Checks
 
-There is no CI, because it can't build Rattle. Run them yourself, with `npm run dev` in another terminal:
+CI runs the types, the linter, the tests and the build. It has no graphics card and no Rattle, so run the rest yourself, with `npm start` in another terminal:
 
 ```bash
 npm run check:all
-npm run prove
+npm run prove       # after a change in order/
 ```
