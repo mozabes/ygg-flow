@@ -57,6 +57,7 @@ npm run build      # the whole site, as files in dist/
 | Line through points, Stamps | Flat drawings of points: a line from one to the next, or a shape at each |
 | Distance | How far each place is from what is bright, for outlines, glows and rings |
 | Drift | Up to a million points that a Fluid or any image carries along. Fluid can have walls |
+| Material by shader | Your own WGSL for what a mesh looks like and for its shape, lit by the same lights as all else |
 | Points by formula | A line of math for the place, size and color of each point: a wing, a feather, a ribbon |
 | Route, Sweep, Relief | A winding way that never ends, a shape drawn along it, and an image that raises a mesh. Together they are a canyon, a road or a tunnel. Render has fog for what is far away |
 | Reflect | Makes a mesh a mirror, such as water, of what a second Render films |
@@ -67,11 +68,13 @@ npm run build      # the whole site, as files in dist/
 
 ## How it works
 
-- `nodes/catalog.ts` lists the 142 kinds of nodes, for the editor and the engine both.
+- `nodes/catalog.ts` lists the 143 kinds of nodes, for the editor and the engine both.
 - `engine/` runs a frame. Only nodes that can be seen, or lead to Screen, Speaker or Record, are run.
 - `order/` decides what runs when. `npm run prove` proves that for any graph, each node that has a place in the order comes after everything wired into it. It doesn't prove the rest of the engine, which runs the nodes in that order.
 - `src/engine/` is the browser's side: WebGPU, sound, files, camera, MIDI and recording.
 - `src/flow/` has the project, its edits and undo. `src/ui/` is the editor.
+
+On a monitor that is in HDR, what is brighter than white shines. Screen says how bright it can get, and if the monitor shows HDR now. Record can make an HDR10 video too: PQ and BT.2020 with 10 bits, in the first of HEVC, AV1 and VP9 that the browser makes.
 
 Open or drop a MilkDrop preset (`.milk`), and it becomes a project of nodes that you can take apart: its equations are Formulas, its loop is a Feedback, its waves and shapes are points and lines, and its shaders are Shaders. Drop up to eight, and they are one project that goes from one to the next on a beat. If a preset has something that doesn't work here, such as `megabuf` or a picture of its own, a message says so.
 

@@ -89,6 +89,24 @@ fn point(last: Point, i: u32) -> Point {
   return p;
 }`;
 
+/** What Material by shader starts with. */
+export const SURFACE_SHADER = `// Called for each spot of the mesh that is seen. it has what it would look like, and what comes back is shown.
+// Leave out shape to keep the mesh as it is. x, y, z and w are the settings.
+fn shape(at: vec3f, normal: vec3f, uv: vec2f) -> vec3f {
+  return at + normal * noise(at * 2.5 + time * 0.3) * 0.25 * x;
+}
+fn surface(it: Surface) -> Surface {
+  var s = it;
+  // Bands along the relief, colored by how much they face you.
+  let bands = smoothstep(0.35, 0.65, 0.5 + 0.5 * sin(noise(it.at * 2.5 + time * 0.3) * 24.0));
+  let edge = pow(1.0 - abs(dot(it.normal, it.to_eye)), 3.0);
+  s.color = mix(vec3f(0.02, 0.05, 0.12), 0.5 + 0.5 * cos(6.2832 * (edge + vec3f(0.0, 0.33, 0.67))), bands);
+  s.rough = mix(0.6, 0.12, bands);
+  s.metal = bands;
+  s.glow = vec3f(1.0, 0.45, 0.2) * edge * (1.0 - bands) * 3.0;
+  return s;
+}`;
+
 /** What Move by formula starts with. */
 export const MOVE_FORMULA = 'zoom = 1.01 + 0.02 * far\nturn = 1.5 * sin(far * 6 - t)\nlight = 0.97';
 
@@ -876,6 +894,18 @@ export const CATALOG: NodeKind[] = [
       num('clear', 'See-through', 0, 0, 1, 0.01, 'Above 0, what is clear in its image is clear on the mesh too.')],
   },
   {
+    kind: 'shaderMaterial', label: 'Material by shader', group: 'Points and meshes', about: 'Your own WGSL for what a mesh looks like, and for its shape. It gets the light, the shadows and the reflections of Render.',
+    inputs: [
+      { name: 'Mesh', type: 'mesh' }, { name: 'A', type: 'image', optional: true }, { name: 'B', type: 'image', optional: true },
+      { name: 'Numbers', type: 'signal', optional: true }, { name: 'Spectrum', type: 'signal', optional: true }, { name: 'Wave', type: 'signal', optional: true },
+    ],
+    outputs: [{ name: 'Mesh', type: 'mesh' }],
+    settings: [
+      code('code', 'WGSL', SURFACE_SHADER, 'A Surface has color, opacity, rough, metal, glow, normal and lit, which you can change. lit goes from 1 to 0, where it has its color without any light. It also has at, its place on the mesh, place, where that is in the scene, uv, to_eye, and copy, the number of the copy. a(uv) and b(uv) read the images, and num(0), band(0.5) and wave(0.5) the signals. noise(at) and curl(at) help.'),
+      toggle('clear', 'See-through', false, 'Then opacity can be anything from 0 to 1. Without this, what is below a half is cut out.'), num('x', 'x', 0.5, -10, 10), num('y', 'y', 0, -10, 10), num('z', 'z', 0, -10, 10), num('w', 'w', 0, -10, 10),
+    ],
+  },
+  {
     kind: 'light', label: 'Light', group: 'Points and meshes', about: 'A lamp, a spot, or light from far away. It goes along with meshes into Render, up to eight of them.',
     inputs: [{ name: 'At points', type: 'points', optional: true }], outputs: [{ name: 'Mesh', type: 'mesh' }],
     settings: [
@@ -1001,7 +1031,8 @@ export const CATALOG: NodeKind[] = [
   // ── Output ──
   {
     kind: 'screen', label: 'Screen', group: 'Output', about: 'What Show puts on the whole screen.',
-    inputs: [{ name: 'Image', type: 'image' }], outputs: [], settings: [],
+    inputs: [{ name: 'Image', type: 'image' }], outputs: [],
+    settings: [toggle('hdr', 'HDR', true, 'What is brighter than white shines, on a screen that shows HDR. All else stays as it is.'), num('bright', 'Brightest', 4, 1, 20, 0.1, 'How many times as bright as white it can get.')],
   },
   {
     kind: 'speaker', label: 'Speaker', group: 'Output', about: 'Plays a sound.',
@@ -1010,7 +1041,8 @@ export const CATALOG: NodeKind[] = [
   {
     kind: 'record', label: 'Record', group: 'Output', about: 'Makes an MP4 of the whole timeline, from its start.',
     inputs: [{ name: 'Image', type: 'image' }, { name: 'Sound', type: 'signal', optional: true }], outputs: [],
-    settings: [choice('fps', 'Frames a second', ['24', '30', '60'], 2), num('quality', 'Megabits a second', 12, 1, 80, 1)],
+    settings: [choice('fps', 'Frames a second', ['24', '30', '60'], 2), num('quality', 'Megabits a second', 12, 1, 80, 1),
+      toggle('hdr', 'HDR', false, 'For players and screens that show HDR. It takes longer to make.'), num('bright', 'Brightest', 4, 1, 20, 0.1, 'How many times as bright as white it can get.')],
   },
 
   // ── Notes ──

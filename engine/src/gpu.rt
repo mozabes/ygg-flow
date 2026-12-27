@@ -17,6 +17,7 @@ mod js {
         pub safe fn gpu_clear(target: u32);
         pub unsafe fn gpu_scene(target: u32, numbers: *const f32, count: usize, around: u32);
         pub unsafe fn gpu_scene_mesh(vertices: u32, indices: u32, count: u32, copies: u32, how_many: u32, image: u32, stuff: *const f32, raised_by: u32, mirrors: u32);
+        pub unsafe fn gpu_scene_shader(code: u32, a: u32, b: u32, heard: u32, numbers: *const f32);
         pub safe fn gpu_scene_points(points: u32, count: u32, adds: bool);
         pub safe fn gpu_scene_end();
         pub safe fn gpu_read(texture: u32, node: u32, columns: u32, rows: u32, x: f32, y: f32);
@@ -36,7 +37,7 @@ mod js {
     }
 }
 
-use crate::value::Stuff;
+use crate::value::{Stuff, Shaded};
 
 pub const VERTICES: u32 = 0;
 pub const INDICES: u32 = 1;
@@ -46,6 +47,7 @@ pub const POINTS: u32 = 3;
 /// What code is for: an image from four images and three signals, or points.
 pub const FOR_IMAGE: u32 = 1;
 pub const FOR_POINTS: u32 = 2;
+pub const FOR_MESHES: u32 = 3;
 
 pub fn texture(width: u32, height: u32) -> u32 {
     js::gpu_texture(width, height)
@@ -118,6 +120,10 @@ pub fn scene(target: u32, numbers: &[f32], around: u32) {
 }
 pub fn scene_mesh(buffers: (u32, u32), count: usize, copies: u32, how_many: usize, image: u32, stuff: &Stuff, raised_by: u32, mirrors: u32) {
     unsafe { js::gpu_scene_mesh(buffers.0, buffers.1, count as u32, copies, how_many as u32, image, stuff as *const Stuff as *const f32, raised_by, mirrors) }
+}
+/// For the mesh that was told last.
+pub fn scene_shader(it: &Shaded) {
+    unsafe { js::gpu_scene_shader(it.code, it.images[0], it.images[1], it.heard, it.numbers.as_ptr()) }
 }
 pub fn scene_points(points: u32, count: usize, adds: bool) {
     js::gpu_scene_points(points, count as u32, adds);

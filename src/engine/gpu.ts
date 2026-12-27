@@ -1,6 +1,7 @@
 /** The page's half of `engine/src/gpu.rt`: it keeps the GPU's objects and does what the engine asks. */
 
-import { pointCode, shaderCode } from './code.ts';
+import { pointCode, shaderCode, surfaceCode } from './code.ts';
+import { BRIGHTER, hdrOf } from './hdr.ts';
 
 export const FORMAT: GPUTextureFormat = 'rgba16float';
 
@@ -56,19 +57,23 @@ fn raised(uv: vec2f) -> f32 {
   return (dot(textureSampleLevel(relief, image_sampler, vec2f(uv.x, 1.0 - uv.y), stuff.relief.z * 3.5).rgb, vec3f(0.3, 0.59, 0.11)) - stuff.relief.y) * stuff.relief.x;
 }
 
-struct Side { @builtin(position) at: vec4f, @location(0) place: vec3f, @location(1) normal: vec3f, @location(2) color: vec4f, @location(3) uv: vec2f }
+struct Side { @builtin(position) at: vec4f, @location(0) place: vec3f, @location(1) normal: vec3f, @location(2) color: vec4f, @location(3) uv: vec2f, @location(4) own: vec3f, @location(5) @interpolate(flat) copy: f32 }
+struct Shaped { at: vec3f, normal: vec3f }
+fn shaped(at: vec3f, normal: vec3f, uv: vec2f) -> Shaped { return Shaped(at, normal); } // own
+fn surfaced(side: Side, on_it: vec4f, normal: vec3f, mirrored: vec4f) -> vec4f { return vec4f(0.0); } // own
 @vertex fn mesh_vertex(
   @location(0) at: vec3f, @location(1) normal: vec3f, @location(2) uv: vec2f,
-  @location(3) where_to: vec4f, @location(4) scale: vec4f, @location(5) color: vec4f,
+  @location(3) where_to: vec4f, @location(4) scale: vec4f, @location(5) color: vec4f, @builtin(instance_index) copy: u32,
 ) -> Side {
+  let it = shaped(at, normal, uv);
   let c = cos(where_to.w); let s = sin(where_to.w);
   let turn = mat3x3f(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
-  let place = turn * ((at + normal * raised(uv)) * scale.xyz) + where_to.xyz;
-  return Side(view.matrix * vec4f(place, 1.0), place, turn * (normal / max(scale.xyz, vec3f(1e-5))), mix(vec4f(view.color.rgb, 1.0), color, scale.w), uv);
+  let place = turn * ((it.at + it.normal * raised(uv)) * scale.xyz) + where_to.xyz;
+  return Side(view.matrix * vec4f(place, 1.0), place, turn * (it.normal / max(scale.xyz, vec3f(1e-5))), mix(vec4f(view.color.rgb, 1.0), color, scale.w), uv, at, f32(copy));
 }
 @vertex fn shadow_vertex(@location(0) at: vec3f, @location(1) normal: vec3f, @location(2) uv: vec2f, @location(3) where_to: vec4f, @location(4) scale: vec4f) -> @builtin(position) vec4f {
   let c = cos(where_to.w); let s = sin(where_to.w);
-  let it = (at + normal * raised(uv)) * scale.xyz;
+  let own = shaped(at, normal, uv); let it = (own.at + own.normal * raised(uv)) * scale.xyz;
   return view.sun * vec4f(vec3f(c * it.x + s * it.z, it.y, c * it.z - s * it.x) + where_to.xyz, 1.0);
 }
 // How much of the Render's own light comes here.
@@ -190,8 +195,9 @@ fn foggy(color: vec3f, place: vec3f) -> vec3f {
     let spot = seen.xy / seen.w * vec2f(0.5, -0.5) + 0.5 + vec2f(dot(up, view.across.xyz), dot(up, cross(view.across.xyz, view.up.xyz)) * 1.6) * stuff.mirror.x * 0.5;
     mirrored = vec4f(textureSampleLevel(mirror_image, image_sampler, clamp(spot, vec2f(0.002), vec2f(0.998)), 0.0).rgb, stuff.relief.w);
   }
-  let shown = foggy(lit(color, side.place, normal, stuff.look, mirrored), side.place);
   if view.mirrored.x > 0.5 && side.place.y < view.mirrored.y { discard; }
+  if HAS_OWN { return surfaced(side, on_it, normal, mirrored); }
+  let shown = foggy(lit(color, side.place, normal, stuff.look, mirrored), side.place);
   return vec4f(shown * shows, shows);
 }
 struct Behind { @builtin(position) at: vec4f, @location(0) corner: vec2f }
@@ -230,18 +236,23 @@ struct Dot { @builtin(position) at: vec4f, @location(0) from_middle: vec2f, @loc
   return vec4f(foggy(lit(it.color.rgb * it.color.a, it.place, normal, vec4f(0.0), vec4f(0.0)), it.place), 1.0);
 }`;
 
-const SHOW = `@group(0) @binding(1) var smooth_sampler: sampler;
+const SHOW = `${BRIGHTER}
+@group(0) @binding(1) var smooth_sampler: sampler;
 @group(0) @binding(2) var image: texture_2d<f32>;
 @vertex fn vertex_main(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   return vec4f(f32((i << 1u) & 2u) * 2.0 - 1.0, 1.0 - f32(i & 2u) * 2.0, 0.0, 1.0);
 }
-@group(0) @binding(0) var<uniform> box: vec4f;
+struct Told { box: vec4f, peak: f32 }
+@group(0) @binding(0) var<uniform> told: Told;
 @fragment fn fragment_main(@builtin(position) at: vec4f) -> @location(0) vec4f {
-  let it = clamp(textureSampleLevel(image, smooth_sampler, (at.xy - box.xy) / box.zw, 0.0), vec4f(0.0), vec4f(1.0));
-  return vec4f(it.rgb, max(it.a, max(it.r, max(it.g, it.b))));
+  let it = textureSampleLevel(image, smooth_sampler, (at.xy - told.box.xy) / told.box.zw, 0.0); let color = brighter(it.rgb, told.peak);
+  return vec4f(color, clamp(max(it.a, max(color.r, max(color.g, color.b))), 0.0, 1.0));
 }`;
 
-interface Kept { texture?: GPUTexture; view?: GPUTextureView; buffer?: GPUBuffer; room?: number; pipeline?: GPURenderPipeline | GPUComputePipeline | null; /** Whose pipeline it is, and what is wrong with it. */ node?: number; problem?: string; /** How often a filter has drawn it. */ drawn?: number }
+/** What a person's code for a mesh is drawn with: when it is solid, its two sides when it is not, and for its shadow. */
+interface Surfaces { mesh: GPURenderPipeline; clearBacks: GPURenderPipeline; clear: GPURenderPipeline; shadow: GPURenderPipeline }
+type Pipelines = GPURenderPipeline | GPUComputePipeline | Surfaces;
+interface Kept { texture?: GPUTexture; view?: GPUTextureView; buffer?: GPUBuffer; room?: number; pipeline?: Pipelines | null; /** Whose pipeline it is, and what is wrong with it. */ node?: number; problem?: string; /** How often a filter has drawn it. */ drawn?: number }
 export interface Memory { bytes(at: number, size: number): Uint8Array<ArrayBuffer>; floats(at: number, count: number): Float32Array }
 export type OnPixels = (node: number, pixels: Uint8Array, columns: number, rows: number) => void;
 export type OnPoints = (node: number, points: Uint8Array) => void;
@@ -314,7 +325,7 @@ const usageOf = (kind: number) => [GPUBufferUsage.VERTEX, GPUBufferUsage.INDEX, 
 const SLOT = 256, SLOTS = 4096;
 /** What the numbers of a scene take: 164 of them. */
 const VIEW_SLOTS = 3;
-interface Draw { vertices: number; indices: number; count: number; copies: number; howMany: number; image: number; stuff: Float32Array; raisedBy: number; mirrors: number }
+interface Draw { vertices: number; indices: number; count: number; copies: number; howMany: number; image: number; stuff: Float32Array; raisedBy: number; mirrors: number; shaded?: { code: number; images: [number, number]; heard: number; numbers: Float32Array } }
 
 export class Gpu {
   readonly device: GPUDevice;
@@ -349,7 +360,13 @@ export class Gpu {
   private nothing: GPUBuffer;
   private linePipeline: GPURenderPipeline;
   private stampPipeline: GPURenderPipeline;
-  private working = new Map<number, GPURenderPipeline | GPUComputePipeline>();
+  private working = new Map<number, Pipelines>();
+  /** For a person's own code on a mesh. */
+  private ownLayout: GPUBindGroupLayout;
+  private surfacesOf: (module: GPUShaderModule) => Surfaces;
+  /** Canvases that can be brighter than white, and what draws on them. */
+  private wide = new WeakSet<GPUCanvasContext>();
+  private widePipeline: GPURenderPipeline;
   private copyPipeline: GPURenderPipeline;
   private readPipeline: GPURenderPipeline;
   private fitPipeline: GPURenderPipeline;
@@ -407,9 +424,7 @@ export class Gpu {
     this.fitPipeline = this.filterPipeline(FIT, FORMAT);
     this.readPipeline = this.filterPipeline(COPY, 'rgba8unorm');
     const show = device.createShaderModule({ code: SHOW });
-    this.showPipeline = device.createRenderPipeline({
-      layout: this.whole, vertex: { module: show }, fragment: { module: show, targets: [{ format: this.canvasFormat }] },
-    });
+    [this.showPipeline, this.widePipeline] = [this.canvasFormat, FORMAT].map((format) => device.createRenderPipeline({ layout: this.whole, vertex: { module: show }, fragment: { module: show, targets: [{ format }] } }));
 
     const both = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, numbers = { hasDynamicOffset: true, minBindingSize: SLOT };
     const view = { binding: 0, visibility: both, buffer: { ...numbers, minBindingSize: SLOT * VIEW_SLOTS } };
@@ -428,12 +443,15 @@ export class Gpu {
     this.imageSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'repeat' });
     this.tileSampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 8, addressModeU: 'mirror-repeat', addressModeV: 'mirror-repeat' });
     this.half = this.filterPipeline(HALF, FORMAT);
-    const module = device.createShaderModule({ code: SCENE });
+    const module = device.createShaderModule({ code: `const HAS_OWN = false;\n${SCENE}` });
+    this.ownLayout = device.createBindGroupLayout({ entries: [
+      { binding: 0, visibility: both, buffer: numbers }, { binding: 1, visibility: both, sampler: {} }, { binding: 2, visibility: both, texture: {} }, { binding: 3, visibility: both, texture: {} }, { binding: 4, visibility: both, buffer: { type: 'read-only-storage' } },
+    ] });
     const four = (shaderLocation: number, offset: number): GPUVertexAttribute => ({ shaderLocation, offset, format: 'float32x4' });
-    const scene = (vertex: string, fragment: string, buffers: GPUVertexBufferLayout[], solid: boolean, over: GPUBlendFactor = 'one', cullMode: GPUCullMode = 'none') => device.createRenderPipeline({
-      layout: device.createPipelineLayout({ bindGroupLayouts: vertex === 'mesh_vertex' ? [this.viewLayout, this.imageLayout] : [this.viewLayout] }),
-      vertex: { module, entryPoint: vertex, buffers },
-      fragment: { module, entryPoint: fragment, targets: [{
+    const scene = (vertex: string, fragment: string, buffers: GPUVertexBufferLayout[], solid: boolean, over: GPUBlendFactor = 'one', cullMode: GPUCullMode = 'none', own?: GPUShaderModule) => device.createRenderPipeline({
+      layout: device.createPipelineLayout({ bindGroupLayouts: vertex === 'mesh_vertex' ? [this.viewLayout, this.imageLayout, ...(own ? [this.ownLayout] : [])] : [this.viewLayout] }),
+      vertex: { module: own ?? module, entryPoint: vertex, buffers },
+      fragment: { module: own ?? module, entryPoint: fragment, targets: [{
         format: FORMAT, blend: solid || vertex === 'around_vertex' ? undefined : { color: { srcFactor: 'one', dstFactor: over }, alpha: { srcFactor: 'one', dstFactor: over } },
       }] },
       primitive: { topology: vertex === 'point_vertex' ? 'triangle-strip' : 'triangle-list', cullMode },
@@ -445,9 +463,14 @@ export class Gpu {
       { arrayStride: 32, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x3' }, { shaderLocation: 2, offset: 24, format: 'float32x2' }] },
       { arrayStride: 48, stepMode: 'instance', attributes: [four(3, 0), four(4, 16), four(5, 32)] },
     ];
-    this.shadowPipeline = device.createRenderPipeline({
-      layout: device.createPipelineLayout({ bindGroupLayouts: [this.shadowLayout, this.imageLayout] }), vertex: { module, entryPoint: 'shadow_vertex', buffers: meshes },
+    const shadow = (own?: GPUShaderModule) => device.createRenderPipeline({
+      layout: device.createPipelineLayout({ bindGroupLayouts: [this.shadowLayout, this.imageLayout, ...(own ? [this.ownLayout] : [])] }), vertex: { module: own ?? module, entryPoint: 'shadow_vertex', buffers: meshes },
       primitive: { topology: 'triangle-list' }, depthStencil: { format: 'depth32float', depthCompare: 'less', depthWriteEnabled: true, depthBias: 1, depthBiasSlopeScale: 1.5 },
+    });
+    this.shadowPipeline = shadow();
+    this.surfacesOf = (own) => ({
+      mesh: scene('mesh_vertex', 'mesh_fragment', meshes, true, 'one', 'none', own), clearBacks: scene('mesh_vertex', 'mesh_fragment', meshes, false, 'one-minus-src-alpha', 'front', own),
+      clear: scene('mesh_vertex', 'mesh_fragment', meshes, false, 'one-minus-src-alpha', 'back', own), shadow: shadow(own),
     });
     this.scenes = {
       mesh: scene('mesh_vertex', 'mesh_fragment', meshes, true),
@@ -507,7 +530,7 @@ export class Gpu {
     }
     const image = this.kept[around]?.view, soft = image && this.softened(image), hasShadows = numbers[41] > 0 && meshes.length > 0;
     // All numbers get their places first, as running out of them would end the pass.
-    if (this.slot + VIEW_SLOTS + meshes.length + 40 > SLOTS) this.submit();
+    if (this.slot + VIEW_SLOTS + meshes.length * 2 + 40 > SLOTS) this.submit();
     const buffer = (slots: number) => ({ buffer: this.uniforms, size: SLOT * slots }), offset = this.uniform((to) => to.set(numbers), VIEW_SLOTS);
     const draw = (pass: GPURenderPassEncoder, { vertices, indices, count, copies, howMany }: Draw) => {
       pass.setVertexBuffer(0, this.kept[vertices]!.buffer!);
@@ -528,16 +551,28 @@ export class Gpu {
       if (!group) groups.set(key, (group = this.device.createBindGroup({ layout: this.imageLayout, entries: [
         { binding: 0, resource: tiles ? this.tileSampler : this.imageSampler }, { binding: 1, resource: viewed(it.image) }, { binding: 2, resource: buffer(1) }, { binding: 3, resource: viewed(it.raisedBy) }, { binding: 4, resource: this.kept[it.mirrors]?.view ?? this.blank },
       ] })));
+      // While its code is still being checked, it looks as it would without.
+      const own = it.shaded && (this.kept[it.shaded.code]?.pipeline as Surfaces | null | undefined);
+      const mine = own && { group: this.device.createBindGroup({ layout: this.ownLayout, entries: [
+        { binding: 0, resource: buffer(1) }, { binding: 1, resource: this.tileSampler }, ...it.shaded!.images.map((image, i) => ({ binding: 2 + i, resource: this.kept[image]?.view ?? this.blank })), { binding: 4, resource: { buffer: this.kept[it.shaded!.heard]!.buffer! } },
+      ] }), at: this.uniform((to) => { to[0] = this.time; to[2] = width / height; to.set(it.shaded!.numbers, 4); }) };
       // Without its image, there is no relief.
-      return { it, group, at: this.uniform((to) => { to.set(it.stuff); if (!this.kept[it.raisedBy]?.view) to[8] = 0; if (!this.kept[it.mirrors]?.view) to[11] = 0; }) };
+      return { it, group, own, mine, at: this.uniform((to) => { to.set(it.stuff); if (!this.kept[it.raisedBy]?.view) to[8] = 0; if (!this.kept[it.mirrors]?.view) to[11] = 0; }) };
     });
     if (hasShadows) {
       this.shadow ??= this.depthMap(SHADOW);
       const pass = this.commands().beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: this.shadow, depthLoadOp: 'clear', depthStoreOp: 'store', depthClearValue: 1 } });
       pass.setPipeline(this.shadowPipeline);
+      let now = this.shadowPipeline;
       pass.setBindGroup(0, this.device.createBindGroup({ layout: this.shadowLayout, entries: [{ binding: 0, resource: buffer(VIEW_SLOTS) }] }), [offset]);
       // What glows makes no shadow, such as the bulb of a lamp.
-      for (const { it, group, at } of placed) if (!it.stuff[6] && !it.stuff[13]) { pass.setBindGroup(1, group, [at]); draw(pass, it); }
+      for (const { it, group, at, own, mine } of placed) {
+        if (it.stuff[6] || it.stuff[13]) continue;
+        if (now !== (own?.shadow ?? this.shadowPipeline)) pass.setPipeline((now = own?.shadow ?? this.shadowPipeline));
+        if (mine) pass.setBindGroup(2, mine.group, [mine.at]);
+        pass.setBindGroup(1, group, [at]);
+        draw(pass, it);
+      }
       pass.end();
     }
     const [r, g, b, a] = numbers.subarray(36, 40);
@@ -549,9 +584,11 @@ export class Gpu {
       { binding: 0, resource: buffer(VIEW_SLOTS) }, { binding: 1, resource: hasShadows ? this.shadow! : this.noShadow }, { binding: 2, resource: this.shadowSampler },
       { binding: 3, resource: soft ?? this.blank }, { binding: 4, resource: this.aroundSampler },
     ] }), [offset]);
-    if (meshes.length) pass.setPipeline(this.scenes.mesh);
-    for (const { it, group, at } of placed) {
+    let now: GPURenderPipeline | null = null;
+    for (const { it, group, at, own, mine } of placed) {
       if (it.stuff[13] > 0) continue;
+      if (now !== (own ?? this.scenes).mesh) pass.setPipeline((now = (own ?? this.scenes).mesh));
+      if (mine) pass.setBindGroup(2, mine.group, [mine.at]);
       pass.setBindGroup(1, group, [at]);
       draw(pass, it);
     }
@@ -561,10 +598,11 @@ export class Gpu {
     }
     // What is see-through comes after all that may be behind it.
     const clear = placed.filter(({ it }) => it.stuff[13] > 0);
-    for (const { it, group, at } of clear) {
+    for (const { it, group, at, own, mine } of clear) {
+      if (mine) pass.setBindGroup(2, mine.group, [mine.at]);
       pass.setBindGroup(1, group, [at]);
       // The side that is turned away is behind the other one.
-      for (const side of [this.scenes.clearBacks, this.scenes.clear]) {
+      for (const side of [(own ?? this.scenes).clearBacks, (own ?? this.scenes).clear]) {
         pass.setPipeline(side);
         draw(pass, it);
       }
@@ -659,7 +697,7 @@ export class Gpu {
   }
 
   /** Code of a node, which the browser checks while the last code that worked goes on. */
-  private codeOf(node: number, code: string, linesBefore: number, make: (module: GPUShaderModule) => GPURenderPipeline | GPUComputePipeline): number {
+  private codeOf(node: number, code: string, linesBefore: number, make: (module: GPUShaderModule) => Pipelines): number {
     const it: Kept = { pipeline: this.working.get(node) ?? null, node }, number = this.keep(it);
     this.device.pushErrorScope('validation');
     const module = this.device.createShaderModule({ code });
@@ -681,20 +719,20 @@ export class Gpu {
     return number;
   }
 
-  /** Shows a texture on a canvas, over all of it. */
-  show(number: number, context: GPUCanvasContext) {
+  /** Shows a texture on a canvas, over all of it. `peak` is how many times as bright as white it can get, if the canvas can. */
+  show(number: number, context: GPUCanvasContext, peak = 1) {
     const { width, height } = context.canvas;
     const target = context.getCurrentTexture().createView();
     // A canvas may be wider or higher than the picture, which then keeps its shape in the middle of it.
     const picture = this.kept[number]?.texture, scale = picture ? Math.min(width / picture.width, height / picture.height) : 1;
     let [w, h] = picture ? [picture.width * scale, picture.height * scale] : [width, height];
     if (Math.abs(w - width) <= 2 && Math.abs(h - height) <= 2) [w, h] = [width, height];
-    const box = [(width - w) / 2, (height - h) / 2, w, h] as const;
-    const offset = this.uniform((to) => to.set(box));
+    const isWide = this.wide.has(context), box = [(width - w) / 2, (height - h) / 2, w, h] as const;
+    const offset = this.uniform((to) => { to.set(box); to[4] = isWide ? peak : 1; });
     const pass = this.commands().beginRenderPass({ colorAttachments: [{ view: target, loadOp: 'clear', storeOp: 'store' }] });
     if (this.kept[number]?.view) {
       pass.setViewport(...box, 0, 1);
-      pass.setPipeline(this.showPipeline);
+      pass.setPipeline(isWide ? this.widePipeline : this.showPipeline);
       pass.setBindGroup(0, this.device.createBindGroup({ layout: this.layout, entries: [
         { binding: 0, resource: { buffer: this.uniforms, size: SLOT } }, { binding: 1, resource: this.sampler },
         { binding: 2, resource: this.kept[number]!.view! }, { binding: 3, resource: this.blank },
@@ -705,8 +743,20 @@ export class Gpu {
   }
   openCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): GPUCanvasContext {
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
-    context.configure({ device: this.device, format: this.canvasFormat, alphaMode: 'premultiplied' });
+    this.configure(context, false);
     return context;
+  }
+  configure(context: GPUCanvasContext, isWide: boolean, usage?: number) {
+    context.configure({ device: this.device, format: isWide ? FORMAT : this.canvasFormat, alphaMode: 'premultiplied', usage, ...(isWide && { toneMapping: { mode: 'extended' } }) });
+    if (isWide) this.wide.add(context);
+    else this.wide.delete(context);
+  }
+  /** The same for a canvas that shows the result: it follows the screen that its window is on, which can start or stop to show HDR. */
+  openScreen(canvas: HTMLCanvasElement, view: Window = window) {
+    const context = canvas.getContext('webgpu') as GPUCanvasContext, media = hdrOf(view), set = () => this.configure(context, media.matches);
+    set();
+    media.addEventListener('change', set);
+    return { canvas, context, close: () => media.removeEventListener('change', set) };
   }
 
   /**
@@ -777,6 +827,10 @@ export class Gpu {
       gpu_pipeline: (node: number, at: number, size: number) =>
         this.codeOf(node, PRELUDE + text(at, size), PRELUDE_LINES, (module) => this.filterPipeline('', FORMAT, module)),
       gpu_code: (node: number, what: number, at: number, size: number) => {
+        if (what === 3) {
+          const { code, before } = surfaceCode(`const HAS_OWN = true;\n${SCENE}`, text(at, size));
+          return this.codeOf(node, code, before, (module) => this.surfacesOf(module));
+        }
         const { code, before } = what === 2 ? pointCode(text(at, size)) : shaderCode(PRELUDE, text(at, size));
         const layout = this.device.createPipelineLayout({ bindGroupLayouts: [what === 2 ? this.pointsLayout : this.shaderLayout] });
         return this.codeOf(node, code, before, (module) => (what === 2 ? this.device.createComputePipeline({ layout, compute: { module, entryPoint: 'points_main' } }) : this.filterPipeline('', FORMAT, module, layout)));
@@ -874,6 +928,7 @@ export class Gpu {
       gpu_scene_mesh: (vertices: number, indices: number, count: number, copies: number, howMany: number, image: number, stuff: number, raisedBy: number, mirrors: number) => {
         this.scene!.meshes.push({ vertices, indices, count, copies, howMany, image, stuff: memory.floats(stuff, 16).slice(), raisedBy, mirrors });
       },
+      gpu_scene_shader: (code: number, a: number, b: number, heard: number, at: number) => { this.scene!.meshes.at(-1)!.shaded = { code, images: [a, b], heard, numbers: memory.floats(at, 4).slice() }; },
       gpu_scene_points: (buffer: number, count: number, adds: number) => {
         this.scene!.points = { buffer, count, adds: !!adds };
       },

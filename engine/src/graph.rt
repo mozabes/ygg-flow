@@ -7,7 +7,7 @@ use crate::scene::{self, View};
 use crate::outlines::{self, Morph};
 use crate::shape::{self, Copies, Layer, Paint, Part, Repeat, Shape, Single, Trim};
 use crate::signals::{self, Memory};
-use crate::value::{Cloud, Image, Mesh, Point, Signal, Table, Value};
+use crate::value::{Cloud, Image, Mesh, Point, Shaded, Signal, Table, Value};
 use crate::{gpu, images, lines, maths, meshes, points};
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -1383,6 +1383,15 @@ impl<'a> Work<'a> {
             },
             MATERIAL => match self.mesh(0) {
                 Some(it) => one(Value::Mesh(Rc::new(meshes::made_of(now, &it)))),
+                None => one(Value::Nothing),
+            },
+            SHADER_MATERIAL => match self.mesh(0) {
+                Some(it) => {
+                    use shader_material::*;
+                    let code = self.own_code(gpu::FOR_MESHES, &words[CODE]);
+                    let shaded = Shaded { code, images: [self.picture(1), self.picture(2)], heard: self.heard_buffer(3, 0), numbers: [now[X], now[Y], now[Z], now[W]] };
+                    one(Value::Mesh(Rc::new(meshes::shaded(&it, shaded, now[CLEAR] > 0.5))))
+                }
                 None => one(Value::Nothing),
             },
             LIGHT => one(Value::Mesh(Rc::new(meshes::light(now, self.points(0).as_ref().map(|it| it.as_slice()))))),

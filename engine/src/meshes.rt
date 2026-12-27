@@ -3,7 +3,7 @@
 use crate::kinds::*;
 use crate::maths::{self, TURN, Vec3, cross, minus, unit};
 use crate::scene::LIGHTS;
-use crate::value::{Copy1, Geometry, Light, Mesh, ONE, PLAIN, Part, Point, Stuff, Vertex};
+use crate::value::{Copy1, Geometry, Light, Mesh, ONE, PLAIN, Part, Point, Stuff, Vertex, Shaded};
 use crate::points::{Near, Place};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -438,6 +438,13 @@ pub fn made_of(now: &[f32], mesh: &Mesh) -> Mesh {
     let c = material::COLOR;
     let stuff = Stuff { color: [now[c], now[c + 1], now[c + 2]], own: now[material::OWN], rough: now[material::ROUGH], metal: now[material::METAL], glow: now[material::GLOW], clear: now[material::CLEAR], is_set: 1.0, ..PLAIN };
     Mesh { parts: mesh.parts.iter().map(|it| Part { stuff: Stuff { color: stuff.color, own: stuff.own, rough: stuff.rough, metal: stuff.metal, glow: stuff.glow, clear: stuff.clear, is_set: 1.0, ..it.stuff }, ..it.clone() }).collect(), lights: mesh.lights.clone() }
+}
+
+/// With a person's own code. Any clearness at all makes it one that is drawn after the others.
+pub fn shaded(mesh: &Mesh, it: Shaded, is_clear: bool) -> Mesh {
+    let least = if is_clear { 1e-6 } else { 0.0 };
+    let parts = mesh.parts.iter().map(|part| Part { shaded: Some(it), stuff: Stuff { clear: part.stuff.clear.max(least), ..part.stuff }, ..part.clone() }).collect();
+    Mesh { parts, lights: mesh.lights.clone() }
 }
 
 /// A light with a small bulb to see it by, or one at each of the first points in their colors.

@@ -14,9 +14,9 @@ export function OutputWindow({ window: other, onClose }: { window: Window; onClo
     document.body.style.cssText = 'margin: 0; background: black; overflow: hidden;';
     canvas.style.cssText = 'display: block; width: 100vw; height: 100vh; object-fit: contain;';
     document.body.replaceChildren(canvas);
-    const it = { canvas, context: engine.gpu.openCanvas(canvas) };
+    const it = engine.gpu.openScreen(canvas, other);
     screens.add(it);
-    const stop = () => void screens.delete(it);
+    const stop = () => { it.close(); screens.delete(it); };
     other.addEventListener('pagehide', stop);
     canvas.onpointermove = (e) => {
       // The picture keeps its shape, with black beside it.

@@ -65,7 +65,7 @@ export function Picture({ session, className }: { session: Session; className?: 
   const canvas = useRef<HTMLCanvasElement>(null);
   const width = useStore(session.store, (it) => it.flow.width), height = useStore(session.store, (it) => it.flow.height);
   useEffect(() => {
-    const element = canvas.current!, it = { canvas: element, context: session.engine.gpu.openCanvas(element) };
+    const element = canvas.current!, it = session.engine.gpu.openScreen(element);
     session.screens.add(it);
     const move = (e: PointerEvent) => {
       const at = element.getBoundingClientRect(), k = Math.max(at.width / width, at.height / height), { mouse } = session.engine.sources.inputs;
@@ -73,7 +73,7 @@ export function Picture({ session, className }: { session: Session; className?: 
       mouse.y = -((e.clientY - at.top - at.height / 2) / (height * k)) * 2;
     };
     addEventListener('pointermove', move);
-    return () => { session.screens.delete(it); removeEventListener('pointermove', move); };
+    return () => { it.close(); session.screens.delete(it); removeEventListener('pointermove', move); };
   }, [session, width, height]);
   return <canvas ref={canvas} width={width} height={height} className={className} aria-hidden="true" />;
 }

@@ -14,6 +14,7 @@ import './paper.ts';
 import './slow-glass.ts';
 import './slipstream.ts';
 import './undertow.ts';
+import './ember.ts';
 
 type Ref = number | [number, number];
 const from = (it: Ref) => (typeof it === 'number' ? { node: it, output: 0 } : { node: it[0], output: it[1] });
@@ -744,6 +745,7 @@ list.push({ file: 'slow-glass.yggf', name: 'Slow glass', about: 'You in sheets o
 list.push({ file: 'slipstream.yggf', name: 'Slipstream', about: 'Follow a bird down a canyon, while the music changes the colors.', ...(existsSync('public/examples/slipstream.webp') && { picture: 'slipstream.webp' }) });
 // `npm run drops -- public/examples black-hole kaleido tube` makes these out of presets of ygg-drop.
 list.push({ file: 'undertow.yggf', name: 'Undertow', about: 'The sound as a ring, in a current that it moves itself.', ...(existsSync('public/examples/undertow.webp') && { picture: 'undertow.webp' }) });
+list.push({ file: 'ember.yggf', name: 'Ember', about: 'Cooling rock with a material of its own. Its cracks shine on an HDR screen.', ...(existsSync('public/examples/ember.webp') && { picture: 'ember.webp' }) });
 list.push({ file: 'black-hole.yggf', name: 'Black hole', about: 'Light that bends around it. Each ring of its disc is one pitch of the music.', ...(existsSync('public/examples/black-hole.webp') && { picture: 'black-hole.webp' }) });
 list.push({ file: 'kaleido.yggf', name: 'Kaleido', about: 'A loop of paint, seen in a kaleidoscope.', ...(existsSync('public/examples/kaleido.webp') && { picture: 'kaleido.webp' }) });
 list.push({ file: 'tube.yggf', name: 'Tube', about: 'A ring of sound that sinks into a tunnel.', ...(existsSync('public/examples/tube.webp') && { picture: 'tube.webp' }) });

@@ -243,6 +243,12 @@
   "picture": "undertow.webp"
  },
  {
+  "file": "ember.yggf",
+  "name": "Ember",
+  "about": "Cooling rock with a material of its own. Its cracks shine on an HDR screen.",
+  "picture": "ember.webp"
+ },
+ {
   "file": "black-hole.yggf",
   "name": "Black hole",
   "about": "Light that bends around it. Each ring of its disc is one pitch of the music.",

@@ -13,9 +13,9 @@ export function Output({ isShow, isBackdrop, onShow }: { isShow?: boolean; isBac
   const [size, setSize] = useState([0, 0]);
 
   useEffect(() => {
-    const it = { canvas: canvas.current!, context: engine.gpu.openCanvas(canvas.current!) };
+    const it = engine.gpu.openScreen(canvas.current!);
     session.screens.add(it);
-    return () => void session.screens.delete(it);
+    return () => { it.close(); session.screens.delete(it); };
   }, [session, engine]);
   useEffect(() => {
     const watch = new ResizeObserver(([it]) => {

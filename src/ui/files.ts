@@ -144,7 +144,7 @@ export interface Example { file: string; name: string; about: string; picture?: 
 export const examples = async (): Promise<Example[]> => (await fetch('./examples/list.json')).json();
 /** What the Examples dialog shows, in this order. An example that isn't here still opens with `?example=`. */
 export const SECTIONS: { name: string; examples: string[] }[] = [
-  { name: 'Showcase', examples: ['opal', 'veil', 'tremor', 'loom', 'whorl', 'moss', 'paper', 'slipstream', 'poster', 'undertow'] },
+  { name: 'Showcase', examples: ['opal', 'veil', 'tremor', 'loom', 'whorl', 'moss', 'paper', 'slipstream', 'poster', 'undertow', 'ember'] },
   { name: 'Camera', examples: ['hands', 'echoes', 'camera'] },
   { name: 'Ygg Animation', examples: ['living-room', 'animation'] },
   { name: 'From ygg-drop', examples: ['black-hole', 'kaleido', 'tube'] },

@@ -120,6 +120,32 @@ const checks: Record<string, () => Promise<void>> = {
     const [right, left] = [await at(0.6), await at(0.4)];
     assert.ok(right > 18 && left < 13, `it is carried to ${right} and ${left}`);
   },
+  async 'Material by shader says what a mesh looks like, and its shape'() {
+    // The middle of a picture that a box or a ball fills, without any light.
+    const middle = async (body: string, settings = {}, { more = [], inputs = [], before = '', shape = 0 }: { more?: Parameters<typeof flowOf>; inputs?: any[]; before?: string; shape?: number } = {}) => {
+      const code = `${before}\nfn surface(it: Surface) -> Surface { var s = it; s.lit = 0.0; ${body} return s; }`;
+      const flow = small(['shapes', { shape, width: 2, height: 2, depth: 2 }], ['shaderMaterial', { code, ...settings }, [[1, 0], ...inputs]], ['render', { back: [0, 0, 0], around: 0, above: 0 }, [[2, 0]]], ...more);
+      const it = await run(flow, 3, 3);
+      assert.equal((await run(flow, 2, 1)).problem ?? '', '');
+      return { at: it.pixels.slice((8 * 32 + 16) * 4, (8 * 32 + 16) * 4 + 4), lit: it.pixels.filter((v, i) => i % 4 === 0 && v > 0.1).length };
+    };
+    near((await middle('s.color = vec3f(0.25, 3.0, x);')).at[1], 3, 0.01, 'brighter than white');
+    near((await middle('s.color = vec3f(num(0), wave(0.0), band(0.0));', {}, { more: [['formula', { code: '0.4' }], ['formula', { code: '0.7' }]], inputs: [null, null, [4, 0], [5, 0]] })).at[2], 0.7, 0.01, 'the spectrum');
+    near((await middle('s.color = a(vec2f(0.5)).rgb;', {}, { more: [['shader', { code: 'fn color(uv: vec2f) -> vec4f { return vec4f(0.1, 0.6, 0.3, 1.0); }' }]], inputs: [[4, 0]] })).at[1], 0.6, 0.01, 'an image');
+    // What is below a half is cut out. When it is see-through, it is as clear as it says.
+    assert.equal((await middle('s.opacity = 0.4;')).lit, 0);
+    near((await middle('s.color = vec3f(1.0); s.opacity = 0.5;', { clear: 1 })).at[0], 0.75, 0.02, 'two sides at a half');
+    // Names that the scene has too, in a function, a constant and a local.
+    near((await middle('let view = ray(0.2); s.color = vec3f(view + image);', {}, { before: 'const image = 0.1; fn ray(lit: f32) -> f32 { return lit * 2.0; }' })).at[0], 0.5, 0.01, 'its own names');
+    const [plain, wide] = [await middle('s.color = vec3f(1.0);'), await middle('s.color = vec3f(1.0);', {}, { before: 'fn shape(at: vec3f, normal: vec3f, uv: vec2f) -> vec3f { return at * vec3f(0.4, 1.0, 1.0); }' })];
+    assert.ok(wide.lit < plain.lit * 0.7, `${wide.lit} is narrower than ${plain.lit}`);
+    // A shape that doesn't change it is lit as if it weren't there.
+    const lit = async (shape: string) => (await run(small(['shapes', { width: 2, height: 2, depth: 2 }], ['shaderMaterial', { code: `${shape} fn surface(it: Surface) -> Surface { return it; }` }, [[1, 0]]], ['render', { shadows: 1 }, [[2, 0]]]), 3, 3)).pixels;
+    const [without, same] = [await lit(''), await lit('fn shape(at: vec3f, normal: vec3f, uv: vec2f) -> vec3f { return at; }')];
+    without.forEach((v, i) => near(same[i], v, 0.04, `number ${i}`));
+    const { problem } = await run(small(['shapes', {}], ['shaderMaterial', { code: 'fn surface(it: Surface) -> Surface {\n  return nothing;\n}' }, [[1, 0]]], ['render', {}, [[2, 0]]]), 2, 2);
+    assert.match(problem ?? '', /^Line 2: /);
+  },
   async 'Signal line draws where the signal is'() {
     const line = (settings: object, code = '0.5\n0.5\n0.5') => run({ ...flowOf(['formula', { code }], ['signalLine', { height: 1, glow: 0, line: 0.05, ...settings }, [[1, 0]]]), width: 100, height: 100 }, 2).then(({ pixels }) => (x: number, y: number) => pixels[(y * 100 + x) * 4 + 3]);
     // Up is from -1 to 1, so that a half is a quarter from the top.

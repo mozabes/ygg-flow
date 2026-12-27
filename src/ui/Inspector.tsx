@@ -1,8 +1,9 @@
 import {
   Button, CloseIcon, ColorPicker, Combobox, DiamondIcon, EditableText, FileButton, Heading, Input, LinkIcon, NumberInput, Range, Select, Stack, Switch, Text, Textarea, Tooltip,
 } from '@mozabes/ygg-ui';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { CHARTS, hex, rgb, slotOf, type Setting } from '../../nodes/catalog.ts';
+import { hdrOf } from '../engine/hdr.ts';
 import * as edits from '../flow/edits.ts';
 import { useStore } from '../flow/store.ts';
 import { REPEAT, dependsOn, isFold, kindOf, nameOf, outputType, type Drive, type FlowNode, type SettingValue } from '../flow/types.ts';
@@ -78,6 +79,7 @@ function NodeSettings({ node, onRecord, hidesPreviews }: { node: FlowNode; onRec
       {!CONTROLS.has(node.kind) && kind.outputs.length > 0 && !hidesPreviews && <PreviewSwitch node={node} />}
       {problem && <Text size="small" tone="danger" role="alert">{problem}</Text>}
       {node.kind === 'record' && <Button variant="primary" onClick={() => onRecord(node.id)}>Record</Button>}
+      {node.kind === 'screen' && !!(node.settings.hdr ?? 1) && <HdrState />}
       {node.kind === 'scenes' && <SceneButtons node={node} />}
       {node.kind === 'time' && <TapTempo node={node} />}
       {node.kind === 'window' && <Button onClick={() => void session.engine.sources.chooseWindow(node.id)}>Choose a window</Button>}
@@ -92,6 +94,12 @@ function NodeSettings({ node, onRecord, hidesPreviews }: { node: FlowNode; onRec
 function PreviewSwitch({ node }: { node: FlowNode }) {
   const { store } = useSession();
   return <Switch label="Preview" checked={!node.hidesPreview} onChange={(e) => { const hides = !e.currentTarget.checked; store.edit((it) => edits.change(it, node.id, { hidesPreview: hides || undefined })); }} />;
+}
+
+/** If the monitor that this window is on shows HDR now. The system decides that, not this page. */
+function HdrState() {
+  const isOn = useSyncExternalStore((it) => { const media = hdrOf(window); media.addEventListener('change', it); return () => media.removeEventListener('change', it); }, () => hdrOf(window).matches);
+  return <Text size="small" tone="muted">{isOn ? 'This monitor shows HDR now.' : 'This monitor isn’t showing HDR now, so white is the brightest here. HDR is turned on in the display settings of your system.'}</Text>;
 }
 
 function ChooseTab({ node }: { node: number }) {
@@ -139,6 +147,7 @@ function isUsed(node: FlowNode, it: Setting): boolean {
     case 'light.reach': case 'light.bulb': return s.how !== 2;
     case 'light.x': case 'light.y': case 'light.z': return !node.inputs[0];
     case 'material.color': return !!s.own;
+    case 'screen.bright': case 'record.bright': return !!s.hdr;
     case 'render.behind': return !!node.inputs[3];
     case 'render.shadowReach': return Number(s.shadows) > 0 || node.drives.some((d) => d.key === 'shadows');
     case 'render.fogFrom': return Number(s.fog) > 0 || node.drives.some((d) => d.key === 'fog');

@@ -182,6 +182,15 @@ pub struct Light {
     pub reach: f32,
 }
 
+/// A person's own code for a mesh, and what it reads.
+#[derive(Clone, Copy)]
+pub struct Shaded {
+    pub code: u32,
+    pub images: [u32; 2],
+    pub heard: u32,
+    pub numbers: [f32; 4],
+}
+
 #[derive(Clone)]
 pub struct Part {
     pub geometry: Rc<Geometry>,
@@ -192,12 +201,13 @@ pub struct Part {
     pub raised_by: u32,
     /// The texture with what it mirrors, or 0.
     pub mirrors: u32,
+    pub shaded: Option<Shaded>,
     pub stuff: Stuff,
 }
 
 impl Part {
     pub fn of(geometry: Geometry) -> Part {
-        Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]), image: 0, raised_by: 0, mirrors: 0, stuff: PLAIN }
+        Part { geometry: Rc::new(geometry), copies: Rc::new(vec![ONE]), image: 0, raised_by: 0, mirrors: 0, shaded: None, stuff: PLAIN }
     }
 }
 

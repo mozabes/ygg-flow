@@ -1,3 +1,4 @@
+import { KINDS, slotOf } from '../../nodes/catalog.ts';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Engine, Summary } from '../engine/engine.ts';
 import { RATE } from '../engine/sound.ts';
@@ -23,6 +24,7 @@ export interface Preview {
 }
 /** Charts and tables may take this many ms of a frame. With very many of them, each one is drawn less often. */
 const FOR_CHARTS = 4;
+const [HDR, BRIGHT] = ['hdr', 'bright'].map((key) => slotOf(KINDS.get('screen')!, key));
 
 /** Runs the project: the clock, the frames, and what is drawn where. */
 export class Session {
@@ -96,7 +98,8 @@ export class Session {
     engine.sources.isPlaying = this.isPlaying;
     engine.run([...wanted], this.time, dt);
     const shown = screen ? engine.imageInto(screen.id) : 0;
-    for (const it of this.screens) engine.gpu.show(shown, it.context);
+    const peak = screen && engine.setting(screen.id, HDR) > 0.5 ? engine.setting(screen.id, BRIGHT) : 1;
+    for (const it of this.screens) engine.gpu.show(shown, it.context, peak);
 
     // Half of the pictures in each frame.
     this.count++;
