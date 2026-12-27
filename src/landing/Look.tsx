@@ -113,7 +113,7 @@ export function Look({ isLoud, onLoud }: Sound) {
         data-inside={isInside || undefined}
       >
         {live === 'none' ? (
-          <img src={`./examples/${shown.file}.webp`} alt="" className="film-picture" />
+          <img src="./still.webp" alt="" className="film-picture" />
         ) : (
           session && <Picture session={session} className="film-picture" />
         )}

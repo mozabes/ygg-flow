@@ -1,6 +1,7 @@
 import { Button, Grid, Heading, MediaTile, Text } from '@mozabes/ygg-ui';
 import { useCallback, useEffect, useState } from 'react';
 import { CATALOG } from '../../nodes/catalog.ts';
+import { Credits } from '../Credits.tsx';
 import { examples, type Example } from '../ui/files.ts';
 import { Look } from './Look.tsx';
 import { Story } from './Story.tsx';
@@ -89,6 +90,10 @@ export function Landing() {
           Open the editor
         </Button>
       </section>
+
+      <div className="page credits">
+        <Credits />
+      </div>
     </main>
   );
 }

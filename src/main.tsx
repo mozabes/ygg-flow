@@ -7,6 +7,7 @@ import { Engine } from './engine/engine.ts';
 import { Store } from './flow/store.ts';
 import { App } from './ui/App.tsx';
 import * as files from './ui/files.ts';
+import { NoWebGpu } from './ui/NoWebGpu.tsx';
 import { Session, SessionProvider } from './ui/session.ts';
 
 const root = createRoot(document.getElementById('root')!);
@@ -22,7 +23,7 @@ async function open() {
   const store = new Store();
   store.open(flow, last?.isSaved);
   const engine = await Engine.open(flow, './engine.wasm');
-  if (!engine) return sorry('This browser has no WebGPU', 'ygg-flow draws with it. A recent Chrome or Edge has it.');
+  if (!engine) return root.render(<NoWebGpu />);
   engine.sound.setVolume(...files.lastVolume());
   const session = new Session(store, engine);
   Object.assign(window, { flow: session });

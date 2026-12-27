@@ -393,6 +393,10 @@ p.film-bar {
   letter-spacing: -0.05em;
 }
 
+.credits {
+  padding-block: 0 3rem;
+}
+
 @media (max-width: 60rem) {
   .stage-room {
     inset: 5rem var(--side) 48vh;
