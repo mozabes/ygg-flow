@@ -1,0 +1,248 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "Tube",
+ "width": 1280,
+ "height": 720,
+ "length": 128,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "audio",
+   "x": 0,
+   "y": 705,
+   "settings": {
+    "file": "./examples/night-loop.ogg",
+    "gain": 1,
+    "loop": 1
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Music"
+  },
+  {
+   "id": 2,
+   "kind": "levels",
+   "x": 280,
+   "y": 824,
+   "settings": {
+    "usual": 12,
+    "bass": 250,
+    "treble": 4000,
+    "rise": 0.06,
+    "fall": 0.15
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 3,
+   "kind": "formula",
+   "x": 560,
+   "y": 824,
+   "settings": {
+    "code": "dy = 0.004\nwarp = 0.6\ntravel = travel + 0.01 * (0.5 + b1)\nq1 = travel\nq2 = t\nwave_r = 0.5 + 0.5 * sin(t * 0.5)\nwave_g = 0.4 + 0.4 * sin(t * 0.7 + 1)\nwave_b = 1"
+   },
+   "inputs": {
+    "0": {
+     "node": 2,
+     "output": 0
+    },
+    "1": {
+     "node": 2,
+     "output": 1
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "In each frame"
+  },
+  {
+   "id": 4,
+   "kind": "steadyWave",
+   "x": 840,
+   "y": 878,
+   "settings": {
+    "length": 10.5,
+    "how": 0,
+    "gain": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 5,
+   "kind": "feedback",
+   "x": 560,
+   "y": 468,
+   "settings": {
+    "keep": 1,
+    "zoom": 1,
+    "turn": 0,
+    "x": 0,
+    "y": 0,
+    "exact": 1
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "The frame before"
+  },
+  {
+   "id": 6,
+   "kind": "shader",
+   "x": 840,
+   "y": 472,
+   "settings": {
+    "code": "// Colour helpers. #include \"color\"\n\nfn hsv2rgb(c: vec3f) -> vec3f {\n  let k = vec3f(1.0, 2.0 / 3.0, 1.0 / 3.0);\n  let p = abs(fract(c.xxx + k) * 6.0 - 3.0);\n  return c.z * mix(vec3f(1.0), clamp(p - 1.0, vec3f(0.0), vec3f(1.0)), c.y);\n}\n\nfn rgb2hsv(c: vec3f) -> vec3f {\n  let k = vec4f(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);\n  let p = mix(vec4f(c.bg, k.wz), vec4f(c.gb, k.xy), step(c.b, c.g));\n  let q = mix(vec4f(p.xyw, c.r), vec4f(c.r, p.yzx), step(p.x, c.r));\n  let d = q.x - min(q.w, q.y);\n  let e = 1.0e-10;\n  return vec3f(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);\n}\n\n/** Rotate hue by `turns` (1.0 = full circle). */\nfn hue_shift(c: vec3f, turns: f32) -> vec3f {\n  var h = rgb2hsv(c);\n  h.x = fract(h.x + turns);\n  return hsv2rgb(h);\n}\n\n/** Inigo Quilez cosine palette. */\nfn palette(t: f32, a: vec3f, b: vec3f, c: vec3f, d: vec3f) -> vec3f {\n  return a + b * cos(TAU * (c * t + d));\n}\n\nfn luma(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }\n\n/** Filmic-ish tonemap so bright feedback rolls off instead of clipping. */\nfn tonemap(c: vec3f) -> vec3f { return c / (1.0 + c * 0.6) * 1.3; }\n\n\nfn warp(p: Pixel) -> vec3f {\n  return hue_shift(tex_main(p.uv), 0.003);\n}\nfn motion(m: Motion, p: Pixel) -> Motion { return m; }\n\nfn color(uv: vec2f) -> vec4f {\n  var p = make_pixel(uv);\n  p.uv = apply_motion(motion(base_motion(), p), p);\n  return vec4f(clamp(warp(p) * 0.97, vec3f(0.0), vec3f(64.0)), 1.0);\n}\n\n// What ygg-drop has for its presets.\nconst PI: f32 = 3.14159265; const TAU: f32 = 6.28318531;\nstruct Pixel {\n  uv: vec2f,       // where this pixel samples from (after motion); same as uv_orig in comp\n  uv_orig: vec2f,  // this pixel's screen position, 0..1, y down\n  x: f32,          // -1..1, left to right\n  y: f32,          // -1..1, bottom to top\n  rad: f32,        // 0 at centre, 1 at the corners (aspect-correct)\n  ang: f32,        // angle around the centre, radians\n};\n\nstruct Motion {\n  zoom: f32, zoomexp: f32, rot: f32, warp: f32,\n  cx: f32, cy: f32, dx: f32, dy: f32, sx: f32, sy: f32,\n};\n\n// ── helpers ─────────────────────────────────────────────────────────────\nfn aspect_uv(uv: vec2f) -> vec2f { return (uv - 0.5) * vec2f(vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x, 1.0); }\n\nfn make_pixel(uv: vec2f) -> Pixel {\n  var p: Pixel;\n  p.uv = uv;\n  p.uv_orig = uv;\n  p.x = uv.x * 2.0 - 1.0;\n  p.y = 1.0 - uv.y * 2.0;\n  let a = vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x;\n  p.rad = length(vec2f(p.x * a, p.y)) / length(vec2f(a, 1.0));\n  p.ang = atan2(p.y, p.x * a);\n  return p;\n}\n\nfn base_motion() -> Motion {\n  return Motion(1.0, 1.0, 0.0, num(1), 0.5, 0.5, 0.0, num(0), 1.0, 1.0);\n}\n\n// The classic zoom / stretch / warp / rotate / translate, evaluated per pixel.\n// The zoom-exponent curve and the warp (its four frequencies, phases and 0.0035 strength) follow\n// MilkDrop 2 by Ryan Geiss (Nullsoft), released under the BSD license, so presets move the way\n// MilkDrop users expect. See Credits in the README.\nfn apply_motion(m: Motion, p: Pixel) -> vec2f {\n  let a = vec2f(vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x, 1.0);\n  let c = vec2f(m.cx, 1.0 - m.cy);\n  let zoom2 = pow(max(m.zoom, 1e-4), pow(max(m.zoomexp, 1e-4), p.rad * 2.0 - 1.0));\n  var q = (p.uv_orig - c) * a / zoom2;\n  q = q / vec2f(m.sx, m.sy);\n  if (m.warp != 0.0) {\n    let t = time * 1.0;\n    let si = 1.0 / max(1.0, 1e-4);\n    let f0 = 11.68 + 4.0 * cos(time * 1.413 + 10.0);\n    let f1 = 8.77  + 3.0 * cos(time * 1.113 + 7.0);\n    let f2 = 10.54 + 3.0 * cos(time * 1.233 + 3.0);\n    let f3 = 11.49 + 4.0 * cos(time * 0.933 + 5.0);\n    let k = m.warp * 0.0035;\n    q.x += k * sin(t * 0.333 + si * (p.x * f0 - p.y * f3));\n    q.y += k * cos(t * 0.375 - si * (p.x * f2 + p.y * f1));\n    q.x += k * cos(t * 0.753 - si * (p.x * f1 - p.y * f2));\n    q.y += k * sin(t * 0.825 + si * (p.x * f0 + p.y * f3));\n  }\n  let cs = cos(m.rot);\n  let sn = sin(m.rot);\n  q = vec2f(q.x * cs - q.y * sn, q.x * sn + q.y * cs);\n  return q / a + c - vec2f(m.dx, -m.dy);\n}\n\n\nfn tex_main(uv: vec2f) -> vec3f { return a(fract(uv)).rgb; }\nfn tex_main_clamp(uv: vec2f) -> vec3f { return a(uv).rgb; }\nfn drop_grain(at: vec3i, size: i32, seed: u32) -> vec4f {\n  let p = vec3u(((at % size) + size) % size); var h = (p.x * 1597334677u) ^ (p.y * 3812015801u) ^ (p.z * 2798796415u) ^ (seed * 2654435761u);\n  h = (h ^ (h >> 16u)) * 2246822519u; h = (h ^ (h >> 13u)) * 3266489917u; h ^= h >> 16u;\n  return vec4f(vec4u(h, h >> 8u, h >> 16u, h >> 24u) & vec4u(255u)) / 255.0;\n}",
+    "x": 0.5,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 5,
+     "output": 0
+    },
+    "4": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Moves the picture"
+  },
+  {
+   "id": 7,
+   "kind": "shader",
+   "x": 1120,
+   "y": 725,
+   "settings": {
+    "code": "const PIECES = 511.0;\nfn level(t: f32) -> f32 { return wave(t); }\n// Where the line is, in pixels from the middle of the picture.\nfn place(i: f32) -> vec2f {\n  let t = i / PIECES;\n  return vec2f(t * 2.0 - 1.0, 0.5 * 2.0 - 1.0 + level(t) * 0.3 * 1.4) * size * 0.5;\n}\nfn color(uv: vec2f) -> vec4f {\n  let below = a(uv); let half = max(3.0, 0.5) * 0.5;\n  let p = (uv - 0.5) * vec2f(size.x, -size.y);\n  let here = (p.x / size.x + 0.5) * PIECES;\n  let reach = i32(min(ceil((half + 1.0) * PIECES / size.x) + 1.0, 12.0));\n  var far = 1e6;\n  for (var k = -reach; k <= reach; k++) {\n    let i = floor(here) + f32(k);\n    if (i < 0.0 || i >= PIECES) { continue; }\n    let from_ = place(i); let along = place(i + 1.0) - from_;\n    far = min(far, length(p - from_ - along * clamp(dot(p - from_, along) / max(dot(along, along), 1e-6), 0.0, 1.0)));\n  }\n  let amount = clamp(half + 0.5 - far, 0.0, 1.0) * clamp(0.8, 0.0, 1.0);\n  let line = vec3f(num(5), num(6), num(7));\n  return vec4f(below.rgb + line * amount, 1.0);\n}",
+    "x": 0.5,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 6,
+     "output": 0
+    },
+    "4": {
+     "node": 3,
+     "output": 0
+    },
+    "6": {
+     "node": 4,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Wave line"
+  },
+  {
+   "id": 8,
+   "kind": "blur",
+   "x": 1400,
+   "y": 725,
+   "settings": {
+    "size": 0.0106,
+    "glow": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Blur 1"
+  },
+  {
+   "id": 9,
+   "kind": "shader",
+   "x": 1680,
+   "y": 758,
+   "settings": {
+    "code": "// Colour helpers. #include \"color\"\n\nfn hsv2rgb(c: vec3f) -> vec3f {\n  let k = vec3f(1.0, 2.0 / 3.0, 1.0 / 3.0);\n  let p = abs(fract(c.xxx + k) * 6.0 - 3.0);\n  return c.z * mix(vec3f(1.0), clamp(p - 1.0, vec3f(0.0), vec3f(1.0)), c.y);\n}\n\nfn rgb2hsv(c: vec3f) -> vec3f {\n  let k = vec4f(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);\n  let p = mix(vec4f(c.bg, k.wz), vec4f(c.gb, k.xy), step(c.b, c.g));\n  let q = mix(vec4f(p.xyw, c.r), vec4f(c.r, p.yzx), step(p.x, c.r));\n  let d = q.x - min(q.w, q.y);\n  let e = 1.0e-10;\n  return vec3f(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);\n}\n\n/** Rotate hue by `turns` (1.0 = full circle). */\nfn hue_shift(c: vec3f, turns: f32) -> vec3f {\n  var h = rgb2hsv(c);\n  h.x = fract(h.x + turns);\n  return hsv2rgb(h);\n}\n\n/** Inigo Quilez cosine palette. */\nfn palette(t: f32, a: vec3f, b: vec3f, c: vec3f, d: vec3f) -> vec3f {\n  return a + b * cos(TAU * (c * t + d));\n}\n\nfn luma(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }\n\n/** Filmic-ish tonemap so bright feedback rolls off instead of clipping. */\nfn tonemap(c: vec3f) -> vec3f { return c / (1.0 + c * 0.6) * 1.3; }\n\n\nfn comp(p: Pixel) -> vec3f {\n  let q = aspect_uv(p.uv_orig);\n  let r = max(length(q), 1e-3);\n  let a = atan2(q.y, q.x) / TAU + 0.05 * sin(num(4) * 0.3);\n  let uv = vec2f(a * 2.0, 0.25 / r + num(3));\n  let c = tex_main(uv) + blur1(fract(uv)) * 0.4;\n  let fog = smoothstep(0.0, 0.35, r);\n  return tonemap(c * fog * 1.3) + vec3f(0.6, 0.8, 1.0) * exp(-r * 18.0) * 0.4;\n}\n\nfn color(uv: vec2f) -> vec4f { return vec4f(comp(make_pixel(uv)), 1.0); }\n\n// What ygg-drop has for its presets.\nconst PI: f32 = 3.14159265; const TAU: f32 = 6.28318531;\nstruct Pixel {\n  uv: vec2f,       // where this pixel samples from (after motion); same as uv_orig in comp\n  uv_orig: vec2f,  // this pixel's screen position, 0..1, y down\n  x: f32,          // -1..1, left to right\n  y: f32,          // -1..1, bottom to top\n  rad: f32,        // 0 at centre, 1 at the corners (aspect-correct)\n  ang: f32,        // angle around the centre, radians\n};\n\nstruct Motion {\n  zoom: f32, zoomexp: f32, rot: f32, warp: f32,\n  cx: f32, cy: f32, dx: f32, dy: f32, sx: f32, sy: f32,\n};\n\n// ── helpers ─────────────────────────────────────────────────────────────\nfn aspect_uv(uv: vec2f) -> vec2f { return (uv - 0.5) * vec2f(vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x, 1.0); }\n\nfn make_pixel(uv: vec2f) -> Pixel {\n  var p: Pixel;\n  p.uv = uv;\n  p.uv_orig = uv;\n  p.x = uv.x * 2.0 - 1.0;\n  p.y = 1.0 - uv.y * 2.0;\n  let a = vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x;\n  p.rad = length(vec2f(p.x * a, p.y)) / length(vec2f(a, 1.0));\n  p.ang = atan2(p.y, p.x * a);\n  return p;\n}\n\nfn base_motion() -> Motion {\n  return Motion(1.0, 1.0, 0.0, num(1), 0.5, 0.5, 0.0, num(0), 1.0, 1.0);\n}\n\n// The classic zoom / stretch / warp / rotate / translate, evaluated per pixel.\n// The zoom-exponent curve and the warp (its four frequencies, phases and 0.0035 strength) follow\n// MilkDrop 2 by Ryan Geiss (Nullsoft), released under the BSD license, so presets move the way\n// MilkDrop users expect. See Credits in the README.\nfn apply_motion(m: Motion, p: Pixel) -> vec2f {\n  let a = vec2f(vec4f(aspect, 1.0 / aspect, 1.0, 1.0).x, 1.0);\n  let c = vec2f(m.cx, 1.0 - m.cy);\n  let zoom2 = pow(max(m.zoom, 1e-4), pow(max(m.zoomexp, 1e-4), p.rad * 2.0 - 1.0));\n  var q = (p.uv_orig - c) * a / zoom2;\n  q = q / vec2f(m.sx, m.sy);\n  if (m.warp != 0.0) {\n    let t = time * 1.0;\n    let si = 1.0 / max(1.0, 1e-4);\n    let f0 = 11.68 + 4.0 * cos(time * 1.413 + 10.0);\n    let f1 = 8.77  + 3.0 * cos(time * 1.113 + 7.0);\n    let f2 = 10.54 + 3.0 * cos(time * 1.233 + 3.0);\n    let f3 = 11.49 + 4.0 * cos(time * 0.933 + 5.0);\n    let k = m.warp * 0.0035;\n    q.x += k * sin(t * 0.333 + si * (p.x * f0 - p.y * f3));\n    q.y += k * cos(t * 0.375 - si * (p.x * f2 + p.y * f1));\n    q.x += k * cos(t * 0.753 - si * (p.x * f1 - p.y * f2));\n    q.y += k * sin(t * 0.825 + si * (p.x * f0 + p.y * f3));\n  }\n  let cs = cos(m.rot);\n  let sn = sin(m.rot);\n  q = vec2f(q.x * cs - q.y * sn, q.x * sn + q.y * cs);\n  return q / a + c - vec2f(m.dx, -m.dy);\n}\n\n\nfn tex_main(uv: vec2f) -> vec3f { return a(fract(uv)).rgb; }\nfn tex_main_clamp(uv: vec2f) -> vec3f { return a(uv).rgb; }\nfn blur1(uv: vec2f) -> vec3f { return b(uv).rgb; }\nfn drop_grain(at: vec3i, size: i32, seed: u32) -> vec4f {\n  let p = vec3u(((at % size) + size) % size); var h = (p.x * 1597334677u) ^ (p.y * 3812015801u) ^ (p.z * 2798796415u) ^ (seed * 2654435761u);\n  h = (h ^ (h >> 16u)) * 2246822519u; h = (h ^ (h >> 13u)) * 3266489917u; h ^= h >> 16u;\n  return vec4f(vec4u(h, h >> 8u, h >> 16u, h >> 24u) & vec4u(255u)) / 255.0;\n}",
+    "x": 0.5,
+    "y": 0,
+    "z": 0,
+    "w": 0
+   },
+   "inputs": {
+    "0": {
+     "node": 7,
+     "output": 0
+    },
+    "1": {
+     "node": 8,
+     "output": 0
+    },
+    "4": {
+     "node": 3,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Shows it"
+  },
+  {
+   "id": 10,
+   "kind": "screen",
+   "x": 1960,
+   "y": 758,
+   "settings": {},
+   "inputs": {
+    "0": {
+     "node": 9,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  },
+  {
+   "id": 11,
+   "kind": "speaker",
+   "x": 280,
+   "y": 586,
+   "settings": {
+    "volume": 0.8
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {}
+  }
+ ],
+ "files": {}
+}
