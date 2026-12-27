@@ -1,0 +1,78 @@
+//! Sources: what the page hears and sees, and what is made from nothing.
+
+use super::{one, Made, Work};
+use crate::kinds::*;
+use crate::value::{Signal, Table, Value};
+use crate::{gpu, signals};
+use std::rc::Rc;
+
+impl<'a> Work<'a> {
+    pub(super) fn source(&mut self) -> Made {
+        let (now, words, time, dt) = (self.now, self.words, self.time, self.dt);
+        match self.kind {
+            TIME => {
+                let beats = time * now[time::TEMPO] / 60.0;
+                let whole = beats.floor();
+                let before = self.kept.memory.numbers.first().copied().unwrap_or(-1.0);
+                self.kept.memory.numbers = vec![whole];
+                let it = Signal::named(
+                    &["seconds", "beat", "in the beat", "in the bar"],
+                    &[time, beats, beats - whole, beats * 0.25 - (beats * 0.25).floor()],
+                );
+                Some([Value::signal(it), Value::event((before != whole && dt > 0.0).then_some(1.0))])
+            }
+            SLIDER => one(Value::signal(Signal::of(&now[slider::VALUE..slider::VALUE + 1]))),
+            PAD => one(Value::signal(Signal::named(&["across", "up"], &[now[pad::X], now[pad::Y]]))),
+            TONE => one(Value::signal(signals::tone(now, dt, &mut self.kept.memory))),
+            BUTTON | GAMEPAD | CLOCK | MESSAGES | MOUSE | KEYBOARD | MIDI | MICROPHONE | TAB_SOUND | AUDIO => {
+                let (mut it, events) = self.heard();
+                let names: Vec<&str> = match self.kind {
+                    MOUSE => vec!["across", "up", "down"],
+                    GAMEPAD => {
+                        vec!["left across", "left up", "right across", "right up", "left trigger", "right trigger"]
+                    }
+                    CLOCK => vec!["hour", "minute", "second", "in the day"],
+                    MIDI => vec!["note", "strength", "held", "knob"],
+                    KEYBOARD => words[keyboard::KEYS].split(' ').filter(|it| !it.is_empty()).collect(),
+                    _ => Vec::new(),
+                };
+                if it.channels.is_empty() {
+                    return None;
+                }
+                it.names = names.iter().map(|it| it.to_string()).collect();
+                Some([Value::signal(it), Value::Event(Rc::new(events))])
+            }
+            TABLE => {
+                let typed = now[table::FROM] < 0.5;
+                one(Value::Table(if typed {
+                    Rc::new(Table::read(&words[table::ROWS]))
+                } else {
+                    self.kept.table.clone()
+                }))
+            }
+            WAVE => one(Value::signal(signals::wave(now, time))),
+            NOISE => {
+                let [image, _] = if now[noise::SPEED] == 0.0 {
+                    self.still(crate::images::NOISE_CODE, Some(Vec::new()))
+                } else {
+                    self.filtered(crate::images::NOISE_CODE)
+                }?;
+                Some([image, Value::signal(signals::noise(now, time))])
+            }
+            CAMERA | WINDOW | PICTURE | VIDEO | ANIMATION | TEXT => self.from_page(),
+            GRADIENT | FLAT | PATTERN | CELLS => self.filtered(crate::images::code(self.kind)),
+            _ => None,
+        }
+    }
+    /// A picture that the page makes: a file, a camera, words or an animation.
+    pub(super) fn from_page(&mut self) -> Made {
+        let mut given = self.now.to_vec();
+        // Numbers that a Text or an Animation gets come after its settings.
+        if let Some(it) = self.signal(0) {
+            given.extend((0..it.channels.len().min(16)).map(|c| it.last(c)));
+        }
+        let picture = if self.kind == ANIMATION { self.picture(1) } else { 0 };
+        let texture = gpu::host_texture(self.id, &given, self.time, picture);
+        self.page_image(texture)
+    }
+}

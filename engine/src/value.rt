@@ -271,9 +271,43 @@ pub enum Value {
     Table(Rc<Table>),
 }
 
+/// Gets what a value has if it is of one kind, and nothing if it is of another.
+macro_rules! getters {
+    ($($name:ident $kind:ident $of:ty;)*) => {
+        impl Value {
+            $(pub fn $name(&self) -> Option<Rc<$of>> {
+                match self {
+                    Value::$kind(it) => Some(it.clone()),
+                    _ => None,
+                }
+            })*
+        }
+    };
+}
+getters! {
+    as_signal Signal Signal;
+    as_events Event Vec<f32>;
+    as_points Points Vec<Point>;
+    as_mesh Mesh Mesh;
+    as_shape Shape Shape;
+    as_table Table Table;
+}
+
 impl Value {
     pub fn signal(it: Signal) -> Value {
         Value::Signal(Rc::new(it))
+    }
+    pub fn points(it: Vec<Point>) -> Value {
+        Value::Points(Rc::new(it))
+    }
+    pub fn mesh(it: Mesh) -> Value {
+        Value::Mesh(Rc::new(it))
+    }
+    pub fn shape(it: Shape) -> Value {
+        Value::Shape(Rc::new(it))
+    }
+    pub fn table(it: Table) -> Value {
+        Value::Table(Rc::new(it))
     }
     pub fn event(it: Option<f32>) -> Value {
         Value::Event(Rc::new(it.into_iter().collect()))

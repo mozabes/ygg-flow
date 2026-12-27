@@ -1,6 +1,6 @@
 // Writes the engine's half of nodes/catalog.ts: a number for each kind, and names for where its settings are.
 import { writeFileSync } from 'node:fs';
-import { CATALOG, isWords, slotOf } from '../nodes/catalog.ts';
+import { CATALOG, GROUPS, isWords, slotOf } from '../nodes/catalog.ts';
 
 const capitals = (name: string) => name.replace(/[A-Z]/g, '_$&').toUpperCase();
 const lines = [
@@ -16,6 +16,13 @@ for (const it of CATALOG) {
   lines.push(`    ("${it.kind}", ${it.inputs.length}, ${numbers}, ${it.settings.filter(isWords).length}),`);
 }
 lines.push('];', '');
+/** The groups of the Add menu, which are also how the engine's code is split. */
+const FAMILY: Record<string, string> = { 'Points and meshes': 'Points' };
+const familyOf = (group: string) => FAMILY[group] ?? group;
+lines.push('/// The group of nodes that a kind belongs to. Each has its own file in `nodes/`.');
+lines.push('#[derive(Clone, Copy)]', 'pub enum Family {', ...GROUPS.map((it) => `    ${familyOf(it)},`), '}');
+lines.push(`pub const FAMILIES: [Family; ${CATALOG.length}] = [`);
+lines.push(...CATALOG.map((it) => `    Family::${familyOf(it.group)},`), '];', '');
 for (const it of CATALOG) {
   if (!it.settings.length) continue;
   lines.push(`pub mod ${it.kind.replace(/[A-Z]/g, '_$&').toLowerCase()} {`);

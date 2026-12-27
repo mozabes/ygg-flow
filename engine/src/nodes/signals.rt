@@ -1,0 +1,115 @@
+//! Signals: numbers over time, and events.
+
+use super::{one, Made, Work};
+use crate::kinds::*;
+use crate::value::{Signal, Value};
+use crate::{gpu, maths, signals};
+use std::rc::Rc;
+
+impl<'a> Work<'a> {
+    pub(super) fn signals(&mut self) -> Made {
+        let (now, words, dt) = (self.now, self.words, self.dt);
+        match self.kind {
+            ENVELOPE => {
+                let events = self.events(0);
+                one(Value::signal(signals::envelope(now, &events, dt, &mut self.kept.memory)))
+            }
+            COUNT => {
+                let (events, restart) = (self.events(0), self.events(1));
+                one(Value::signal(signals::count(now, &events, &restart, &mut self.kept.memory)))
+            }
+            STEPS => {
+                let (next, restart) = (self.events(0), self.events(1));
+                let (it, hit, _) = signals::steps(&words[steps::STEPS], &next, &restart, &mut self.kept.memory);
+                Some([Value::signal(it), Value::event(hit)])
+            }
+            TIMER => {
+                let (it, done) = signals::timer(now, &self.events(0), dt, &mut self.kept.memory);
+                Some([Value::signal(it), Value::event(done.then_some(1.0))])
+            }
+            SOME_EVENTS => {
+                one(Value::Event(Rc::new(signals::some_events(now, &self.events(0), dt, &mut self.kept.memory))))
+            }
+            EITHER => one(Value::Event(Rc::new((0..3).flat_map(|i| self.events(i).to_vec()).collect()))),
+            SWITCH => {
+                let last =
+                    self.inputs.iter().rposition(|it| !matches!(it, Value::Nothing)).map(|it| it + 1).unwrap_or(1)
+                        as f32;
+                let which = now[switch::WHICH].floor() - 1.0;
+                one(self.inputs[(which - last * (which / last).floor()) as usize].clone())
+            }
+            SAMPLE => self.sample(),
+            LEVELS => {
+                let it = self.signal(0)?;
+                let (sharp, smooth) = signals::levels(now, &it, dt, &mut self.kept.memory);
+                Some([Value::signal(sharp), Value::signal(smooth)])
+            }
+            MATH | REMAP | SMOOTH | SPRING | CHANNELS | CHANGE | OVER_TIME | LOUDNESS | SOUND_FILTER | ECHO | DELAY
+            | MIX | HOLD | SPECTRUM | STEADY_WAVE | BEAT | ACCUMULATE | LOGIC => {
+                let a = self.signal(0)?;
+                let (b, events) = (self.signal(1), self.events(1));
+                let memory = &mut self.kept.memory;
+                one(Value::signal(match self.kind {
+                    MATH => signals::math(now, &a, b.as_deref(), dt, memory),
+                    REMAP => signals::remap(now, &a),
+                    SMOOTH => signals::smooth(now, &a, dt, memory),
+                    SPRING => signals::spring(now, &a, dt, memory),
+                    CHANNELS => signals::channels(now, &a),
+                    CHANGE => signals::change(now, &a, dt, memory),
+                    OVER_TIME => signals::over_time(now, &a, dt, memory),
+                    LOUDNESS => signals::loudness(now, &a),
+                    SOUND_FILTER => signals::sound_filter(now, &a, memory),
+                    ECHO => signals::echo(now, &a, dt, memory),
+                    DELAY => signals::delay(now, &a, dt, memory),
+                    MIX => match &b {
+                        Some(b) => signals::mixed(now, &a, b),
+                        None => (*a).clone(),
+                    },
+                    HOLD => signals::hold(&a, &events, memory),
+                    SPECTRUM => signals::spectrum(now, &a, dt, memory),
+                    STEADY_WAVE => signals::steady_wave(now, &a, dt, memory),
+                    ACCUMULATE => signals::accumulate(now, &a, &events, dt, memory),
+                    LOGIC => {
+                        let (it, turned) = signals::logic(now, &a, b.as_deref(), memory);
+                        return Some([Value::signal(it), Value::event(turned.then_some(1.0))]);
+                    }
+                    _ => return one(Value::event(signals::beat(now, &a, dt, memory))),
+                }))
+            }
+            _ => None,
+        }
+    }
+    fn sample(&mut self) -> Made {
+        let now = self.now;
+        match &self.inputs[0] {
+            Value::Image(it) => {
+                gpu::read(it.texture, self.id, 1, 1, now[sample::X] * 0.5 + 0.5, 0.5 - now[sample::Y] * 0.5);
+                let mut c = [0.0f32; 4];
+                for (to, from) in c.iter_mut().zip(&self.kept.pixels) {
+                    *to = *from as f32 / 255.0;
+                }
+                one(Value::signal(Signal::named(
+                    &["red", "green", "blue", "brightness"],
+                    &[c[0], c[1], c[2], 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]],
+                )))
+            }
+            Value::Table(it) => {
+                let column = it.column(&self.words[sample::COLUMN]).or_else(|| it.first_numbers())?;
+                let cell = |row: usize| crate::tables::number(&it.rows[row][column]).unwrap_or(0.0);
+                if it.rows.is_empty() {
+                    return None;
+                }
+                if now[sample::ROW] < 1.0 {
+                    let values: Vec<f32> = (0..it.rows.len().min(1024)).map(cell).collect();
+                    return one(Value::signal(Signal::of(&values)));
+                }
+                // Between two rows, it goes from one to the other.
+                let place = (now[sample::ROW] - 1.0).min((it.rows.len() - 1) as f32);
+                let row = place as usize;
+                let value = maths::mix(cell(row), cell((row + 1).min(it.rows.len() - 1)), place - row as f32);
+                one(Value::signal(Signal::named(&[it.columns[column].as_str()], &[value])))
+            }
+            other => one(other.clone()),
+        }
+    }
+}

@@ -1,0 +1,53 @@
+//! Tables, and the chart that the page draws of one.
+
+use super::{one, Made, Work};
+use crate::gpu;
+use crate::kinds::*;
+use crate::value::{Table, Value};
+use std::rc::Rc;
+
+impl<'a> Work<'a> {
+    pub(super) fn tables(&mut self) -> Made {
+        let (now, words) = (self.now, self.words);
+        if self.kind == CHART {
+            return self.chart();
+        }
+        let it = self.table(0)?;
+        one(Value::table(match self.kind {
+            FILTER => it.filtered(now, words),
+            SORT => it.sorted(now, words),
+            TALLY => it.tallied(now, words),
+            JOIN => match self.table(1) {
+                Some(other) => it.joined(&other, words),
+                None => return one(Value::Table(it)),
+            },
+            _ => return None,
+        }))
+    }
+    /// The page draws it. It gets a table once, and the numbers of a signal in each frame.
+    fn chart(&mut self) -> Made {
+        let (table, signal) = (self.table(0), self.signal(1));
+        let mut given = self.now.to_vec();
+        let shown = match (&table, &signal) {
+            (Some(it), _) => it.clone(),
+            (None, Some(it)) => {
+                let count = it.channels.len().min(256);
+                given.extend((0..count).map(|c| it.last(c)));
+                let names: Vec<String> = (0..count).map(|c| it.name(c)).collect();
+                // The names of the channels, as a table that has no rows.
+                if self.kept.table.rows.is_empty() && self.kept.table.columns == names {
+                    self.kept.table.clone()
+                } else {
+                    Rc::new(Table { columns: names, rows: Vec::new() })
+                }
+            }
+            _ => return None,
+        };
+        if !Rc::ptr_eq(&shown, &self.kept.table) {
+            gpu::words(self.id, &shown.shown(5000));
+            self.kept.table = shown;
+        }
+        let texture = gpu::host_texture(self.id, &given, self.time, 0);
+        self.page_image(texture)
+    }
+}

@@ -1,0 +1,89 @@
+//! Repeat: which copy it is, and all copies together.
+
+use super::{one, Made, Work};
+use crate::kinds::*;
+use crate::shape::{Layer, Shape};
+use crate::value::{Signal, Value};
+use crate::{maths, meshes, points, signals};
+use std::rc::Rc;
+
+fn each<T>(all: &[Value], of: impl Fn(&Value) -> Option<T>) -> Vec<T> {
+    all.iter().filter_map(of).collect()
+}
+
+impl<'a> Work<'a> {
+    pub(super) fn copies(&mut self) -> Made {
+        let now = self.now;
+        match self.kind {
+            WHICH_COPY => {
+                let (k, n) = (self.copy.0 as f32, self.copy.1 as f32);
+                let along = if n > 1.0 { k / (n - 1.0) } else { 0.5 };
+                // From 0 to 1, from -1 to 1, a circle that doesn't meet its start, the number, and any number.
+                one(Value::signal(Signal::named(
+                    &["along", "side to side", "around", "number", "random"],
+                    &[
+                        along,
+                        along * 2.0 - 1.0,
+                        k / n,
+                        k + 1.0,
+                        maths::random(self.copy.0, now[which_copy::SEED] as u32),
+                    ],
+                )))
+            }
+            REPEAT => self.repeat(),
+            _ => None,
+        }
+    }
+    /// All copies together. They are of one type, as they come from the same node.
+    fn repeat(&mut self) -> Made {
+        let now = self.now;
+        let all: Vec<Value> = self.inputs.iter().filter(|it| !matches!(it, Value::Nothing)).cloned().collect();
+        let first = all.first()?;
+        match first {
+            Value::Nothing => None,
+            _ if all.len() == 1 => one(first.clone()),
+            Value::Signal(_) => one(Value::signal(signals::together(now, &each(&all, Value::as_signal)))),
+            Value::Event(_) => {
+                let events = each(&all, Value::as_events).iter().flat_map(|it| it.to_vec()).collect();
+                one(Value::Event(Rc::new(events)))
+            }
+            // Repeat gets points that the engine has.
+            Value::Cloud(_) => one(first.clone()),
+            Value::Points(_) => {
+                let list = each(&all, Value::as_points);
+                self.with_points(|_, into| points::joined(&list, into))
+            }
+            Value::Mesh(_) => one(Value::mesh(meshes::together(&each(&all, Value::as_mesh)))),
+            Value::Table(it) => {
+                // The columns are those of the first copy.
+                let mut table = (**it).clone();
+                for other in &all[1..] {
+                    let Value::Table(other) = other else { continue };
+                    let places: Vec<Option<usize>> =
+                        table.columns.iter().map(|name| other.columns.iter().position(|it| it == name)).collect();
+                    table.rows.extend(other.rows.iter().map(|row| {
+                        places.iter().map(|at| at.and_then(|at| row.get(at).cloned()).unwrap_or_default()).collect()
+                    }));
+                }
+                one(Value::table((table)))
+            }
+            Value::Shape(_) => {
+                // The numbers of the same blends in the ygga format. It has no Add, and Screen is the nearest.
+                let blend = [0.0, 2.0, 2.0, 1.0, 10.0, 5.0, 4.0][(now[repeat::BLEND] as usize).min(6)];
+                let layers = each(&all, Value::as_shape)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, shape)| Layer { blend: if i == 0 { 0.0 } else { blend }, opacity: 1.0, shape })
+                    .collect();
+                one(Value::shape((Shape::Layers(layers))))
+            }
+            Value::Image(_) => {
+                let pictures = each(&all, |it| match it {
+                    Value::Image(it) => Some((it.texture, 1.0)),
+                    _ => None,
+                });
+                self.piled(now[repeat::BLEND], &pictures)
+            }
+        }
+    }
+}

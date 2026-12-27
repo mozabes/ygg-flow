@@ -1,0 +1,192 @@
+//! Shapes: outlines with paints, which stay lines until something draws them.
+
+use super::{one, Made, Work};
+use crate::gpu;
+use crate::kinds::*;
+use crate::outlines::{self, Morph};
+use crate::shape::{self, Copies, Layer, Paint, Repeat, Shape, Single, Trim};
+use crate::value::Value;
+use std::rc::Rc;
+
+impl<'a> Work<'a> {
+    pub(super) fn shapes(&mut self) -> Made {
+        let now = self.now;
+        match self.kind {
+            RECTANGLE => self.outline(
+                shape::RECTANGLE,
+                rectangle::X,
+                &[now[rectangle::WIDTH], now[rectangle::HEIGHT], now[rectangle::CORNERS]],
+            ),
+            ELLIPSE => self.outline(shape::ELLIPSE, ellipse::X, &[now[ellipse::WIDTH], now[ellipse::HEIGHT]]),
+            STAR => self.outline(
+                shape::STAR,
+                star::X,
+                &[now[star::SHAPE], now[star::POINTS], now[star::SIZE], now[star::INSIDE], now[star::ROUND]],
+            ),
+            PATH => self.path(),
+            WORDS => {
+                // The page gives new words once it has read them, which is after this frame.
+                self.from_page();
+                self.drawing(words::SIZE, words::X)
+            }
+            SVG => self.drawing(svg::SIZE, svg::X),
+            MORPH => self.morph(),
+            COMBINE => self.combine(),
+            SHAPE_COPIES => self.shape_copies(),
+            SHAPE_MASK => self.shape_mask(),
+            FILL => self.reshaped(|it| {
+                it.paints.push(Paint::fill(
+                    [now[fill::COLOR], now[fill::COLOR + 1], now[fill::COLOR + 2]],
+                    now[fill::OPACITY],
+                ))
+            }),
+            OUTLINE => self.reshaped(|it| {
+                it.paints.push(Paint {
+                    is_outline: true,
+                    color: [now[outline::COLOR], now[outline::COLOR + 1], now[outline::COLOR + 2]],
+                    opacity: now[outline::OPACITY],
+                    width: now[outline::WIDTH],
+                    ends: now[outline::ENDS],
+                    corners: now[outline::CORNERS],
+                    is_even_odd: false,
+                })
+            }),
+            TRIM => self.reshaped(|it| {
+                it.trims.push(Trim {
+                    start: now[trim::START],
+                    end: now[trim::END],
+                    shift: now[trim::SHIFT],
+                    fills_too: now[trim::FILL] > 0.5,
+                })
+            }),
+            SHAPE_LAYERS => self.shape_layers(),
+            _ => None,
+        }
+    }
+    /// A new outline: where it is comes last in its settings, and its own numbers come after that here.
+    fn outline(&self, what: f32, place: usize, own: &[f32]) -> Made {
+        let mut source = vec![what, self.now[place], self.now[place + 1], self.now[place + 2]];
+        source.extend_from_slice(own);
+        one(Value::shape((Shape::Single(Single { source, ..Single::default() }))))
+    }
+    /// The path of an SVG.
+    fn path(&mut self) -> Made {
+        if self.kept.is_new {
+            let mut lines = shape::read_path(&self.words[path::PATH]);
+            shape::fitted(&mut lines);
+            gpu::problem(
+                self.id,
+                if lines.is_empty() {
+                    "This isn’t the path of an SVG. One starts with M and two numbers."
+                } else {
+                    ""
+                },
+            );
+            self.kept.path = shape::listed(&lines);
+        }
+        if self.kept.path.len() < 2 {
+            return None;
+        }
+        let mut own = vec![self.now[path::SIZE]];
+        own.extend_from_slice(&self.kept.path);
+        self.outline(shape::PATH, path::X, &own)
+    }
+    /// What is done with each outline of a shape.
+    fn reshaped(&self, change: impl Fn(&mut Single)) -> Made {
+        one(Value::shape(self.shape(0)?.each(&change)))
+    }
+    /// Words or an SVG file, which the page has read.
+    pub(super) fn drawing(&mut self, size: usize, place: usize) -> Made {
+        if self.kept.drawing.is_empty() {
+            return None;
+        }
+        let now = [self.now[size], self.now[place], self.now[place + 1], self.now[place + 2]];
+        if let Some((with, shape)) = &self.kept.drawn {
+            if with[..] == now {
+                return one(Value::Shape(shape.clone()));
+            }
+        }
+        let mut all: Vec<Shape> = self
+            .kept
+            .drawing
+            .iter()
+            .map(|it| {
+                let mut source = vec![shape::PATH, now[1], now[2], now[3], now[0]];
+                source.extend_from_slice(&it.lines);
+                Shape::Single(Single {
+                    source,
+                    trims: Vec::new(),
+                    paints: it.paints.iter().map(|p| Paint { width: p.width * now[0], ..*p }).collect(),
+                })
+            })
+            .collect();
+        let shape = Rc::new(if all.len() == 1 {
+            all.remove(0)
+        } else {
+            Shape::Layers(all.into_iter().map(|it| Layer { blend: 0.0, opacity: 1.0, shape: Rc::new(it) }).collect())
+        });
+        self.kept.drawn = Some((now.to_vec(), shape.clone()));
+        one(Value::Shape(shape))
+    }
+    fn morph(&mut self) -> Made {
+        let (Some(a), Some(b)) = (self.shape(0), self.shape(1)) else { return one(self.inputs[0].clone()) };
+        let (amount, aspect) = (self.now[morph::AMOUNT].clamp(0.0, 1.0), self.aspect() as f64);
+        if amount == 0.0 || amount == 1.0 {
+            return one(Value::Shape(if amount == 0.0 { a } else { b }));
+        }
+        one(Value::shape((self.kept.morph.get_or_insert_with(|| Morph::new(&a, &b, aspect)).at(amount))))
+    }
+    fn combine(&self) -> Made {
+        let (Some(a), Some(b)) = (self.shape(0), self.shape(1)) else { return one(self.inputs[0].clone()) };
+        one(Value::shape((outlines::combine(self.now[combine::HOW], &a, &b, self.aspect() as f64))))
+    }
+    fn shape_copies(&self) -> Made {
+        use shape_copies::*;
+        let (shape, now) = (self.shape(0)?, self.now);
+        let count = |slot: usize| now[slot].round().clamp(0.0, 200.0) as usize;
+        let n = count(COUNT);
+        let (across, down) = (now[ACROSS], -now[UP]);
+        let each = |count, step, turn| Repeat { count, step, turn, grow: now[GROW], fade: now[FADE] };
+        // A line and a grid have their middle where the shape was.
+        let half = |n: usize| n.saturating_sub(1) as f32 / -2.0;
+        let (first, repeats) = match now[HOW] as u32 {
+            0 => ([across * half(n), down * half(n)], vec![each(n, [across, down], now[EACH])]),
+            1 => {
+                let plain = |count, step| Repeat { count, step, turn: 0.0, grow: 1.0, fade: 1.0 };
+                // Up is where the first row is, unless it was asked for the other way.
+                let rows = count(ROWS);
+                let gap = if now[UP] == 0.0 { across } else { -down };
+                ([across * half(n), gap * half(rows)], vec![plain(n, [across, 0.0]), plain(rows, [0.0, gap])])
+            }
+            _ => ([0.0, -now[RADIUS]], vec![each(n, [0.0, 0.0], 360.0 * now[PART] / n.max(1) as f32 + now[EACH])]),
+        };
+        one(Value::shape((Shape::Copies(Copies { place: [now[X], now[Y], now[TURN]], first, repeats, shape }))))
+    }
+    fn shape_mask(&self) -> Made {
+        let (Some(shape), Some(mask)) = (self.shape(0), self.shape(1)) else { return one(self.inputs[0].clone()) };
+        one(Value::shape(
+            (Shape::Masked {
+                shape,
+                mask,
+                is_inverted: self.now[shape_mask::INVERT] > 0.5,
+                soft: self.now[shape_mask::SOFT].max(0.0),
+            }),
+        ))
+    }
+    fn shape_layers(&self) -> Made {
+        use shape_layers::*;
+        let layers: Vec<Layer> =
+            [(FIRST_BLEND, FIRST), (SECOND_BLEND, SECOND), (THIRD_BLEND, THIRD), (FOURTH_BLEND, FOURTH)]
+                .iter()
+                .enumerate()
+                .filter_map(|(i, (blend, opacity))| {
+                    Some(Layer { blend: self.now[*blend], opacity: self.now[*opacity], shape: self.shape(i)? })
+                })
+                .collect();
+        if layers.is_empty() {
+            None
+        } else {
+            one(Value::shape((Shape::Layers(layers))))
+        }
+    }
+}

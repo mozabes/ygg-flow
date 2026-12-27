@@ -1,0 +1,70 @@
+//! Meshes, and the picture that Render films of them.
+
+use super::{one, Made, Work};
+use crate::kept::texture_at;
+use crate::kinds::*;
+use crate::scene::{self, View};
+use crate::value::{Image, Mesh, Shaded, Value};
+use crate::{gpu, meshes, outlines, solid};
+
+impl<'a> Work<'a> {
+    pub(super) fn meshes(&mut self) -> Made {
+        let (now, time) = (self.now, self.time);
+        one(Value::mesh(match self.kind {
+            SHAPES => meshes::shape(now),
+            MODEL if self.kept.indices.is_empty() => return None,
+            MODEL => meshes::model(&self.kept.corners, &self.kept.indices, now[model::SIZE]),
+            LINKS => meshes::links(now, &*self.points(0)?),
+            TUBE => meshes::tube(now, &*self.points(0)?),
+            SWEEP => {
+                let (shape, points) = (self.shape(0)?, self.points(1)?);
+                let lines = outlines::drawn_lines(&shape, self.aspect() as f64);
+                let memory = &mut self.kept.memory;
+                memory.lists.resize(1, Vec::new());
+                meshes::sweep(now, &lines, &points, &mut memory.numbers, &mut memory.lists[0])
+            }
+            EXTRUDE => solid::extrude(now, &*self.shape(0)?, self.aspect()),
+            MOVE_MESH => meshes::moved(now, &*self.mesh(0)?),
+            WIREFRAME => meshes::wireframe(now, &*self.mesh(0)?),
+            DEFORM => meshes::deform(now, &*self.mesh(0)?, time),
+            WRAP => meshes::wrapped(&*self.mesh(0)?, self.picture(1)),
+            RELIEF => meshes::raised(now, &*self.mesh(0)?, self.picture(1)),
+            REFLECT => meshes::mirroring(now, &*self.mesh(0)?, self.picture(1)),
+            MATERIAL => meshes::made_of(now, &*self.mesh(0)?),
+            SHADER_MATERIAL => self.shaded()?,
+            LIGHT => meshes::light(now, self.points(0).as_ref().map(|it| it.as_slice())),
+            COPIES => meshes::copies(now, &*self.mesh(0)?, &*self.points(1)?, time),
+            JOIN_MESHES => {
+                let all: Vec<_> = (0..3).filter_map(|i| self.mesh(i)).collect();
+                all.first()?;
+                meshes::together(&all)
+            }
+            RENDER => return self.render(),
+            _ => return None,
+        }))
+    }
+    /// A mesh with a person's own code.
+    fn shaded(&mut self) -> Option<Mesh> {
+        use shader_material::*;
+        let (now, words, mesh) = (self.now, self.words, self.mesh(0)?);
+        let shaded = Shaded {
+            code: self.own_code(gpu::FOR_MESHES, &words[CODE]),
+            images: [self.picture(1), self.picture(2)],
+            heard: self.heard_buffer(3, 0),
+            numbers: [now[X], now[Y], now[Z], now[W]],
+        };
+        Some(meshes::shaded(&mesh, shaded, now[CLEAR] > 0.5))
+    }
+    fn render(&mut self) -> Made {
+        let now = self.now;
+        let (a, b) = (self.mesh(0), self.mesh(1));
+        let sharp = now[render::SHARP].max(0.1).min(1.0);
+        let sharpened = |it: u32| (it as f32 * sharp).round().max(1.0) as u32;
+        let size = (sharpened(self.size.0), sharpened(self.size.1));
+        let target = texture_at(&mut self.kept.textures, 0, size);
+        let all: Vec<&Mesh> = [&a, &b].into_iter().filter_map(|it| it.as_deref()).collect();
+        let (aspect, around) = (self.aspect(), self.picture(3));
+        scene::film(target, aspect, &View::of(now), &all, &self.inputs[2], around, &mut self.kept.buffers);
+        one(Value::Image(Image { texture: target, width: size.0, height: size.1, drawn: 0 }))
+    }
+}

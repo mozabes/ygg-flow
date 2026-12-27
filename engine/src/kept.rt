@@ -1,0 +1,101 @@
+//! What a node keeps from one frame to the next.
+
+use crate::formula::Formula;
+use crate::gpu;
+use crate::outlines::Morph;
+use crate::shape::{Part, Shape};
+use crate::signals::Memory;
+use crate::value::{Image, Point, Table, Value};
+use std::collections::VecDeque;
+use std::rc::Rc;
+
+/// How many of the last values the line on a node has.
+pub const HISTORY: usize = 120;
+
+/// What a node keeps from one frame to the next, and through changes of the graph.
+#[derive(Default)]
+pub struct Kept {
+    pub memory: Memory,
+    pub points: Rc<Vec<Point>>,
+    pub moved: Vec<Point>,
+    pub heights: VecDeque<Vec<f32>>,
+    pub old_points: VecDeque<Vec<Point>>,
+    pub textures: Vec<Image>,
+    pub pipelines: Vec<u32>,
+    pub buffers: Vec<u32>,
+    /// How many points its buffers have room for.
+    pub point_room: usize,
+    /// For the picture on the node.
+    pub small: Vec<Image>,
+    pub small_buffers: Vec<u32>,
+    pub formula: Formula,
+    /// The path of a Path, as numbers.
+    pub path: Vec<f32>,
+    /// What the page has read for it: words in a font, or an SVG file.
+    pub drawing: Vec<Part>,
+    /// The shape that was made of that, and with which numbers.
+    pub drawn: Option<(Vec<f32>, Rc<Shape>)>,
+    pub morph: Option<Morph>,
+    /// Colors that were read from an image, and in how many columns and rows.
+    pub pixels: Vec<u8>,
+    pub places: (usize, usize),
+    /// What the page has loaded for it.
+    pub table: Rc<Table>,
+    pub corners: Vec<f32>,
+    pub indices: Vec<u32>,
+    /// What its result was made of, for nodes that only run when that changes.
+    pub made_of: Vec<Value>,
+    pub made_with: Vec<f32>,
+    /// The numbers of a picture that stays, once it was drawn.
+    pub drawn_with: Vec<f32>,
+    pub drawn_count: u32,
+    pub made_for: (u32, u32),
+    /// The last values, for the line on the node, and how many events there were.
+    pub history: Vec<VecDeque<f32>>,
+    pub events: u32,
+    pub is_new: bool,
+}
+
+impl Drop for Kept {
+    fn drop(&mut self) {
+        for it in self.textures.iter().chain(&self.small) {
+            gpu::free(it.texture);
+        }
+        for it in self.pipelines.iter().chain(&self.buffers).chain(&self.small_buffers) {
+            gpu::free(*it);
+        }
+    }
+}
+
+impl Kept {
+    pub fn remember(&mut self, result: &[Value; 2]) {
+        for it in result {
+            match it {
+                Value::Event(it) => self.events += it.len() as u32,
+                Value::Signal(it) if it.samples() == 1 => {
+                    self.history.resize(it.channels.len().min(8), VecDeque::new());
+                    for (c, list) in self.history.iter_mut().enumerate() {
+                        list.push_back(it.last(c));
+                        while list.len() > HISTORY {
+                            list.pop_front();
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// One of a node's textures, made again if its size changed.
+pub fn texture_at(textures: &mut Vec<Image>, which: usize, size: (u32, u32)) -> u32 {
+    while textures.len() <= which {
+        textures.push(Image { texture: 0, width: 0, height: 0, drawn: 0 });
+    }
+    let it = &mut textures[which];
+    if (it.width, it.height) != size || it.texture == 0 {
+        gpu::free(it.texture);
+        *it = Image { texture: gpu::texture(size.0, size.1), width: size.0, height: size.1, drawn: 0 };
+    }
+    it.texture
+}

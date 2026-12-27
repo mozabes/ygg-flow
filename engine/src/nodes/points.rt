@@ -1,0 +1,186 @@
+//! Points: lists that the engine has, and clouds that stay on the graphics card.
+
+use super::{one, Made, Work};
+use crate::formula::Formula;
+use crate::kinds::*;
+use crate::value::{Cloud, Point, Signal, Value};
+use crate::{gpu, images, points};
+use std::rc::Rc;
+
+impl<'a> Work<'a> {
+    /// They are one family in the catalog. What isn't here makes a mesh.
+    pub(super) fn points_or_mesh(&mut self) -> Made {
+        let (now, words, time, dt) = (self.now, self.words, self.time, self.dt);
+        match self.kind {
+            GRID => {
+                let heights = self.signal(0);
+                self.with_points(|kept, list| points::grid(now, heights.as_deref(), &mut kept.heights, dt, list))
+            }
+            SCATTER => one(Value::points((points::scatter(now, self.mesh(0).as_deref())))),
+            ATTRACTOR => {
+                let frame = self.frame;
+                self.with_points(|kept, list| {
+                    points::attractor(now, dt, frame, &mut kept.moved, &mut kept.memory.numbers, list)
+                })
+            }
+            FLOCK => {
+                let from = self.points(0)?;
+                let scare = self.events(1);
+                self.with_points(|kept, list| {
+                    points::flock(now, &from, &scare, dt, &mut kept.moved);
+                    list.clone_from(&kept.moved);
+                })
+            }
+            EMIT => {
+                let (from, bursts) = (self.points(0), self.events(1));
+                self.with_points(|kept, list| {
+                    kept.memory.lists.resize(1, Vec::new());
+                    points::emit(
+                        now,
+                        from.as_ref().map(|it| it.as_slice()),
+                        &bursts,
+                        time,
+                        dt,
+                        &mut kept.moved,
+                        &mut kept.memory.lists[0],
+                        &mut kept.memory.numbers,
+                        list,
+                    )
+                })
+            }
+            MOVE_POINTS => {
+                let from = self.points(0)?;
+                self.with_points(|_, list| points::moved(now, &from, list))
+            }
+            JOIN_POINTS => {
+                let all: Vec<_> = (0..3).filter_map(|i| self.points(i)).collect();
+                all.first()?;
+                self.with_points(|_, list| points::joined(&all, list))
+            }
+            PUSH => {
+                let from = self.points(0)?;
+                let burst = self.events(1);
+                self.with_points(|kept, list| {
+                    points::push(now, &from, &burst, time, dt, &mut kept.moved);
+                    list.clone_from(&kept.moved);
+                })
+            }
+            TRAILS => {
+                let from = self.points(0)?;
+                let frame = self.frame;
+                self.with_points(|kept, list| points::trails(now, &from, &mut kept.old_points, frame, dt, list))
+            }
+            POINTS_FROM_TABLE => one(Value::points(points::from_table(now, words, &*self.table(0)?))),
+            POINTS_FROM_IMAGE => {
+                let picture = self.shown(0)?;
+                let columns = now[points_from_image::COLUMNS].max(4.0).min(128.0) as u32;
+                gpu::read(picture, self.id, columns, (columns * self.size.1 / self.size.0).max(1), 0.0, 0.0);
+                let (columns, rows) = self.kept.places;
+                one(Value::points((points::from_image(now, &self.kept.pixels, columns, rows))))
+            }
+            ROUTE => {
+                let (far, sizes) = (self.signal(0).map_or(0.0, |it| it.last(0)), self.signal(1).map(|it| it.last(0)));
+                let mut seen = [0.0f32; 4];
+                let [points, _] = self
+                    .with_points(|kept, list| seen = points::route(now, far, sizes, time, &mut kept.heights, list))?;
+                Some([points, Value::signal(Signal::named(&["start", "around", "turn", "climb"], &seen))])
+            }
+            SHADER_POINTS => self.shader_points(),
+            DRIFT => self.drift(),
+            FORMULA_POINTS => self.formula_points(),
+            _ => self.meshes(),
+        }
+    }
+    fn formula_points(&mut self) -> Made {
+        let (now, words, time) = (self.now, self.words, self.time);
+        self.read_formula(|_| Formula::read_with(&words[formula_points::CODE], &points::OF_A_POINT, true));
+        let (from, a, b) = (self.points(0), self.signal(1), self.signal(2));
+        self.with_points(|kept, list| {
+            points::by_formula(
+                now[formula_points::COUNT].max(1.0) as usize,
+                from.as_ref().map(|it| &it[..]),
+                &mut kept.formula,
+                time,
+                [a.as_deref(), b.as_deref()],
+                list,
+            )
+        })
+    }
+    /// Points that a person's own code moves. Its memory: which of its two buffers has the newest, how many points that
+    /// has, and how many frames there were. The third buffer is for points that come in, and the fourth for signals.
+    pub(super) fn shader_points(&mut self) -> Made {
+        use shader_points::*;
+        let (words, now) = (self.words, self.now);
+        let code = self.own_code(gpu::FOR_POINTS, &words[CODE]);
+        let heard = self.heard_buffer(1, 3);
+        let from = self.coming();
+        let count = if matches!(self.inputs[0], Value::Points(_) | Value::Cloud(_)) {
+            from.1
+        } else {
+            now[COUNT].max(1.0) as usize
+        };
+        self.moved(code, heard, from, count, self.picture(4), 5, [now[X], now[Y], now[Z], now[W]])
+    }
+    /// Its code is ours, and reads the settings as numbers.
+    fn drift(&mut self) -> Made {
+        let now = self.now;
+        let code = self.own_code(gpu::FOR_POINTS, images::DRIFT_CODE);
+        let heard = self.numbers_buffer(now, 3);
+        let from = self.coming();
+        self.moved(code, heard, from, now[drift::COUNT].max(1.0) as usize, self.picture(1), 2, [0.0; 4])
+    }
+    pub(super) fn moved(
+        &mut self,
+        code: u32,
+        heard: u32,
+        (coming, how_many): (u32, usize),
+        count: usize,
+        picture: u32,
+        bursts: usize,
+        four: [f32; 4],
+    ) -> Made {
+        let count = count.min(1_000_000);
+        if count == 0 {
+            return None;
+        }
+        let memory = &mut self.kept.memory.numbers;
+        memory.resize(3, 0.0);
+        if count > self.kept.point_room {
+            self.kept.point_room = count.next_power_of_two();
+            for it in &mut self.kept.buffers[..2] {
+                gpu::free(*it);
+                *it = gpu::room(gpu::POINTS, self.kept.point_room * std::mem::size_of::<Point>());
+            }
+            *memory = vec![0.0; 3];
+        }
+        let newest = memory[0] as usize;
+        let (old, next) = (self.kept.buffers[newest], self.kept.buffers[1 - newest]);
+        let frame = memory[2];
+        let had = memory[1];
+        let event = self.events(bursts).iter().copied().fold(0.0, f32::max);
+        let numbers = [
+            self.time,
+            self.dt,
+            self.size.0 as f32 / self.size.1 as f32,
+            event,
+            count as f32,
+            had,
+            how_many as f32,
+            frame,
+            four[0],
+            four[1],
+            four[2],
+            four[3],
+        ];
+        // Until its code works there are no points, and a pause leaves them where they are.
+        let moved = gpu::move_points(code, &[old, next, coming, heard], count as u32, picture, &numbers);
+        if moved && self.dt > 0.0 {
+            self.kept.memory.numbers = vec![1.0 - newest as f32, count as f32, (frame + 1.0) % 16_000_000.0];
+        }
+        if !moved && had == 0.0 {
+            return None;
+        }
+        let (buffer, count) = if moved { (next, count) } else { (old, had as usize) };
+        one(Value::Cloud(Cloud { buffer, count: count as u32, copy: self.kept.points.clone() }))
+    }
+}

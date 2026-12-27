@@ -1,0 +1,360 @@
+//! Running one node: what comes in, what it keeps, and what most of them do. Each family of nodes is in its own file.
+
+mod code;
+mod images;
+mod meshes;
+mod points;
+mod repeat;
+mod shapes;
+mod signals;
+mod sources;
+mod tables;
+
+use crate::formula::Formula;
+use crate::gpu;
+use crate::kept::{texture_at, Kept};
+use crate::kinds::*;
+use crate::shape::Shape;
+use crate::value::{Image, Mesh, Point, Signal, Table, Value};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+/// How many looks a Scenes has.
+pub const SCENE_COUNT: usize = 8;
+/// Nodes that take shapes as they are. Any other gets them drawn.
+const TAKES_SHAPES: &[usize] =
+    &[FILL, OUTLINE, TRIM, SHAPE_LAYERS, MORPH, COMBINE, SHAPE_COPIES, SHAPE_MASK, SWITCH, REPEAT, EXTRUDE, SWEEP];
+/// Nodes that take points on the graphics card. Any other gets a copy that the engine has.
+const TAKES_CLOUDS: &[usize] = &[RENDER, SHADER_POINTS, DRIFT, STAMPS, SWITCH];
+/// Nodes that only run when something about them changed.
+const STAYS: &[usize] = &[
+    SWEEP,
+    TUBE,
+    TABLE,
+    FILTER,
+    SORT,
+    JOIN,
+    TALLY,
+    SHAPES,
+    MODEL,
+    SCATTER,
+    POINTS_FROM_TABLE,
+    MOVE_MESH,
+    WIREFRAME,
+    JOIN_MESHES,
+    WRAP,
+    RECTANGLE,
+    ELLIPSE,
+    STAR,
+    PATH,
+    SVG,
+    FILL,
+    OUTLINE,
+    TRIM,
+    SHAPE_LAYERS,
+    MORPH,
+    COMBINE,
+    SHAPE_COPIES,
+    SHAPE_MASK,
+    EXTRUDE,
+    MATERIAL,
+    RELIEF,
+    REFLECT,
+];
+
+/// What comes into a node over a wire, in the form that it takes. `from` is the node that made it.
+pub fn taken(kind: usize, from: u32, it: Value, size: (u32, u32)) -> Value {
+    let it = if TAKES_SHAPES.contains(&kind) { it } else { drawn(from, it, size) };
+    if TAKES_CLOUDS.contains(&kind) {
+        it
+    } else {
+        listed(from, it)
+    }
+}
+
+pub fn stays(kind: usize, inputs: &[Value], kept: &Kept) -> bool {
+    let is_still = |it: &Value| matches!(it, Value::Shape(_) | Value::Mesh(_) | Value::Table(_) | Value::Nothing);
+    match kind {
+        REPEAT => inputs.iter().all(is_still),
+        FORMULA_POINTS => kept.formula.is_still(),
+        _ => STAYS.contains(&kind),
+    }
+}
+
+pub fn drawn(id: u32, it: Value, (width, height): (u32, u32)) -> Value {
+    let Value::Shape(shape) = it else { return it };
+    let mut numbers = Vec::new();
+    shape.write(&mut numbers);
+    match gpu::shape(id, &numbers, false) {
+        0 => Value::Nothing,
+        texture => Value::Image(Image { texture, width, height, drawn: 0 }),
+    }
+}
+
+/// Points that the engine has. Of those on the graphics card, it is the copy that came last, and a new one is asked
+/// for.
+pub fn listed(id: u32, it: Value) -> Value {
+    let Value::Cloud(cloud) = it else { return it };
+    gpu::read_points(cloud.buffer, id, cloud.count.min(crate::points::MOST as u32));
+    Value::Points(cloud.copy)
+}
+
+/// The number of the next picture that stays.
+static DRAWN: AtomicU32 = AtomicU32::new(1);
+
+/// One node's turn in a frame.
+pub struct Work<'a> {
+    pub id: u32,
+    pub kind: usize,
+    pub now: &'a [f32],
+    pub words: &'a [String],
+    pub inputs: Vec<Value>,
+    pub time: f32,
+    pub dt: f32,
+    pub size: (u32, u32),
+    pub frame: u32,
+    pub copy: (u32, u32),
+    /// A bit for each input that has a wire, also if nothing comes in.
+    pub wired: u32,
+    pub room: &'a mut Vec<f32>,
+    pub kept: &'a mut Kept,
+}
+
+pub type Two = [Value; 2];
+/// What a node gives, or nothing. `?` on an input is how a node waits for something to work on.
+type Made = Option<Two>;
+
+fn one(it: Value) -> Made {
+    Some([it, Value::Nothing])
+}
+
+impl<'a> Work<'a> {
+    pub fn run(&mut self) -> Two {
+        let made = match FAMILIES[self.kind] {
+            Family::Sources => self.source(),
+            Family::Signals => self.signals(),
+            Family::Images => self.images(),
+            Family::Shapes => self.shapes(),
+            Family::Points => self.points_or_mesh(),
+            Family::Tables => self.tables(),
+            Family::Repeat => self.copies(),
+            Family::Code => self.code(),
+            Family::Output => self.output(),
+            Family::Notes => None,
+        };
+        made.unwrap_or([Value::Nothing, Value::Nothing])
+    }
+    /// What goes into a Screen, a Speaker or a Record also comes out of it.
+    fn output(&mut self) -> Made {
+        match self.kind {
+            SPEAKER => self.speak(0, self.now[speaker::VOLUME]),
+            RECORD => self.speak(1, 1.0),
+            _ => {}
+        }
+        self.inputs.first().cloned().and_then(one)
+    }
+    fn speak(&self, input: usize, volume: f32) {
+        let Some(it) = self.signal(input) else { return };
+        if self.dt > 0.0 && it.rate > 0.0 {
+            gpu::speak(self.id, &it.channels[0], &it.channels[1 % it.channels.len()], volume);
+        }
+    }
+
+    // ── What comes in ──
+
+    fn signal(&self, input: usize) -> Option<Rc<Signal>> {
+        self.inputs.get(input)?.as_signal()
+    }
+    fn events(&self, input: usize) -> Rc<Vec<f32>> {
+        self.inputs.get(input).and_then(|it| it.as_events()).unwrap_or_default()
+    }
+    fn points(&self, input: usize) -> Option<Rc<Vec<Point>>> {
+        self.inputs.get(input)?.as_points()
+    }
+    fn mesh(&self, input: usize) -> Option<Rc<Mesh>> {
+        self.inputs.get(input)?.as_mesh()
+    }
+    fn shape(&self, input: usize) -> Option<Rc<Shape>> {
+        self.inputs.get(input)?.as_shape()
+    }
+    fn table(&self, input: usize) -> Option<Rc<Table>> {
+        self.inputs.get(input)?.as_table()
+    }
+    /// The texture of an image, or 0.
+    fn picture(&self, input: usize) -> u32 {
+        self.shown(input).unwrap_or(0)
+    }
+    fn shown(&self, input: usize) -> Option<u32> {
+        match self.inputs.get(input)? {
+            Value::Image(it) if it.texture != 0 => Some(it.texture),
+            _ => None,
+        }
+    }
+    /// How wide it is for its height.
+    fn aspect(&self) -> f32 {
+        self.size.0 as f32 / self.size.1.max(1) as f32
+    }
+
+    // ── What it keeps ──
+
+    fn image(&self, texture: u32) -> Made {
+        one(Value::Image(Image { texture, width: self.size.0, height: self.size.1, drawn: 0 }))
+    }
+    /// A texture that the page has made, if it has.
+    fn page_image(&self, texture: u32) -> Made {
+        if texture == 0 {
+            None
+        } else {
+            self.image(texture)
+        }
+    }
+    fn texture(&mut self, which: usize) -> u32 {
+        texture_at(&mut self.kept.textures, which, self.size)
+    }
+    fn pipeline(&mut self, which: usize, code: &str) -> u32 {
+        while self.kept.pipelines.len() <= which {
+            self.kept.pipelines.push(0);
+        }
+        if self.kept.pipelines[which] == 0 {
+            self.kept.pipelines[which] = gpu::pipeline(self.id, code);
+        }
+        self.kept.pipelines[which]
+    }
+    /// The signals of these inputs for a shader: how many numbers, bands and samples there are, and of how many sides,
+    /// and then all of them.
+    fn heard_buffer(&mut self, first: usize, slot: usize) -> u32 {
+        let (numbers, bands, wave) = (self.signal(first), self.signal(first + 1), self.signal(first + 2));
+        let last = |it: &Option<Rc<Signal>>| {
+            it.as_ref()
+                .map_or(Vec::new(), |it| (0..it.channels.len().min(4096)).map(|c| it.last(c)).collect::<Vec<f32>>())
+        };
+        let (numbers, bands) = (last(&numbers), last(&bands));
+        let (samples, sides) = wave.as_ref().map_or((0, 0), |it| (it.samples().min(8192), it.channels.len().min(2)));
+        let mut all = vec![numbers.len() as f32, bands.len() as f32, samples as f32, sides as f32];
+        all.extend_from_slice(&numbers);
+        all.extend_from_slice(&bands);
+        if let Some(it) = wave {
+            for c in 0..sides {
+                all.extend((0..samples).map(|i| it.at(c, i)));
+            }
+        }
+        self.written(gpu::NUMBERS, slot, &all)
+    }
+    /// Only numbers, for code that reads them with `num`.
+    fn numbers_buffer(&mut self, numbers: &[f32], slot: usize) -> u32 {
+        let mut all = vec![numbers.len() as f32, 0.0, 0.0, 0.0];
+        all.extend_from_slice(numbers);
+        self.written(gpu::NUMBERS, slot, &all)
+    }
+    fn written<T: Copy>(&mut self, kind: u32, slot: usize, items: &[T]) -> u32 {
+        let buffers = &mut self.kept.buffers;
+        if buffers.len() <= slot {
+            buffers.resize(slot + 1, 0);
+        }
+        buffers[slot] = if buffers[slot] == 0 { gpu::buffer(kind, items) } else { gpu::write(buffers[slot], items) };
+        buffers[slot]
+    }
+    /// A person's own code. The page keeps using the last that worked, if the new one has a mistake.
+    fn own_code(&mut self, what: u32, code: &str) -> u32 {
+        if self.kept.is_new {
+            if let Some(old) = self.kept.pipelines.pop() {
+                gpu::free(old);
+            }
+            self.kept.drawn_with.clear();
+        }
+        if self.kept.pipelines.is_empty() {
+            self.kept.pipelines.push(gpu::code(self.id, what, code));
+        }
+        self.kept.pipelines[0]
+    }
+    /// The buffer of the points that come in, and how many there are.
+    fn coming(&mut self) -> (u32, usize) {
+        match self.inputs[0].clone() {
+            Value::Cloud(it) => (it.buffer, it.count as usize),
+            Value::Points(it) if !it.is_empty() => (self.written(gpu::POINTS, 2, &it), it.len()),
+            _ => (0, 0),
+        }
+    }
+    /// A signal and events that the page has.
+    fn heard(&mut self) -> (Signal, Vec<f32>) {
+        let count = gpu::host_signal(self.id, self.now, self.time, self.dt, self.room).min(self.room.len());
+        if count < 3 {
+            return (Signal::default(), Vec::new());
+        }
+        let (channels, samples, rate) = (self.room[0] as usize, self.room[1] as usize, self.room[2]);
+        let end = 3 + channels * samples;
+        if end > count {
+            return (Signal::default(), Vec::new());
+        }
+        let list = (0..channels).map(|c| self.room[3 + c * samples..3 + (c + 1) * samples].to_vec()).collect();
+        (Signal { names: Vec::new(), rate, channels: list }, self.room[end..count].to_vec())
+    }
+    /// Which pictures come in, and when they were drawn. Nothing, if one of them may differ in each frame.
+    fn stays(&self) -> Option<Vec<f32>> {
+        let mut made_of = Vec::new();
+        for i in 0..if self.kind == SHADER { 4 } else { 2 } {
+            match self.inputs.get(i) {
+                Some(Value::Image(it)) if it.drawn == 0 => return None,
+                Some(Value::Image(it)) => {
+                    made_of.extend_from_slice(&[it.texture as f32, (it.drawn & 0xffff) as f32, (it.drawn >> 16) as f32])
+                }
+                _ => made_of.push(0.0),
+            }
+        }
+        Some(made_of)
+    }
+    /// A picture that is only drawn again when it changes: when its numbers do, or what it is `made_of`. That is
+    /// nothing if it may differ in each frame. `draw` says if it could be drawn.
+    fn redrawn(
+        &mut self,
+        target: u32,
+        code: u32,
+        made_of: Option<Vec<f32>>,
+        draw: impl FnOnce(&mut Self) -> bool,
+    ) -> Made {
+        let wanted = made_of.map(|mut it| {
+            it.extend_from_slice(self.now);
+            it.extend_from_slice(&[target as f32, code as f32, self.size.0 as f32, self.size.1 as f32]);
+            it
+        });
+        if wanted.is_none() || wanted.as_ref() != Some(&self.kept.drawn_with) {
+            let was_drawn = draw(self);
+            self.kept.drawn_with = wanted.clone().filter(|_| was_drawn).unwrap_or_default();
+            // No two pictures share a number, as textures are used again for others.
+            self.kept.drawn_count = DRAWN.fetch_add(1, Ordering::Relaxed);
+        }
+        let drawn = if wanted.is_some() { self.kept.drawn_count } else { 0 };
+        one(Value::Image(Image { texture: target, width: self.size.0, height: self.size.1, drawn }))
+    }
+    /// A node that is a single step.
+    fn filtered(&mut self, code: &str) -> Made {
+        let made_of = if code.contains("time") { None } else { self.stays() };
+        self.still(code, made_of)
+    }
+    fn still(&mut self, code: &str, made_of: Option<Vec<f32>>) -> Made {
+        let (target, pipeline) = (self.texture(0), self.pipeline(0, code));
+        self.redrawn(target, pipeline, made_of, |it| {
+            gpu::filter(target, pipeline, it.picture(0), it.picture(1), it.now)
+        })
+    }
+    /// Reads a formula when it is new, and gets the one before. After a mistake, the last one that worked goes on.
+    fn read_formula(&mut self, read: impl FnOnce(&Formula) -> Result<Formula, String>) {
+        if !self.kept.is_new {
+            return;
+        }
+        match read(&self.kept.formula) {
+            Ok(it) => {
+                self.kept.formula = it;
+                gpu::problem(self.id, "");
+            }
+            Err(problem) => gpu::problem(self.id, &problem),
+        }
+    }
+    /// Changes the list of points that it keeps, and gives that.
+    fn with_points(&mut self, make: impl FnOnce(&mut Kept, &mut Vec<Point>)) -> Made {
+        let mut list = std::mem::take(&mut self.kept.points);
+        make(self.kept, Rc::make_mut(&mut list));
+        self.kept.points = list.clone();
+        one(Value::Points(list))
+    }
+}

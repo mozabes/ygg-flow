@@ -1,0 +1,593 @@
+//! Images: each is drawn into a texture that its node keeps.
+
+use super::{one, Made, Work, SCENE_COUNT};
+use crate::formula::{Formula, INPUT_ROOM};
+use crate::kept::texture_at;
+use crate::kinds::*;
+use crate::value::{Image, Point, Signal, Value};
+use crate::{gpu, images, lines, maths};
+use std::rc::Rc;
+
+
+impl<'a> Work<'a> {
+    pub(super) fn images(&mut self) -> Made {
+        let now = self.now;
+        match self.kind {
+            BLUR => self.blur(),
+            BLEND if self.picture(0) == 0 && self.picture(1) == 0 => None,
+            BLEND => self.filtered(images::code(BLEND)),
+            COLOR | WARP | TRANSFORM | THRESHOLD | REMOVE_COLOR | STYLE | RECOLOR | TILES | CROP | RAYS | EDGES => {
+                self.shown(0)?;
+                self.filtered(images::code(self.kind))
+            }
+            LAYERS => self.layers(),
+            GROW => self.grow(),
+            SCENES => self.scenes(),
+            MOVEMENT => self.movement(),
+            HANDS | BODY => self.joints(),
+            PEOPLE => self.people(),
+            FRAMES => self.frames(),
+            SCAN => self.scan(),
+            FLUID => self.fluid(),
+            FEEDBACK => {
+                let kept = self.texture(1);
+                if !self.events(1).is_empty() {
+                    gpu::clear(kept);
+                }
+                let (target, pipeline) = (self.texture(0), self.pipeline(0, images::FEEDBACK_CODE));
+                gpu::filter(target, pipeline, kept, 0, now);
+                self.image(target)
+            }
+            SIGNAL_LINE => {
+                let (pieces, width) = lines::pieces(now, &*self.signal(0)?, self.aspect());
+                self.lines(&pieces, width, now[signal_line::GLOW])
+            }
+            POINT_LINE => {
+                let pieces = lines::through(now, &*self.points(0)?);
+                self.lines(&pieces, now[point_line::LINE] * 2.0, now[point_line::GLOW])
+            }
+            FORMULA_MOVE => self.formula_move(),
+            DISTANCE => self.distance(),
+            STAMPS => {
+                let (buffer, count) = self.coming();
+                let target = self.texture(0);
+                gpu::stamps(target, buffer, count, self.picture(1), now);
+                self.image(target)
+            }
+            _ => None,
+        }
+    }
+    /// Draws lines, which `crate::lines` has cut into pieces.
+    fn lines(&mut self, pieces: &[[f32; 8]], width: f32, glow: f32) -> Made {
+        let target = self.texture(0);
+        let buffer = if pieces.is_empty() { 0 } else { self.written(gpu::VERTICES, 0, pieces) };
+        gpu::lines(target, buffer, pieces.len(), width, glow);
+        self.image(target)
+    }
+    fn layers(&mut self) -> Made {
+        let now = self.now;
+        let pictures: Vec<(u32, f32)> =
+            (0..4).map(|i| (self.picture(i), now[layers::FIRST + i])).filter(|it| it.0 != 0).collect();
+        self.piled(now[layers::MODE], &pictures)
+    }
+    /// Images over each other, each with how much of it there is. Two at a time, back and forth between two textures.
+    pub(super) fn piled(&mut self, mode: f32, pictures: &[(u32, f32)]) -> Made {
+        let mut below = 0;
+        let mut which = 0;
+        for (above, amount) in pictures {
+            let target = self.texture(which);
+            let pipeline = self.pipeline(0, images::code(BLEND));
+            // The lowest one goes over nothing, whatever the mode is.
+            let mode = if below == 0 { 0.0 } else { mode };
+            gpu::filter(target, pipeline, below, *above, &[mode, *amount]);
+            below = target;
+            which = 1 - which;
+        }
+        if below == 0 {
+            None
+        } else {
+            self.image(below)
+        }
+    }
+    /// Across and then down, in a smaller texture for a wide blur.
+    fn blur(&mut self) -> Made {
+        let from = self.shown(0)?;
+        let radius = self.now[blur::SIZE].max(0.0) * self.size.1 as f32;
+        let mut smaller = 1u32;
+        while radius / smaller as f32 > 9.0 && smaller < 16 {
+            smaller *= 2;
+        }
+        let size = ((self.size.0 / smaller).max(1), (self.size.1 / smaller).max(1));
+        let half = radius / smaller as f32;
+        let (across, down) =
+            (texture_at(&mut self.kept.textures, 1, size), texture_at(&mut self.kept.textures, 2, size));
+        let (step, end) = (self.pipeline(0, images::BLUR), self.pipeline(1, images::BLUR_END));
+        let target = self.texture(0);
+        let made_of = self.stays();
+        self.redrawn(target, step, made_of, |it| {
+            let all = [
+                gpu::filter(across, step, from, 0, &[1.0, 0.0, half, 1.0]),
+                gpu::filter(down, step, across, 0, &[0.0, 1.0, half, 0.0]),
+                gpu::filter(target, end, down, from, it.now),
+            ];
+            all == [true; 3]
+        })
+    }
+    /// Half as wide and high as the image is enough, as it is smoothed in the end.
+    fn distance(&mut self) -> Made {
+        use distance::*;
+        let (now, picture) = (self.now, self.shown(0)?);
+        let small = ((self.size.0 / 2).max(8), (self.size.1 / 2).max(8));
+        let both = [texture_at(&mut self.kept.textures, 1, small), texture_at(&mut self.kept.textures, 2, small)];
+        let (start, step, show) = (
+            self.pipeline(0, images::DISTANCE_START),
+            self.pipeline(1, images::DISTANCE_STEP),
+            self.pipeline(2, images::DISTANCE_SHOW),
+        );
+        gpu::filter(both[0], start, picture, 0, &[now[LEVEL], now[WAY]]);
+        let mut newest = 0;
+        let mut far = small.0.max(small.1).next_power_of_two() / 2;
+        while far > 0 {
+            gpu::filter(both[1 - newest], step, both[newest], 0, &[far as f32]);
+            newest = 1 - newest;
+            far /= 2;
+        }
+        let target = self.texture(0);
+        gpu::filter(target, show, both[newest], picture, now);
+        self.image(target)
+    }
+    /// Its formula becomes a shader. With a mistake in it, the last one goes on.
+    fn formula_move(&mut self) -> Made {
+        use formula_move::*;
+        const OTHERS: [&str; 4] = ["x", "y", "far", "angle"];
+        let (words, now) = (self.words, self.now);
+        let picture = self.shown(0)?;
+        // How its edges are, and what it gives, are parts of the code.
+        let (edges, gives_way) = (now[EDGES], now[GIVES] > 0.5);
+        if self.kept.is_new || self.kept.memory.numbers != [edges, now[GIVES]] {
+            self.kept.memory.numbers = vec![edges, now[GIVES]];
+            match Formula::read_with(&words[CODE], &OTHERS, false) {
+                Ok(it) => {
+                    gpu::problem(self.id, "");
+                    let mut code = images::MOVE_CODE.replace("LINES", &it.wgsl(&OTHERS));
+                    if gives_way {
+                        code = code.replace(
+                            "return max(a(at) * shown * LIGHT, vec4f(0.0));",
+                            "return vec4f(at - uv, 0.0, shown);",
+                        );
+                    }
+                    code = code.replace(
+                        "EDGES",
+                        if gives_way {
+                            ""
+                        } else if edges < 0.5 {
+                            "shown = step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0);"
+                        } else if edges < 1.5 {
+                            "at = fract(at);"
+                        } else {
+                            "at = 1.0 - abs(1.0 - (at - 2.0 * floor(at * 0.5)));"
+                        },
+                    );
+                    let from = [("from_x", "at.x = 0.5 + 0.5 * "), ("from_y", "at.y = 0.5 - 0.5 * ")]
+                        .iter()
+                        .filter_map(|(name, set)| it.line(name).map(|at| format!("{set}line{at};")))
+                        .collect::<Vec<String>>()
+                        .join(" ");
+                    code = code
+                        .replace("FROM", &from)
+                        .replace("SPIN", &it.line("turn").map_or("0.0".to_string(), |at| format!("line{at}")));
+                    for (name, without) in [
+                        ("ZOOM", "1.0"),
+                        ("ACROSS", "0.0"),
+                        ("UP", "0.0"),
+                        ("WIDE", "1.0"),
+                        ("HIGH", "1.0"),
+                        ("LIGHT", "1.0"),
+                    ] {
+                        let line = it.line(&name.to_lowercase()).map_or(without.to_string(), |at| format!("line{at}"));
+                        code = code.replace(name, &line);
+                    }
+                    if let Some(old) = self.kept.pipelines.pop() {
+                        gpu::free(old);
+                    }
+                    self.kept.pipelines.push(gpu::code(self.id, gpu::FOR_IMAGE, &code));
+                }
+                Err(problem) => gpu::problem(self.id, &problem),
+            }
+        }
+        let Some(code) = self.kept.pipelines.first().copied() else { return one(self.inputs[0].clone()) };
+        let mut given = vec![0.0; 2 * INPUT_ROOM];
+        for input in 0..2 {
+            if let Some(it) = self.signal(1 + input) {
+                for c in 0..it.channels.len().min(INPUT_ROOM) {
+                    given[input * INPUT_ROOM + c] = it.last(c);
+                }
+            }
+        }
+        let heard = self.numbers_buffer(&given, 0);
+        let target = self.texture(0);
+        gpu::shade(target, code, &[picture, 0, 0, 0], heard, now);
+        self.image(target)
+    }
+    /// `numbers` has which of its two halves of memory is the newest, and what it was sown with.
+    fn grow(&mut self) -> Made {
+        let now = self.now;
+        // How much is fed and taken makes the pattern.
+        let (feed, take) =
+            [(0.0545, 0.062), (0.029, 0.057), (0.030, 0.0635), (0.012, 0.049)][(now[grow::KIND] as usize).min(3)];
+        let share = 0.5 / now[grow::SCALE].max(0.25);
+        let size = (((self.size.0 as f32 * share) as u32).max(16), ((self.size.1 as f32 * share) as u32).max(16));
+        let textures = &self.kept.textures;
+        let has_moved = textures.len() < 3 || (textures[1].width, textures[1].height) != size;
+        let states = [texture_at(&mut self.kept.textures, 1, size), texture_at(&mut self.kept.textures, 2, size)];
+        let (step, show) = (self.pipeline(0, images::GROW_STEP), self.pipeline(1, images::GROW_SHOW));
+        if has_moved || !self.events(1).is_empty() || self.kept.memory.numbers.get(1) != Some(&now[grow::SEED]) {
+            gpu::clear(states[0]);
+            gpu::clear(states[1]);
+            // The code may still be compiling, so sowing goes on for a few frames.
+            self.kept.memory.numbers = vec![0.0, now[grow::SEED], 30.0];
+        }
+        let picture = self.picture(0);
+        let mut newest = self.kept.memory.numbers[0] as usize;
+        if self.dt > 0.0 {
+            let steps = now[grow::SPEED].max(0.0).min(24.0) as usize;
+            let left = self.kept.memory.numbers[2];
+            for i in 0..steps {
+                let sows = if left == 1.0 && i == 0 { 1.0 } else { 0.0 };
+                gpu::filter(
+                    states[1 - newest],
+                    step,
+                    states[newest],
+                    picture,
+                    &[feed, take, now[grow::FEED], sows, now[grow::SEED]],
+                );
+                newest = 1 - newest;
+            }
+            self.kept.memory.numbers[0] = newest as f32;
+            self.kept.memory.numbers[2] = (left - 1.0).max(0.0);
+        }
+        let target = self.texture(0);
+        gpu::filter(target, show, states[newest], 0, now);
+        self.image(target)
+    }
+    /// `numbers` has where its line is, and which texture has what it saw.
+    fn fluid(&mut self) -> Made {
+        let (now, dt) = (self.now, self.dt.min(0.05));
+        let picture = self.shown(0)?;
+        let walls = self.picture(2);
+        let small = ((self.size.0 / 4).max(16), (self.size.1 / 4).max(16));
+        let inks = [self.texture(0), self.texture(1)];
+        let water = [texture_at(&mut self.kept.textures, 2, small), texture_at(&mut self.kept.textures, 3, small)];
+        let flow = texture_at(&mut self.kept.textures, 4, small);
+        let codes = [
+            images::FLUID_MOVE,
+            images::FLUID_MEASURE,
+            images::FLUID_PRESS,
+            images::FLUID_LEVEL,
+            images::FLUID_CARRY,
+            images::FLUID_INK,
+            images::FLUID_WALLS,
+            images::FLUID_FLOW,
+        ];
+        let steps = [0, 1, 2, 3, 4, 5, 6, 7].map(|i| self.pipeline(i, codes[i]));
+        // How fast the stir moves is how far it came since the last frame.
+        let place = self
+            .signal(1)
+            .filter(|it| it.channels.len() > 1)
+            .map(|it| [it.last(0) * 0.5 + 0.5, 0.5 - it.last(1) * 0.5]);
+        let at = place.unwrap_or([0.5, 0.5]);
+        let numbers = &mut self.kept.memory.numbers;
+        let before = if numbers.len() == 2 && place.is_some() { [numbers[0], numbers[1]] } else { at };
+        *numbers = if place.is_some() { at.to_vec() } else { Vec::new() };
+        if dt > 0.0 {
+            let aspect = self.size.0 as f32 / self.size.1 as f32;
+            let fast = [(at[0] - before[0]) * aspect / dt, (at[1] - before[1]) / dt]
+                .map(|x| (x * now[fluid::STIR]).max(-3.0).min(3.0));
+            let given = [
+                dt,
+                (-now[fluid::CALM] * dt).exp(),
+                now[fluid::RISE],
+                now[fluid::SWIRL],
+                at[0],
+                at[1],
+                fast[0],
+                fast[1],
+                now[fluid::REACH].max(0.001),
+            ];
+            gpu::filter(water[1], steps[0], water[0], inks[0], &given);
+            // `by` is only room for this.
+            let walled = |it: u32, by: u32, is_ink: f32| {
+                if walls != 0 {
+                    gpu::filter(by, steps[6], it, walls, &[is_ink]);
+                    gpu::copy(by, it);
+                }
+            };
+            walled(water[1], water[0], 0.0);
+            gpu::filter(water[0], steps[1], water[1], 0, &[]);
+            // An odd number of these ends in the second texture, and the last step brings it back.
+            for i in 0..19 {
+                gpu::filter(water[1 - i % 2], steps[2], water[i % 2], 0, &[]);
+            }
+            gpu::filter(water[0], steps[3], water[1], 0, &[]);
+            walled(water[0], water[1], 0.0);
+            // As much is lost in a second, whatever the frames.
+            let stays = now[fluid::STAYS].max(0.0).min(1.0).powf(dt * 60.0);
+            gpu::filter(inks[1], steps[4], inks[0], water[0], &[dt, stays]);
+            gpu::filter(inks[0], steps[5], inks[1], picture, &[now[fluid::INK]]);
+            walled(inks[0], inks[1], 1.0);
+        }
+        gpu::filter(flow, steps[7], water[0], 0, &[]);
+        Some([
+            Value::Image(Image { texture: inks[0], width: self.size.0, height: self.size.1, drawn: 0 }),
+            Value::Image(Image { texture: flow, width: small.0, height: small.1, drawn: 0 }),
+        ])
+    }
+    fn scan(&mut self) -> Made {
+        let picture = self.shown(0)?;
+        self.kept.memory.numbers.resize(2, 0.0);
+        let (from, which) = (self.kept.memory.numbers[0], self.kept.memory.numbers[1] as usize);
+        let states = [self.texture(1), self.texture(2)];
+        let (step, line) = (self.pipeline(0, images::SCAN_CODE), self.pipeline(1, images::SCAN_LINE));
+        let to = from + self.dt / self.now[scan::SECONDS].max(0.01);
+        let to = to - to.floor();
+        let mut given = self.now.to_vec();
+        given.resize(20, 0.0);
+        given.extend_from_slice(&[from, to]);
+        if self.dt > 0.0 {
+            gpu::filter(states[1 - which], step, picture, states[which], &given);
+            self.kept.memory.numbers = vec![to, (1 - which) as f32];
+        }
+        given[20] = to;
+        let newest = states[self.kept.memory.numbers[1] as usize];
+        let target = self.texture(0);
+        gpu::filter(target, line, newest, 0, &given);
+        self.image(target)
+    }
+    /// Its memory: which texture has the average, how much moves, where across and up, and if it ran before.
+    fn movement(&mut self) -> Made {
+        use movement::*;
+        let (now, picture) = (self.now, self.shown(0)?);
+        let mut m = std::mem::take(&mut self.kept.memory.numbers);
+        let is_new = m.len() != 5;
+        if is_new {
+            m = vec![0.0; 5];
+            self.kept.pixels.clear();
+        }
+        let averages = [self.texture(1), self.texture(2)];
+        let (before, after) = (averages[m[0] as usize], averages[1 - m[0] as usize]);
+        let (target, mix) =
+            (self.texture(0), self.pipeline(0, "fn color(uv: vec2f) -> vec4f { return mix(b(uv), a(uv), n(0)); }"));
+        gpu::filter(after, mix, picture, before, &[if is_new { 1.0 } else { maths::share(self.dt, now[SECONDS]) }]);
+        let moved = self.pipeline(1, images::code(MOVEMENT));
+        gpu::filter(target, moved, picture, if is_new { after } else { before }, now);
+        gpu::read(target, self.id, 64, 36, 0.0, 0.0);
+        let (columns, rows) = self.kept.places;
+        let (mut sum, mut x, mut y) = (0.0, 0.0, 0.0);
+        for (i, it) in self.kept.pixels.chunks(4).take(columns * rows).enumerate() {
+            let part = it[3] as f32 / 255.0;
+            sum += part;
+            x += part * ((i % columns) as f32 + 0.5);
+            y += part * ((i / columns) as f32 + 0.5);
+        }
+        let k = maths::share(self.dt, now[SMOOTH]);
+        let amount = sum / (columns * rows).max(1) as f32;
+        // With nothing that moves, it stays where it was.
+        if amount > 0.0005 {
+            let at = [x / sum / columns as f32 * 2.0 - 1.0, 1.0 - y / sum / rows as f32 * 2.0];
+            for c in 0..2 {
+                m[2 + c] = if m[4] == 0.0 { at[c] } else { m[2 + c] + (at[c] - m[2 + c]) * k };
+            }
+            m[4] = 1.0;
+        }
+        m[1] += (amount - m[1]) * k;
+        m[0] = 1.0 - m[0];
+        let signal = Signal::named(&["amount", "across", "up"], &m[1..4]);
+        self.kept.memory.numbers = m;
+        let [image, _] = self.image(target)?;
+        Some([image, Value::signal(signal)])
+    }
+    /// Hands and Body: the page looks at the picture, and knows a few frames later.
+    fn joints(&mut self) -> Made {
+        let now = self.now;
+        gpu::host_texture(self.id, now, self.time, self.picture(0));
+        let (mut it, places) = self.heard();
+        if it.channels.is_empty() {
+            return None;
+        }
+        let (names, width, size): (&[&str], f32, f32) = if self.kind == HANDS {
+            (
+                &["across", "up", "open", "pinch", "seen", "across 2", "up 2", "open 2", "pinch 2", "seen 2"],
+                now[hands::WIDTH],
+                now[hands::SIZE],
+            )
+        } else {
+            (
+                &[
+                    "head across",
+                    "head up",
+                    "left hand across",
+                    "left hand up",
+                    "right hand across",
+                    "right hand up",
+                    "left foot across",
+                    "left foot up",
+                    "right foot across",
+                    "right foot up",
+                    "seen",
+                ],
+                now[body::WIDTH],
+                now[body::SIZE],
+            )
+        };
+        it.names = names.iter().take(it.channels.len()).map(|it| it.to_string()).collect();
+        let height = width * self.size.1 as f32 / self.size.0 as f32;
+        let count = places.len() / 3;
+        let points: Vec<Point> = places
+            .chunks(3)
+            .enumerate()
+            .map(|(i, at)| Point {
+                at: [(at[0] - 0.5) * width, (0.5 - at[1]) * height, -at[2] * width],
+                size,
+                color: [1.0; 4],
+                speed: [0.0; 3],
+                random: i as f32 / count as f32,
+            })
+            .collect();
+        Some([Value::signal(it), Value::points(points)])
+    }
+    /// The mask comes a few frames after its picture, so that is kept until then. Its memory: how many pictures were
+    /// looked at, and how many are done.
+    fn people(&mut self) -> Made {
+        let picture = self.shown(0)?;
+        let mask = gpu::host_texture(self.id, self.now, self.time, picture);
+        let (counts, _) = self.heard();
+        if counts.channels.len() < 2 {
+            return None;
+        }
+        let (sent, done) = (counts.last(0), counts.last(1));
+        let (target, next, seen) = (self.texture(0), self.texture(1), self.texture(2));
+        let mut m = std::mem::take(&mut self.kept.memory.numbers);
+        m.resize(2, 0.0);
+        if done != m[1] {
+            gpu::copy(next, seen);
+        }
+        if sent != m[0] {
+            gpu::copy(picture, next);
+        }
+        self.kept.memory.numbers = vec![sent, done];
+        if mask == 0 || done == 0.0 {
+            return None;
+        }
+        let pipeline = self.pipeline(0, images::code(PEOPLE));
+        gpu::filter(target, pipeline, seen, mask, self.now);
+        self.image(target)
+    }
+    /// Its memory: the scene that goes (or -1 for a picture of a change that was cut short) and the one that comes,
+    /// how far it is, the setting and the input before, for how many frames it has run, and how often it changed.
+    fn scenes(&mut self) -> Made {
+        use scenes::*;
+        let now = self.now;
+        let setting = (now[SCENE].round() - 1.0).clamp(0.0, 7.0);
+        let chosen = self.signal(SCENE_COUNT + 1).map_or(-1.0, |it| it.last(0).round() - 1.0);
+        let picked = self.heard().0.last(0) - 1.0;
+        let mut m = std::mem::take(&mut self.kept.memory.numbers);
+        if m.len() != 7 {
+            m = vec![setting, setting, 1.0, setting, chosen, 0.0, 0.0];
+        }
+        let has = |it: f32| it >= 0.0 && it < 8.0 && self.wired & (1 << it as u32) != 0;
+        let mut goal = m[1];
+        for _ in 0..self.events(SCENE_COUNT).len() {
+            let others: Vec<f32> = (1..8).map(|i| (goal + i as f32) % 8.0).filter(|it| has(*it)).collect();
+            if !others.is_empty() {
+                goal = others
+                    [if now[ORDER] > 0.5 { maths::hash(m[6] as u32, self.id) as usize % others.len() } else { 0 }];
+                m[6] += 1.0;
+            }
+        }
+        for (it, before) in [(setting, m[3]), (chosen, m[4]), (picked, -1.0)] {
+            if it != before && has(it) {
+                goal = it;
+            }
+        }
+        (m[3], m[4]) = (setting, chosen);
+        m[5] += 1.0;
+        if goal != m[1] {
+            m[0] = m[1];
+            if m[2] < 1.0 {
+                let (last, kept) = (self.texture(0), self.texture(1));
+                gpu::copy(last, kept);
+                m[0] = -1.0;
+            }
+            // The new one runs from the next frame on.
+            (m[1], m[2]) = (goal, 0.0);
+        } else if m[2] < 1.0 {
+            m[2] += if self.dt <= 0.0 || now[SECONDS] <= 0.0 { 1.0 } else { self.dt / now[SECONDS] };
+            if m[2] >= 1.0 {
+                m[2] = 1.0;
+                m[0] = m[1];
+            }
+        }
+        let (from, to, t) = (m[0], m[1] as usize, m[2]);
+        self.kept.memory.numbers = m;
+        if t >= 1.0 || (t == 0.0 && from >= 0.0) {
+            return one(self.inputs[if t >= 1.0 { to } else { from as usize }].clone());
+        }
+        let below = if from < 0.0 { self.texture(1) } else { self.picture(from as usize) };
+        let (target, pipeline) = (self.texture(0), self.pipeline(0, images::code(SCENES)));
+        gpu::filter(target, pipeline, below, self.picture(to), &[now[HOW], t * t * (3.0 - 2.0 * t), now[ANGLE]]);
+        self.image(target)
+    }
+    /// Its memory: the place of the newest frame, how many there are, the time since the last one, how long it has
+    /// been on hold, and how many frames there is room for.
+    fn frames(&mut self) -> Made {
+        use frames::*;
+        let now = self.now;
+        let picture = self.shown(0)?;
+        let rate = [10.0, 15.0, 30.0, 60.0][(now[RATE] as usize).min(3)];
+        let count = (now[SECONDS].clamp(0.1, 10.0) * rate).ceil() as u32 + 1;
+        // Smaller, if they wouldn't fit into the largest texture that every graphics card has.
+        let mut share = [1.0, 0.5, 0.25][(now[SIZE] as usize).min(2)];
+        let (cell, columns, rows) = loop {
+            let cell = (((self.size.0 as f32 * share) as u32).max(4), ((self.size.1 as f32 * share) as u32).max(4));
+            let columns = (8192 / cell.0).min(count);
+            if columns > 0 {
+                let rows = count.div_ceil(columns);
+                if rows * cell.1 <= 8192 {
+                    break (cell, columns, rows);
+                }
+            }
+            share *= 0.9;
+        };
+        let size = (columns * cell.0, rows * cell.1);
+        self.texture(0);
+        while self.kept.textures.len() < 2 {
+            self.kept.textures.push(Image { texture: 0, width: 0, height: 0, drawn: 0 });
+        }
+        let mut m = std::mem::take(&mut self.kept.memory.numbers);
+        let kept = &mut self.kept.textures[1];
+        if (kept.width, kept.height) != size || kept.texture == 0 || m.len() != 5 || m[4] != count as f32 {
+            if (kept.width, kept.height) != size || kept.texture == 0 {
+                gpu::free(kept.texture);
+                *kept = Image { texture: gpu::atlas(size.0, size.1), width: size.0, height: size.1, drawn: 0 };
+            }
+            m = vec![0.0, 0.0, 1.0, 0.0, count as f32];
+        }
+        let atlas = kept.texture;
+        let holds = self.signal(2).is_some_and(|it| it.last(0) > 0.5) && m[1] > 0.0;
+        m[2] += self.dt;
+        if holds {
+            m[3] += self.dt;
+        } else {
+            m[3] = 0.0;
+            if m[1] == 0.0 || (self.dt > 0.0 && m[2] >= 0.999 / rate) {
+                m[2] = if m[1] == 0.0 { 0.0 } else { (m[2] - 1.0 / rate).min(1.0 / rate) };
+                m[0] = if m[1] == 0.0 { 0.0 } else { (m[0] + 1.0) % count as f32 };
+                m[1] = (m[1] + 1.0).min(count as f32);
+                let at = m[0] as u32;
+                gpu::part(picture, atlas, at % columns * cell.0, at / columns * cell.1, cell.0, cell.1);
+            }
+        }
+        let mut back = now[BACK].clamp(0.0, now[SECONDS]);
+        // On hold, one moment becomes the last seconds over and over.
+        if holds && now[HOW] < 0.5 {
+            let long = back.max(1.0 / rate).min(m[1] / rate);
+            back = long - (m[3] - (m[3] / long).floor() * long);
+        }
+        let mut given = now.to_vec();
+        given.resize(20, 0.0);
+        given.extend_from_slice(&[
+            m[0],
+            count as f32,
+            m[1],
+            columns as f32,
+            1.0 / columns as f32,
+            1.0 / rows as f32,
+            rate,
+            back,
+        ]);
+        self.kept.memory.numbers = m;
+        let (target, pipeline) = (self.texture(0), self.pipeline(0, images::code(FRAMES)));
+        gpu::filter(target, pipeline, if now[HOW] > 2.5 { self.picture(1) } else { picture }, atlas, &given);
+        self.image(target)
+    }
+}

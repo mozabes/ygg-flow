@@ -1,0 +1,38 @@
+//! Formula and Shader: what a person has written.
+
+use super::{one, Made, Work};
+use crate::formula::Formula;
+use crate::gpu;
+use crate::kinds::*;
+use crate::value::{Signal, Value};
+
+impl<'a> Work<'a> {
+    pub(super) fn code(&mut self) -> Made {
+        match self.kind {
+            FORMULA => self.formula(),
+            SHADER => self.shader(),
+            _ => None,
+        }
+    }
+    fn formula(&mut self) -> Made {
+        let words = self.words;
+        self.read_formula(|old| Ok(Formula::read(&words[formula::CODE])?.continued(old)));
+        let inputs = [self.signal(0), self.signal(1)];
+        let values =
+            self.kept.formula.run(self.time, self.dt, |which, channel| match &inputs[(which as usize).min(1)] {
+                Some(it) if channel < it.channels.len() => it.last(channel),
+                _ => 0.0,
+            });
+        one(Value::signal(Signal { names: self.kept.formula.names(), ..Signal::of(&values) }))
+    }
+    fn shader(&mut self) -> Made {
+        let text = &self.words[shader::CODE];
+        let (target, code) = (self.texture(0), self.own_code(gpu::FOR_IMAGE, text));
+        let hears = (4..7).any(|i| self.signal(i).is_some());
+        let made_of = if hears || text.contains("time") { None } else { self.stays() };
+        self.redrawn(target, code, made_of, |it| {
+            let heard = it.heard_buffer(4, 0);
+            gpu::shade(target, code, &[0, 1, 2, 3].map(|i| it.picture(i)), heard, it.now)
+        })
+    }
+}
