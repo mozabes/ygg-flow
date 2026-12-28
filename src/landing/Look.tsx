@@ -25,7 +25,7 @@ export function Look({ isLoud, onLoud }: Sound) {
   const session = sessionOf(live);
   const [at, setAt] = useState(0);
   /** The picture that is over what runs, until that has come to the same one. */
-  const [still, setStill] = useState<number | null>(0);
+  const [still, setStill] = useState<{ at: number; fades: boolean } | null>({ at: 0, fades: false });
   const [isInside, setIsInside] = useState(false);
   const isPicked = useRef(false);
   const change = useRef(0);
@@ -43,7 +43,7 @@ export function Look({ isLoud, onLoud }: Sound) {
       const next = (at + by + SHOWN.length) % SHOWN.length;
       const [flow] = await Promise.all([openExample(`${SHOWN[next].file}.yggf`), loadCover(SHOWN[next].file)]);
       if (mine !== change.current) return;
-      setStill(next);
+      setStill({ at: next, fades: true });
       await new Promise((done) => setTimeout(done, COVER));
       if (mine !== change.current) return;
       session.store.open(flow);
@@ -89,7 +89,9 @@ export function Look({ isLoud, onLoud }: Sound) {
     <div ref={region} className="look">
       <div ref={film} className="film" data-inside={isInside || undefined}>
         {session && <Picture session={session} className="film-picture" />}
-        {(live === 'none' || still !== null) && <Cover key={still} name={SHOWN[still ?? at].file} />}
+        {(live === 'none' || still !== null) && (
+          <Cover key={still?.at} name={SHOWN[still?.at ?? at].file} fades={!!still?.fades} />
+        )}
         <div className="film-shade" />
         {session && isInside && <Along session={session} />}
         {live === 'none' && <AlongStill />}

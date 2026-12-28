@@ -235,6 +235,11 @@ export class Runner {
       this.engine.restart();
       this.time = 0;
       const frames = Math.round(seconds * STEPS);
+      // Its very first picture, before the clock starts.
+      if (!frames) {
+        still();
+        this.frame(0);
+      }
       for (let i = 0; i < frames; i++) {
         await sources.prepare(this.time);
         await gpu.settled();

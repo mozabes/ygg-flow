@@ -7,7 +7,7 @@ export const SHOWN = [
     file: 'opal',
     name: 'Opal',
     path: 'It starts with your mouse, which stirs the paint, and ends with the light on top.',
-    settle: 1,
+    settle: 0,
   },
   {
     file: 'veil',

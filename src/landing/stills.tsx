@@ -9,8 +9,10 @@ import { SHARP } from './story.ts';
 export const Still = ({ name }: { name: string }) => <img src={`./stills/${name}.webp`} alt="" />;
 
 const coverOf = (name: string) => `./stills/${name}.avif`;
-/** What covers a project of the first screen. */
-export const Cover = ({ name }: { name: string }) => <img src={coverOf(name)} alt="" className="film-still" />;
+/** What covers a project of the first screen. It `fades` in over another one that runs. */
+export const Cover = ({ name, fades }: { name: string; fades: boolean }) => (
+  <img src={coverOf(name)} alt="" className="film-still" data-fades={fades || undefined} />
+);
 
 /** Gets one ready, so that it is there at once. */
 export function loadCover(name: string) {

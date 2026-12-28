@@ -70,8 +70,8 @@ main p {
   height: 100%;
   object-fit: cover;
 }
-/* The first one is there from the start. A later one covers what runs, and goes away at once. */
-.film-picture + .film-still {
+/* The first one is there from the start, and cuts to what runs. A later one fades in over what runs, and then cuts. */
+.film-still[data-fades] {
   animation: cover 500ms ease;
 }
 @keyframes cover {
@@ -487,7 +487,7 @@ p.film-bar {
   .stage-room {
     transition: none;
   }
-  .film-picture + .film-still {
+  .film-still[data-fades] {
     animation: none;
   }
   .stage-camera :is(section, path) {
