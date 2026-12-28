@@ -43,6 +43,7 @@ export class Looker {
     private count: number,
     width: number,
     height: number,
+    base: string,
     onProblem: (text: string) => void,
   ) {
     const scale = 512 / Math.max(width, height);
@@ -65,7 +66,7 @@ export class Looker {
         this.come();
       };
     });
-    this.worker.postMessage({ kind, count, model: new URL(`models/${MODELS[kind]}`, document.baseURI).href });
+    this.worker.postMessage({ kind, count, model: new URL(`models/${MODELS[kind]}`, base).href });
   }
 
   /** Looks at a picture of this frame, unless it is still busy. Resolves once it has seen it. */

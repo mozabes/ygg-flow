@@ -97,7 +97,7 @@ function NodeSettings({
       {node.kind === 'scenes' && <SceneButtons node={node} />}
       {node.kind === 'time' && <TapTempo node={node} />}
       {node.kind === 'window' && (
-        <Button onClick={() => void session.engine.sources.chooseWindow(node.id)}>Choose a window</Button>
+        <Button onClick={() => void session.engine.films.choose(node.id)}>Choose a window</Button>
       )}
       {node.kind === 'tabSound' && <ChooseTab node={node.id} />}
       {seen.map((it) => (

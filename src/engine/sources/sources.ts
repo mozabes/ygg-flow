@@ -1,11 +1,12 @@
-/** Everything that nodes get from the page: files, cameras, sound, keys and words. */
+/** Everything that nodes get from outside: files, cameras, sound, keys and words. */
 import type { Flow, FlowNode } from '../../flow/types.ts';
-import { svgAsDrawing } from '../drawings.ts';
 import type { Gpu } from '../gpu/gpu.ts';
+import type { Link } from '../link.ts';
 import { Looker } from '../looker.ts';
 import type { LookKind } from '../looker.worker.ts';
 import { readModel } from '../model.ts';
 import { Shapes } from '../shapes.ts';
+import type { PageSide, Still } from '../sides.ts';
 import type { Sound } from '../sound.ts';
 import { Controls, type Write } from './controls.ts';
 import { Films } from './films.ts';
@@ -29,6 +30,8 @@ export class Sources {
     flow: Flow,
     gpu: Gpu,
     private readonly sound: Sound,
+    page: Link<PageSide>,
+    base: string,
     private readonly give: {
       table(node: number, text: string): void;
       model(node: number, corners: Float32Array, indices: Uint32Array): void;
@@ -36,7 +39,7 @@ export class Sources {
     },
     onProblem: (node: number, text: string) => void,
   ) {
-    this.keeper = new Keeper(flow, gpu, onProblem);
+    this.keeper = new Keeper(flow, gpu, page, base, onProblem);
     this.pictures = new Pictures(this.keeper, give.drawing);
     this.films = new Films(this.keeper);
     this.sounds = new Sounds(this.keeper, sound);
@@ -89,7 +92,7 @@ export class Sources {
       });
     else if (node.kind === 'svg')
       once(async (file) => {
-        const drawing = svgAsDrawing(await file.text());
+        const drawing = await this.keeper.page.ask('svg', await file.text());
         return () => this.give.drawing(id, drawing);
       });
     else if (node.kind === 'table' && settings.from === 1)
@@ -102,9 +105,9 @@ export class Sources {
   /** A table from a site, again and again if its node wants that. */
   private loadSite(node: FlowNode) {
     const { url: address, refresh } = node.settings;
-    const it = this.keeper.of<{ timer: number }>(node, `${address} ${refresh}`);
+    const it = this.keeper.of<{ timer: ReturnType<typeof setInterval> }>(node, `${address} ${refresh}`);
     const get = async () => {
-      const url = new URL(String(address), location.href);
+      const url = new URL(String(address), this.keeper.base);
       if (!/^https?:$/.test(url.protocol)) throw new Error('The address has to start with http.');
       const answer = await fetch(url, { credentials: 'omit' }).catch(() => {
         throw new Error('It couldn’t be loaded. The site may not let other pages read it.');
@@ -119,7 +122,7 @@ export class Sources {
       get().catch((error) => {
         if (!it.isGone) this.keeper.onProblem(node.id, error.message);
       });
-    it.timer = window.setInterval(() => void again(), Math.max(1, Number(refresh)) * 1000);
+    it.timer = setInterval(() => void again(), Math.max(1, Number(refresh)) * 1000);
     it.onEnd(() => clearInterval(it.timer));
   }
 
@@ -161,7 +164,9 @@ export class Sources {
     const it: Thing & Partial<Looked> = keeper.of<Looked>(node, String(count));
     if (!it.looker) {
       const { width, height } = this.flow;
-      const looker = new Looker(keeper.gpu, kind, count, width, height, (text) => keeper.onProblem(node.id, text));
+      const looker = new Looker(keeper.gpu, kind, count, width, height, keeper.base, (text) =>
+        keeper.onProblem(node.id, text),
+      );
       it.looker = looker;
       it.onEnd(() => looker.destroy());
       keeper.start(node.id, it, () => looker.ready);
@@ -240,24 +245,30 @@ export class Sources {
     this.controls.endFrame();
   }
 
-  // ── What the editor asks for ──
+  // ── What comes from the page ──
+
+  takeStill(film: number, it: Still) {
+    this.films.take(film, it);
+  }
+  takeWindow(id: number, film: number) {
+    this.films.takeWindow(this.nodes.get(id), film);
+  }
+  takeTab(id: number, tab: number, sound: MessagePort) {
+    this.sounds.takeTab(this.nodes.get(id), tab, sound);
+  }
+  endTab(id: number, problem: string) {
+    this.keeper.forget(id);
+    if (this.nodes.has(id)) this.keeper.onProblem(id, problem);
+  }
+  takeMidi(message: Uint8Array) {
+    this.controls.midi.take(message);
+  }
 
   isRecord(id: number) {
     return this.nodes.get(id)?.kind === 'record';
   }
   soundOf(id: number) {
     return this.sounds.soundOf(id);
-  }
-  hearsTab(id: number) {
-    return this.sounds.hearsTab(id);
-  }
-  async chooseWindow(id: number) {
-    const node = this.nodes.get(id);
-    if (node) await this.films.chooseWindow(node);
-  }
-  async chooseTab(id: number) {
-    const node = this.nodes.get(id);
-    if (node) await this.sounds.chooseTab(node);
   }
 
   // ── Recording ──

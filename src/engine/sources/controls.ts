@@ -1,5 +1,6 @@
 /** Sources that a person or another program moves: the mouse, keys, buttons, gamepads, MIDI and messages. */
 import type { FlowNode } from '../../flow/types.ts';
+import type { Pad } from '../sides.ts';
 import type { Keeper } from './keeper.ts';
 import { Midi } from './midi.ts';
 import { numbersIn } from './text.ts';
@@ -14,19 +15,6 @@ export class Mouse {
   isDown = false;
   /** Since the last frame. */
   presses = 0;
-
-  /** For a picture whose middle is at `middle` in the window, and which is `size` large there. */
-  point(e: { clientX: number; clientY: number }, middle: [number, number], size: [number, number]) {
-    this.x = ((e.clientX - middle[0]) / size[0]) * 2;
-    this.y = ((middle[1] - e.clientY) / size[1]) * 2;
-  }
-  press() {
-    this.isDown = true;
-    this.presses++;
-  }
-  release() {
-    this.isDown = false;
-  }
 }
 
 export interface Inputs {
@@ -37,6 +25,8 @@ export interface Inputs {
   buttons: { held: Set<number>; presses: number[] };
   /** Scenes that were chosen by hand: the node, and which one, from 1. */
   scenes: [node: number, scene: number][];
+  /** All gamepads, as they were a moment ago. */
+  pads: (Pad | null)[];
 }
 
 interface Messages {
@@ -56,10 +46,13 @@ export class Controls {
     pressed: [],
     buttons: { held: new Set(), presses: [] },
     scenes: [],
+    pads: [],
   };
-  private readonly midi = new Midi();
+  readonly midi: Midi;
 
-  constructor(private readonly keeper: Keeper) {}
+  constructor(private readonly keeper: Keeper) {
+    this.midi = new Midi(keeper);
+  }
 
   mouse(write: Write) {
     const { x, y, isDown, presses: count } = this.inputs.mouse;
@@ -76,7 +69,9 @@ export class Controls {
     return write(0, [[Number(held.has(id))]], presses(all.filter((it) => it === id).length));
   }
   gamepad(node: FlowNode, [which]: Float32Array, write: Write) {
-    const pad = navigator.getGamepads()[Math.round(which) - 1];
+    // What the page answers is for the next frame.
+    this.keeper.page.tell('gamepads');
+    const pad = this.inputs.pads[Math.round(which) - 1];
     const it = this.keeper.of<{ down: number }>(node);
     const before = it.down ?? 0;
     it.down = pad?.buttons.filter((it) => it.pressed).length ?? 0;
@@ -94,11 +89,8 @@ export class Controls {
     return write(0, each([h, m, s, (h * 3600 + m * 60 + s) / 86400]), presses(Number(isNew)));
   }
 
-  private openMidi(id: number) {
-    this.midi.open((text) => this.keeper.onProblem(id, text));
-  }
   midiNotes({ id }: FlowNode, numbers: Float32Array, write: Write) {
-    this.openMidi(id);
+    this.midi.open(id);
     const { note, strength, held, knobs } = this.midi;
     const [channel, knob] = numbers.map(Math.round);
     const heard = this.midi.presses.filter((it) => !channel || it.channel === channel);
@@ -113,7 +105,7 @@ export class Controls {
     const picks = this.inputs.scenes.filter(([it]) => it === id).map(([, scene]) => scene);
     if (takesKeys > 0.5) picks.push(...this.inputs.pressed.filter((it) => /^[1-8]$/.test(it)).map(Number));
     if (first > 0) {
-      this.openMidi(id);
+      this.midi.open(id);
       picks.push(...this.midi.presses.map((it) => it.note - first + 1).filter((it) => it >= 1 && it <= 8));
     }
     return write(0, [[picks.at(-1) ?? 0]]);

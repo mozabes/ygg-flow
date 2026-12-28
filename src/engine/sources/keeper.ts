@@ -1,6 +1,8 @@
 /** What the page's nodes keep: files that were loaded, cameras, players, and the picture of each. */
 import type { Flow, FlowNode } from '../../flow/types.ts';
 import type { Gpu } from '../gpu/gpu.ts';
+import type { Link } from '../link.ts';
+import type { PageSide } from '../sides.ts';
 import { blobOf } from './text.ts';
 
 /** What one node keeps. Each kind of source adds its own to it. */
@@ -37,6 +39,9 @@ export class Keeper {
   constructor(
     public flow: Flow,
     readonly gpu: Gpu,
+    readonly page: Link<PageSide>,
+    /** What addresses start from. In a worker, that would be the worker's own file. */
+    readonly base: string,
     readonly onProblem: (node: number, text: string) => void,
   ) {}
 
@@ -98,7 +103,7 @@ export class Keeper {
     const asset = this.flow.files[name];
     if (asset) return blobOf(asset);
     if (name.startsWith('./')) {
-      const answer = await fetch(name);
+      const answer = await fetch(new URL(name, this.base));
       if (answer.ok) return answer.blob();
     }
     throw new Error(`The file ${name} isn’t in this project.`);

@@ -4,6 +4,8 @@ A node editor with a timeline, for visuals made from music, data, video, and cod
 
 **[Try it at ygg-flow.mikeobrien.io](https://ygg-flow.mikeobrien.io)**, or go straight to [the editor](https://ygg-flow.mikeobrien.io/editor/). It needs a browser with WebGPU.
 
+![The editor with Night city open: its graph over the picture that it makes, and its music and keys on the timeline](docs/editor.webp)
+
 | | | | | |
 |---|---|---|---|---|
 | ![Loom](public/examples/loom.webp) | ![Veil](public/examples/veil.webp) | ![Opal](public/examples/opal.webp) | ![Whorl](public/examples/whorl.webp) | ![Tremor](public/examples/tremor.webp) |
@@ -37,6 +39,66 @@ bin/yggf look my.yggf --at 1,4,8
 
 [AGENTS.md](AGENTS.md) explains the text and the commands.
 
+## How it works
+
+```mermaid
+flowchart LR
+  catalog["nodes/<br>what each node is"] --> editor & engine
+  subgraph page["The page"]
+    editor["src/ui/<br>the editor, in React"]
+    browser["src/engine/page/<br>sound, camera, MIDI"]
+  end
+  subgraph worker["A worker"]
+    subgraph wasm["Rattle, as wasm"]
+      order["order/<br>what runs when"] --> engine["engine/<br>runs one frame"]
+    end
+    engine -- "what to draw" --> gpu["src/engine/gpu/<br>WebGPU"]
+  end
+  editor -- "what changed" --> order
+  browser --> engine
+  gpu --> screen["Screen, previews, video"]
+```
+
+1. **One list of nodes.** `nodes/` says what each of the 143 kinds takes, gives, and can be set to. The editor draws them from it, and `scripts/generate.ts` writes the engine's half, so the two can't disagree.
+2. **Only what is needed runs.** A frame starts from what can be seen: Screen, Speaker, Record, and the previews in view. The engine runs those and whatever leads to them, and nothing else. A filter whose numbers and images didn't change isn't drawn again.
+3. **The engine decides, and WebGPU draws.** The engine is wasm, and handles numbers: signals, points, meshes, and which passes to draw. All passes of a frame go into one command list.
+4. **The page and the picture don't wait for each other.** The engine and all drawing are in a worker, on canvases that the page hands over. The page keeps what a worker can't have, such as the camera, MIDI, and the speakers. An edit is sent as the nodes that it changes, and sound goes from the worker to the sound's own thread, past the page.
+5. **Images stay on the graphics card.** A video, a camera, and the `.ygga` player go straight into its textures, never over a 2D canvas.
+6. **A project is plain data.** An edit makes a new project out of the old one, which is how undo works, and the same edits serve the editor, the scripts, and the text form.
+
+| | |
+|---|---|
+| `nodes/` | The kinds of nodes, a file for each group |
+| `order/` | What runs when, with its proof |
+| `engine/` | Runs a frame. `graph.rt` walks the graph, and `nodes/` has what each group does |
+| `src/engine/` | What is around the engine in its worker: `runner.ts` has the clock and the frames, `gpu/` draws, `sources/` brings in sound, pictures, and hands, and `record.ts` makes videos. `page/` is the page's half, and `sides.ts` lists all that the two ask of each other |
+| `src/flow/` | The project: its edits, undo, text form, and MilkDrop presets |
+| `src/ui/` | The editor: `graph/`, `timeline/`, `inspector/` |
+| `src/landing/` | The front page, which runs the real engine and shows the editor's own graph |
+| `vendor/` | My own libraries, packed, so that a clone is enough |
+
+### Why Rattle
+
+[Rattle](https://github.com/anthropics/rattle) is a language much like Rust, in which you can also prove things about your code. It only targets x86-64 Linux, so I made [ygg-rattle-wasm](https://github.com/mozabes/ygg-rattle-wasm), which compiles it to wasm. I wanted to know how far that goes in something real, with music, 3D, and a million points, and not in a demo.
+
+**What is proved:** the order in which nodes run. For any graph, a node that gets a place in the order comes after everything that is wired into it (`npm run prove`).
+
+**What isn't:** that every node which could run gets a place, which the tests check instead, and all the rest of the engine. The proof is about the source. The step from there to wasm is my own compiler, which has tests and no proof.
+
+### How fast it is
+
+On an AMD RDNA 1 card, 37 of the 45 examples take 8 ms a frame or less, of the 16.7 ms that there are at 60 frames a second. The slowest is Slipstream, with 21 ms. Most are 1280 × 720, and the newer ones 1920 × 1080 or more. [docs/benchmarks.md](docs/benchmarks.md) has all of them, what was slow at first, and what helped.
+
+### Other things it does
+
+On a monitor that is in HDR, what is brighter than white shines. Screen says how bright it can get, and if the monitor shows HDR now. Record can make an HDR10 video too: PQ and BT.2020 with 10 bits, in the first of HEVC, AV1, and VP9 that the browser makes.
+
+Open or drop a MilkDrop preset (`.milk`), and it becomes a project of nodes that you can take apart: its equations are Formulas, its loop is a Feedback, its waves and shapes are points and lines, and its shaders are Shaders. Drop up to eight, and they are one project that goes from one to the next on a beat. If a preset has something that doesn't work here, such as `megabuf` or a picture of its own, a message says so.
+
+`npm run drops` turns the presets of [ygg-drop](https://github.com/mozabes/ygg-drop), a MilkDrop-like visualizer, into projects of plain nodes. It has to be beside this folder.
+
+A recording goes frame by frame from the start, so the same project makes the same video, unless it uses something live.
+
 ## The words
 
 | Word | What it is |
@@ -68,59 +130,6 @@ bin/yggf look my.yggf --at 1,4,8
 | Group | Nodes folded into one. It can show any of their inputs, outputs, and settings, and be kept in the library |
 | Run | What a node does in a frame |
 | Show | The result on the whole screen |
-
-## How it works
-
-```mermaid
-flowchart LR
-  catalog["nodes/<br>what each node is"] --> editor & engine
-  editor["src/ui/<br>the editor, in React"] -- "a project" --> order
-  subgraph wasm["Rattle, as wasm"]
-    order["order/<br>what runs when"] --> engine["engine/<br>runs one frame"]
-  end
-  browser["src/engine/sources/<br>sound, camera, files, MIDI"] --> engine
-  engine -- "what to draw" --> gpu["src/engine/gpu/<br>WebGPU"]
-  gpu --> screen["Screen, previews, video"]
-```
-
-1. **One list of nodes.** `nodes/` says what each of the 143 kinds takes, gives, and can be set to. The editor draws them from it, and `scripts/generate.ts` writes the engine's half, so the two can't disagree.
-2. **Only what is needed runs.** A frame starts from what can be seen: Screen, Speaker, Record, and the previews in view. The engine runs those and whatever leads to them, and nothing else. A filter whose numbers and images didn't change isn't drawn again.
-3. **The engine decides, and the page draws.** The engine is wasm, and handles numbers: signals, points, meshes, and which passes to draw. The page has what only a browser can do. All WebGPU passes of a frame go into one command list.
-4. **Images stay on the graphics card.** A video, a camera, and the `.ygga` player go straight into its textures, never over a 2D canvas.
-5. **A project is plain data.** An edit makes a new project out of the old one, which is how undo works, and the same edits serve the editor, the scripts, and the text form.
-
-| | |
-|---|---|
-| `nodes/` | The kinds of nodes, a file for each group |
-| `order/` | What runs when, with its proof |
-| `engine/` | Runs a frame. `graph.rt` walks the graph, and `nodes/` has what each group does |
-| `src/engine/` | The browser's side: `gpu/` draws, `sources/` brings in sound, pictures, and hands, `record.ts` makes videos |
-| `src/flow/` | The project: its edits, undo, text form, and MilkDrop presets |
-| `src/ui/` | The editor: `graph/`, `timeline/`, `inspector/` |
-| `src/landing/` | The front page, which runs the real engine and shows the editor's own graph |
-| `vendor/` | My own libraries, packed, so that a clone is enough |
-
-### Why Rattle
-
-[Rattle](https://github.com/anthropics/rattle) is a language much like Rust, in which you can also prove things about your code. It only targets x86-64 Linux, so I made [ygg-rattle-wasm](https://github.com/mozabes/ygg-rattle-wasm), which compiles it to wasm. I wanted to know how far that goes in something real, with music, 3D, and a million points, and not in a demo.
-
-**What is proved:** the order in which nodes run. For any graph, a node that gets a place in the order comes after everything that is wired into it (`npm run prove`).
-
-**What isn't:** that every node which could run gets a place, which the tests check instead, and all the rest of the engine. The proof is about the source. The step from there to wasm is my own compiler, which has tests and no proof.
-
-### How fast it is
-
-Most of the examples take 3 to 8 ms a frame at 1280 × 720 on an AMD RDNA 1 card, of the 16.7 ms that there are at 60 frames a second. [docs/benchmarks.md](docs/benchmarks.md) has all of them, what was slow at first, and what helped.
-
-### Other things it does
-
-On a monitor that is in HDR, what is brighter than white shines. Screen says how bright it can get, and if the monitor shows HDR now. Record can make an HDR10 video too: PQ and BT.2020 with 10 bits, in the first of HEVC, AV1, and VP9 that the browser makes.
-
-Open or drop a MilkDrop preset (`.milk`), and it becomes a project of nodes that you can take apart: its equations are Formulas, its loop is a Feedback, its waves and shapes are points and lines, and its shaders are Shaders. Drop up to eight, and they are one project that goes from one to the next on a beat. If a preset has something that doesn't work here, such as `megabuf` or a picture of its own, a message says so.
-
-`npm run drops` turns the presets of [ygg-drop](https://github.com/mozabes/ygg-drop), a MilkDrop-like visualizer, into projects of plain nodes. It has to be beside this folder.
-
-A recording goes frame by frame from the start, so the same project makes the same video, unless it uses something live.
 
 ## How it was made
 

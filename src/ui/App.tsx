@@ -85,13 +85,12 @@ export function App({ examples }: { examples: files.Example[] }) {
   const sheet = usePhoneSheet(isPhone, panels.settings, togglePanel, graph);
 
   const savePicture = async () => {
-    const screen = store.flow.nodes.find((it) => it.kind === 'screen');
-    if (!screen) return complain('There is no picture', new Error('Add a Screen node first.'));
-    const canvas = new OffscreenCanvas(store.flow.width, store.flow.height);
-    engine.gpu.show(engine.imageInto(screen.id), engine.gpu.openCanvas(canvas));
-    engine.gpu.submit();
-    files.downloadPicture(store.flow, await canvas.convertToBlob());
-    toast({ title: 'The picture is in your downloads', variant: 'success' });
+    try {
+      files.downloadPicture(store.flow, await engine.worker.ask('picture'));
+      toast({ title: 'The picture is in your downloads', variant: 'success' });
+    } catch (error) {
+      complain('There is no picture', error);
+    }
   };
   const actions = useActions({
     editing,

@@ -5,7 +5,7 @@
 import { CATALOG } from '../nodes/catalog.ts';
 import * as edits from '../src/flow/edits.ts';
 import { emptyFlow, type Flow } from '../src/flow/types.ts';
-import { openApp } from '../scripts/browser.ts';
+import { engineOf, openApp } from '../scripts/browser.ts';
 
 const SOURCES: Record<string, [string, number]> = {
   signal: ['wave', 0],
@@ -18,6 +18,7 @@ const SOURCES: Record<string, [string, number]> = {
   any: ['gradient', 0],
 };
 const { browser, page, problems } = await openApp('/?example=swarm');
+const worker = await engineOf(page);
 /** Each choice of a node is a project of its own, as each can be another shader. */
 const tests: { name: string; flow: Flow; id: number; type: string }[] = [];
 for (const kind of CATALOG) {
@@ -56,10 +57,10 @@ for (const kind of CATALOG) {
       });
     }
 }
-const bad = await page.evaluate(async (list) => {
-  const session = (window as any).flow;
+const bad = await worker.evaluate(async (list) => {
+  const session = (self as any).flow;
   const bad: string[] = [];
-  const { engine, store } = session;
+  const { engine } = session;
   const { device } = engine.gpu;
   session.isPaused = true;
   const canvas = new OffscreenCanvas(64, 36);
@@ -67,7 +68,7 @@ const bad = await page.evaluate(async (list) => {
   for (const it of list) {
     device.pushErrorScope('validation');
     engine.problems.clear();
-    store.open(it.flow);
+    session.open(it.flow);
     for (let i = 0; i < 4; i++) {
       engine.run([it.id], i / 60, 1 / 60);
       engine.gpu.show(

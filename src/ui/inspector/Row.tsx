@@ -168,9 +168,7 @@ const SWATCHES = ['#ffffff', '#05070d', '#ff5d73', '#ffc53d', '#7be0a0', '#4cc9f
 function ColumnRow({ node, setting, value }: { node: FlowNode; setting: Setting; value: string }) {
   const { store } = useSession();
   const from = node.inputs[0];
-  const names = useSlow(
-    useCallback((it) => (from ? (it.engine.names(from.node, from.output).split('\x1e')[0] ?? '') : ''), [from]),
-  );
+  const names = useSlow(useCallback((it) => (from ? it.names(from.node, from.output).split('\x1e')[0] : ''), [from]));
   const options = [...new Set([value, ...names.split('\x1f')])].filter(Boolean).map((it) => ({ value: it, label: it }));
   return (
     <Combobox
@@ -211,7 +209,9 @@ function NumberRow({
         : next;
     }, `${node.id}.${key}`);
   const slot = slotOf(kindOf(node), key);
-  const now = useSlow(useCallback((it) => Number(it.engine.setting(node.id, slot).toPrecision(3)), [node.id, slot]));
+  const now = useSlow(
+    useCallback((it) => Number((it.setting(node.id, slot) ?? value).toPrecision(3)), [node.id, slot, value]),
+  );
   return (
     <div className={styles.number}>
       <Range

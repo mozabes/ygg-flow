@@ -66,7 +66,7 @@ export function DriveRow({
   const nodes = edits.byId(flow);
   const signals = signalsFor(nodes, node.id);
   const names = useSlow(
-    useCallback((it) => it.engine.names(drive.from.node, drive.from.output), [drive.from.node, drive.from.output]),
+    useCallback((it) => it.names(drive.from.node, drive.from.output), [drive.from.node, drive.from.output]),
   ).split('\n');
   const change = (to: Partial<Drive>) =>
     store.edit((it) => edits.drive(it, node.id, { ...drive, ...to }), `${node.id}.${drive.key}.drive`);

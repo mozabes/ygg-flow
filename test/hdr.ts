@@ -4,10 +4,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openApp } from '../scripts/browser.ts';
+import { engineOf, openApp } from '../scripts/browser.ts';
 import { flowOf } from './fake.ts';
 
 const { browser, page, problems } = await openApp('/?example=swarm');
+const worker = await engineOf(page);
 // Five fields: black, half, white, three times what white has, and red alone far above it.
 const fields =
   'fn color(uv: vec2f) -> vec4f { let i = i32(uv.x * 5.0); return vec4f(select(vec3f(array(0.0, ' +
@@ -41,12 +42,13 @@ const brighter = (v: number, peak: number) => {
 };
 
 await check('a wide canvas goes above white, and all else is as it was', async () => {
-  const all = await page.evaluate(async (flow) => {
-    const { engine, store } = (window as any).flow;
+  const all = await worker.evaluate(async (flow) => {
+    const session = (self as any).flow;
+    const { engine } = session;
     const { gpu } = engine;
     const out: Record<string, number[]> = {};
-    (window as any).flow.isPaused = true;
-    store.open(flow);
+    session.isPaused = true;
+    session.open(flow);
     engine.run([2], 0, 0);
     gpu.submit();
     await gpu.compiled();
@@ -96,39 +98,46 @@ await check('a wide canvas goes above white, and all else is as it was', async (
 });
 
 await check('the output follows its monitor in and out of HDR', async () => {
-  const seen = await page.evaluate(() => {
-    const { gpu } = (window as any).flow.engine;
+  const worker = await engineOf(page);
+  // A monitor that a test can turn HDR on for, and the canvas that the engine then has.
+  const id = await page.evaluate(() => {
+    const { engine } = (window as any).flow;
     const media = Object.assign(new EventTarget(), { matches: false });
-    const out: string[] = [];
-    const it = gpu.openScreen(document.createElement('canvas'), { matchMedia: () => media });
-    const look = () =>
-      out.push(`${it.context.getConfiguration().format} ${it.context.getConfiguration().toneMapping.mode}`);
-    look();
-    for (const matches of [true, false, true]) {
+    const canvas = document.createElement('canvas');
+    Object.assign(window, { media, stop: engine.screen(canvas, { matchMedia: () => media }) });
+    return engine.view(canvas) as number;
+  });
+  const look = () =>
+    worker.evaluate((id) => {
+      const { engine, views } = (self as any).flow;
+      const it = views.get(id);
+      if (!it) return 'gone';
+      const { format, toneMapping } = it.context.getConfiguration();
+      return `${format} ${toneMapping.mode}`.replace(engine.gpu.canvasFormat, '8 bits');
+    }, id);
+  const seen = [await look()];
+  for (const matches of [true, false, true]) {
+    await page.evaluate((matches) => {
+      const { media } = window as any;
       media.matches = matches;
       media.dispatchEvent(new Event('change'));
-      gpu.show(0, it.context, 4);
-      gpu.submit();
-      look();
-    }
-    it.close();
-    media.matches = false;
-    media.dispatchEvent(new Event('change'));
-    look();
-    return out.map((one) => one.replace(gpu.canvasFormat, '8 bits'));
-  });
+    }, matches);
+    seen.push(await look());
+  }
+  await page.evaluate(() => (window as any).stop());
+  seen.push(await look());
   assert.deepEqual(seen, [
     '8 bits standard',
     'rgba16float extended',
     '8 bits standard',
     'rgba16float extended',
-    'rgba16float extended',
+    'gone',
   ]);
 });
 
 await check('a video is HDR10, and says how bright each place is', async () => {
-  const bytes = await page.evaluate(async (flow) => {
-    const { engine } = (window as any).flow;
+  const bytes = await worker.evaluate(async (flow) => {
+    const { engine } = (self as any).flow;
     const { record } = await import('/src/engine/record.ts' as string);
     const blob = await record(engine, flow, flow.nodes[2], () => {}, new AbortController().signal);
     return Array.from(new Uint8Array(await blob.arrayBuffer()));

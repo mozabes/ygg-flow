@@ -3,36 +3,31 @@ import { useStore } from '../flow/store.ts';
 import { useSession, type Session } from './session.ts';
 
 /** Puts the output into a window. Gives what takes it away again. */
-function fill(other: Window, { engine, screens }: Session, width: number, height: number) {
+function fill(other: Window, { engine }: Session, width: number, height: number) {
   const { document } = other;
-  const { mouse } = engine.sources.inputs;
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
   document.body.style.cssText = 'margin: 0; background: black; overflow: hidden;';
   canvas.style.cssText = 'display: block; width: 100vw; height: 100vh; object-fit: contain;';
   document.body.replaceChildren(canvas);
-  const screen = engine.gpu.openScreen(canvas, other);
-  screens.add(screen);
+  const stop = engine.screen(canvas, other);
 
   canvas.onpointermove = (e) => {
     // The picture keeps its shape, with black beside it.
     const k = Math.min(other.innerWidth / width, other.innerHeight / height);
-    mouse.point(e, [other.innerWidth / 2, other.innerHeight / 2], [width * k, height * k]);
+    engine.point(e, [other.innerWidth / 2, other.innerHeight / 2], [width * k, height * k]);
   };
   canvas.onpointerdown = () => {
-    mouse.press();
+    engine.worker.tell('press', true);
     engine.sound.allow();
   };
-  canvas.onpointerup = () => mouse.release();
+  canvas.onpointerup = () => engine.worker.tell('press', false);
   canvas.ondblclick = () =>
     void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 
-  const stop = () => {
-    screen.close();
-    screens.delete(screen);
-  };
   other.addEventListener('pagehide', stop);
   return () => {
-    mouse.release();
+    engine.worker.tell('press', false);
+    canvas.remove();
     stop();
     other.removeEventListener('pagehide', stop);
   };

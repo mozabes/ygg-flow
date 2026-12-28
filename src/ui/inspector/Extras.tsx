@@ -28,14 +28,14 @@ export function HdrState() {
 }
 
 export function ChooseTab({ node }: { node: number }) {
-  const { sources } = useSession().engine;
-  const isOn = useSlow(useCallback((it) => it.engine.sources.hearsTab(node), [node]));
+  const { engine } = useSession();
+  const isOn = useSlow(useCallback((it) => it.engine.sound.hearsTab(node), [node]));
   return (
     <Stack gap="medium">
       <Text size="small" tone="muted">
         {isOn ? 'Listening to a tab.' : 'Not listening to a tab yet.'}
       </Text>
-      <Button onClick={() => void sources.chooseTab(node)}>{isOn ? 'Choose another tab' : 'Choose a tab'}</Button>
+      <Button onClick={() => void engine.chooseTab(node)}>{isOn ? 'Choose another tab' : 'Choose a tab'}</Button>
     </Stack>
   );
 }

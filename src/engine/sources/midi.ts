@@ -1,4 +1,6 @@
-/** All that MIDI devices say. The browser is asked for them once a node wants to know. */
+import type { Keeper } from './keeper.ts';
+
+/** All that MIDI devices say. The page asks the browser for them once a node wants to know. */
 export class Midi {
   note = 0;
   strength = 0;
@@ -9,24 +11,16 @@ export class Midi {
   presses: { channel: number; note: number; strength: number }[] = [];
   private isAsked = false;
 
-  open(onProblem: (text: string) => void) {
+  constructor(private readonly keeper: Keeper) {}
+
+  /** For a node, which says what went wrong. */
+  open(node: number) {
     if (this.isAsked) return;
     this.isAsked = true;
-    if (!navigator.requestMIDIAccess) return onProblem('This browser has no MIDI.');
-    navigator.requestMIDIAccess().then(
-      (access) => {
-        const listen = () =>
-          access.inputs.forEach((input) => {
-            input.onmidimessage = ({ data }) => data && this.take(data);
-          });
-        access.onstatechange = listen;
-        listen();
-      },
-      () => onProblem('The browser didn’t allow MIDI.'),
-    );
+    this.keeper.page.ask('midi').catch((error: Error) => this.keeper.onProblem(node, error.message));
   }
 
-  private take([status, a, b = 0]: Uint8Array) {
+  take([status, a, b = 0]: Uint8Array) {
     if (a === undefined) return;
     const kind = status >> 4;
     const channel = (status & 15) + 1;

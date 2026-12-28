@@ -3,15 +3,10 @@ import { barDef, lineDef, mountChart, sparklineDef, type ChartHandle } from '@mo
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Wire } from '../../nodes/catalog.ts';
 import type { Summary } from '../engine/engine.ts';
-import { useSession, type Preview as Shown, type Session } from './session.ts';
+import { useSession, type Preview as Shown } from './session.ts';
 import styles from './Preview.module.css';
 
 const short = (n: number) => (Math.abs(n) >= 1000 ? n.toFixed(0) : Math.abs(n) >= 10 ? n.toFixed(1) : n.toFixed(2));
-
-const namesOf = (session: Session, it: { node: number; output: number; viewer: number }) => {
-  const at = session.at(it);
-  return session.engine.names(at.node, at.output);
-};
 
 interface Props {
   node: number;
@@ -49,7 +44,7 @@ const Empty = ({ children }: { children: string }) => (
   </div>
 );
 
-/** Registers a preview while it is on the screen. */
+/** Registers a preview, which runs while it is on the screen. */
 function useShown(
   make: () => Omit<Shown, 'isVisible'> | null,
   element: React.RefObject<HTMLElement | null>,
@@ -58,37 +53,33 @@ function useShown(
 ) {
   const session = useSession();
   const start = useEffectEvent(make);
+  const shown = useRef<ReturnType<typeof session.add> | null>(null);
   useEffect(() => {
     const it = start();
     if (!it || !element.current) return;
-    const shown: Shown = Object.assign(it, { isVisible: false });
-    const watch = new IntersectionObserver(([entry]) => {
-      shown.isVisible = entry.isIntersecting;
-    });
+    const mine = (shown.current = session.add({ ...it, isVisible: false }));
+    const watch = new IntersectionObserver(([entry]) => mine.setVisible(entry.isIntersecting));
     watch.observe(element.current);
-    session.previews.add(shown);
     return () => {
       watch.disconnect();
-      session.previews.delete(shown);
+      mine.remove();
     };
   }, [session, element, key]);
+  return shown;
 }
 
 function Picture({ node, output = 0, viewer = node, type, label, isLarge }: Props) {
-  const session = useSession();
   const canvas = useRef<HTMLCanvasElement>(null);
   const camera = useRef({ around: 25, above: 20, distance: 4 });
   const [note, setNote] = useState('');
   const isSolid = type === 'points' || type === 'mesh';
-  useShown(
+  const shown = useShown(
     () => {
-      const it = canvas.current!;
       return {
         node,
         output,
         viewer,
-        canvas: it,
-        context: session.engine.gpu.openCanvas(it),
+        canvas: canvas.current!,
         camera: isSolid ? camera.current : undefined,
         isShape: type === 'shape',
         onSummary: (s) =>
@@ -117,6 +108,7 @@ function Picture({ node, output = 0, viewer = node, type, label, isLarge }: Prop
       const { clientX, clientY } = m as PointerEvent;
       camera.current.around = from.around - (clientX - from.x) * 0.6;
       camera.current.above = Math.max(-85, Math.min(85, from.above + (clientY - from.y) * 0.5));
+      shown.current?.turn({ ...camera.current });
     };
     element.addEventListener('pointermove', go);
     element.addEventListener('lostpointercapture', () => element.removeEventListener('pointermove', go), {
@@ -141,7 +133,6 @@ function Picture({ node, output = 0, viewer = node, type, label, isLarge }: Prop
 /** One channel is a line of its last seconds, a few are lines together, and many are bars of what they are now. */
 function SignalChart({ node, output = 0, viewer = node, label, isLarge }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const session = useSession();
   const [state, setState] = useState<{ text: string; isEmpty: boolean }>({ text: '', isEmpty: true });
   /** What each channel is called, and what it is now. */
   const [channels, setChannels] = useState<[string, string][]>([]);
@@ -153,12 +144,13 @@ function SignalChart({ node, output = 0, viewer = node, label, isLarge }: Props)
         node,
         output,
         viewer,
-        onSummary: (s: Summary) => {
+        isNamed: isLarge,
+        onSummary: (s: Summary, all?: string) => {
           if (s.type !== 'signal') return setState((old) => (old.isEmpty ? old : { text: '', isEmpty: true }));
           const text = s.count === 1 ? short(s.last[0]) : `${s.count} channels`;
           setState((old) => (old.text === text && !old.isEmpty ? old : { text, isEmpty: false }));
           if (isLarge) {
-            const names = s.count > 1 && s.count <= 8 ? namesOf(session, { node, output, viewer }).split('\n') : [];
+            const names = s.count > 1 ? (all?.split('\n') ?? []) : [];
             setChannels(names.map((name, c) => [name, short(s.last[c])]));
           }
           if (!box.current) return;
@@ -262,7 +254,6 @@ function Events({ node, output = 0, viewer = node }: Props) {
 }
 
 function Rows({ node, output = 0, viewer = node, isLarge }: Props) {
-  const session = useSession();
   const box = useRef<HTMLDivElement>(null);
   const [table, setTable] = useState<{ rows: string[][]; count: number }>({ rows: [], count: 0 });
   useShown(
@@ -272,8 +263,9 @@ function Rows({ node, output = 0, viewer = node, isLarge }: Props) {
         node,
         output,
         viewer,
-        onSummary: (s) => {
-          const text = s.type === 'table' ? `${s.rows}\x1d${namesOf(session, { node, output, viewer })}` : '';
+        isNamed: true,
+        onSummary: (s, names) => {
+          const text = s.type === 'table' ? `${s.rows}\x1d${names}` : '';
           if (text === last) return;
           last = text;
           setTable({

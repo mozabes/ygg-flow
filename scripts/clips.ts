@@ -4,19 +4,20 @@
  * The pointer goes along a slow path, for those that follow it. The dev server has to run.
  */
 import { writeFileSync } from 'node:fs';
-import { openApp } from './browser.ts';
+import { engineOf, openApp } from './browser.ts';
 
 const [folder, seconds, ...names] = process.argv.slice(2);
 if (!names.length) throw new Error('Say which folder, how many seconds and which examples.');
 await Promise.all(
   names.map(async (name) => {
     const { browser, page, problems } = await openApp(`/?example=${name}`, 800, 600);
-    const video = await page.evaluate(async (length) => {
-      const session = (window as any).flow;
-      const { engine, store } = session;
+    const worker = await engineOf(page);
+    const video = await worker.evaluate(async (length) => {
+      const session = (self as any).flow;
+      const { engine } = session;
       const { record } = await import('/src/engine/record.ts' as string);
       session.isPaused = true;
-      const { nodes, ...rest } = store.flow;
+      const { nodes, ...rest } = session.flow;
       const flow = {
         ...rest,
         length,

@@ -3,6 +3,8 @@ import { forEngine, type Flow, type From } from '../flow/types.ts';
 import { spread, type Spread } from '../flow/repeat.ts';
 import { Gpu } from './gpu/gpu.ts';
 import { importsOf, type Memory } from './gpu/imports.ts';
+import type { Link } from './link.ts';
+import type { PageSide } from './sides.ts';
 import { Sound } from './sound.ts';
 import { Sources } from './sources/sources.ts';
 
@@ -40,7 +42,7 @@ export type Summary =
   | { type: 'mesh'; triangles: number; copies: number }
   | { type: 'table'; rows: number; columns: number };
 
-/** The engine on this page: the wasm, and all that it needs from the browser. */
+/** The engine: the wasm, and all that it needs from the browser. It runs in a worker. */
 export class Engine {
   readonly problems = new Map<number, string>();
   onProblems = () => {};
@@ -56,7 +58,7 @@ export class Engine {
     private app: number,
   ) {}
 
-  static async open(flow: Flow, wasm: string): Promise<Engine | null> {
+  static async open(flow: Flow, wasm: string, base: string, page: Link<PageSide>): Promise<Engine | null> {
     const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) return null;
     const device = await adapter.requestDevice();
@@ -73,11 +75,13 @@ export class Engine {
       (node, pixels, columns, rows) => engine?.given(pixels, (p, app) => p.take_pixels(app, node, columns, rows)),
       (node, points) => engine?.given(points, (p, app) => p.take_points(app, node)),
     );
-    const sound = new Sound(problem);
+    const sound = new Sound(page, problem);
     const sources = new Sources(
       flow,
       gpu,
       sound,
+      page,
+      base,
       {
         table: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_table(app, node)),
         drawing: (node, text) => engine?.given(new TextEncoder().encode(text), (p, app) => p.take_drawing(app, node)),
@@ -118,7 +122,10 @@ export class Engine {
       host_problem: (node: number, from: number, size: number) =>
         problem(node, new TextDecoder().decode(at.bytes(from, size).slice())),
     };
-    const { instance } = await WebAssembly.instantiateStreaming(fetch(wasm), { env, rattle: host.rattle });
+    const { instance } = await WebAssembly.instantiateStreaming(fetch(new URL(wasm, base)), {
+      env,
+      rattle: host.rattle,
+    });
     const program = instance.exports as unknown as Program;
     memory = program.memory;
     host.attach(memory);

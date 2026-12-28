@@ -3,7 +3,7 @@ import '@mozabes/ygg-charts/styles';
 import './main.css';
 import { EmptyState, ToastProvider } from '@mozabes/ygg-ui';
 import { createRoot } from 'react-dom/client';
-import { Engine } from './engine/engine.ts';
+import { PageEngine } from './engine/page/engine.ts';
 import { Store } from './flow/store.ts';
 import { App } from './ui/App.tsx';
 import * as files from './ui/files.ts';
@@ -22,15 +22,15 @@ async function open() {
   const flow = last?.flow ?? (await files.openExample(`${asked ?? 'opal'}.yggf`));
   const store = new Store();
   store.open(flow, last?.isSaved);
-  const engine = await Engine.open(flow, './engine.wasm');
+  const engine = await PageEngine.open(flow, './engine.wasm');
   if (!engine) return root.render(<NoWebGpu />);
   engine.sound.setVolume(...files.lastVolume());
   const session = new Session(store, engine);
   Object.assign(window, { flow: session });
-  void engine.gpu.device.lost.then((it) => {
+  engine.onLost = (message) => {
     session.close();
-    sorry('The graphics card stopped', `${it.message} Reload the page to go on. Your work is kept.`);
-  });
+    sorry('The graphics card stopped', `${message} Reload the page to go on. Your work is kept.`);
+  };
   root.render(
     <ToastProvider>
       <SessionProvider value={session}>

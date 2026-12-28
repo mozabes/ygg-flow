@@ -5,19 +5,17 @@ import { useSession } from './session.ts';
 export function useKeyboardNode() {
   const { engine } = useSession();
   useEffect(() => {
-    const { inputs } = engine.sources;
+    const { worker } = engine;
     const stop = new AbortController();
     const { signal } = stop;
     const down = (e: KeyboardEvent) => {
       const isTyping = (e.target as Element).closest?.('input, textarea, select, [contenteditable]');
       if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
-      const key = e.key.toLowerCase();
-      if (!e.repeat) inputs.pressed.push(key);
-      inputs.keys.add(key);
+      worker.tell('key', e.key.toLowerCase(), true, !e.repeat);
     };
     addEventListener('keydown', down, { signal });
-    addEventListener('keyup', (e) => inputs.keys.delete(e.key.toLowerCase()), { signal });
-    addEventListener('blur', () => inputs.keys.clear(), { signal });
+    addEventListener('keyup', (e) => worker.tell('key', e.key.toLowerCase(), false, false), { signal });
+    addEventListener('blur', () => worker.tell('letGoOfKeys'), { signal });
     return () => stop.abort();
   }, [engine]);
 }

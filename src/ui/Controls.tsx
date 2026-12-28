@@ -33,7 +33,7 @@ export function SceneButtons({ node }: { node: FlowNode }) {
   const session = useSession();
   const { store, engine } = session;
   const flow = useStore(store, (it) => it.flow);
-  const now = useSlow(useCallback((it) => it.engine.recall(node.id, 1), [node.id]));
+  const now = useSlow(useCallback((it) => it.recall(node.id, 1), [node.id]));
   const nodes = new Map(flow.nodes.map((it) => [it.id, it]));
   const nameFor = (id: number) => {
     let it = nodes.get(id);
@@ -56,7 +56,7 @@ export function SceneButtons({ node }: { node: FlowNode }) {
           size="small"
           variant={now === i ? 'primary' : undefined}
           aria-pressed={now === i}
-          onClick={() => engine.sources.inputs.scenes.push([node.id, i + 1])}
+          onClick={() => engine.worker.tell('pickScene', node.id, i + 1)}
         >{`${i + 1}  ${nameFor(node.inputs[i].node)}`}</Button>
       ))}
     </div>
@@ -128,8 +128,8 @@ function Slider({ node }: { node: FlowNode }) {
 
 function Press({ node }: { node: FlowNode }) {
   const { engine } = useSession();
-  const { buttons } = engine.sources.inputs;
-  useEffect(() => () => void buttons.held.delete(node.id), [buttons, node.id]);
+  const { worker } = engine;
+  useEffect(() => () => worker.tell('hold', node.id, false), [worker, node.id]);
   return (
     <div className={styles.middle}>
       <Button
@@ -138,13 +138,13 @@ function Press({ node }: { node: FlowNode }) {
           e.stopPropagation();
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          buttons.held.add(node.id);
-          buttons.presses.push(node.id);
+          worker.tell('hold', node.id, true);
+          worker.tell('pressButton', node.id);
         }}
-        onLostPointerCapture={() => buttons.held.delete(node.id)}
+        onLostPointerCapture={() => worker.tell('hold', node.id, false)}
         // From the keyboard, a click has no pointer before it.
         onClick={(e) => {
-          if (e.detail === 0) buttons.presses.push(node.id);
+          if (e.detail === 0) worker.tell('pressButton', node.id);
         }}
       >
         {node.name ?? 'Press'}
@@ -195,7 +195,7 @@ const written = (lines: number[][]) => lines.map((it) => it.join(' ')).join('\n'
 /** A square for each step. Dragging over them paints. */
 function Steps({ node, isLarge }: { node: FlowNode; isLarge?: boolean }) {
   const session = useSession();
-  const { store, engine } = session;
+  const { store } = session;
   const text = String(node.settings.steps);
   const lines = useMemo(() => read(text), [text]);
   const long = Math.max(1, ...lines.map((it) => it.length));
@@ -205,7 +205,7 @@ function Steps({ node, isLarge }: { node: FlowNode; isLarge?: boolean }) {
   useEffect(
     () =>
       session.onFrame(() => {
-        const at = engine.recall(node.id, 0);
+        const at = session.recall(node.id, 0);
         [...(box.current?.children ?? [])].forEach((line) => {
           const count = line.children.length;
           const now = at < 0 ? -1 : at % count;
@@ -214,7 +214,7 @@ function Steps({ node, isLarge }: { node: FlowNode; isLarge?: boolean }) {
           [...line.children].forEach((it, i) => it.toggleAttribute('data-now', i === now));
         });
       }),
-    [session, engine, node.id, text],
+    [session, node.id, text],
   );
   const put = (line: number, step: number, value: number, merge: number) =>
     store.edit(

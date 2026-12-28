@@ -1,6 +1,5 @@
-/** The page's half of `engine/src/gpu.rt`: it does what the engine asks, and shows what comes of it. */
+/** The browser's half of `engine/src/gpu.rt`: it does what the engine asks, and shows what comes of it. */
 
-import { hdrOf } from '../hdr.ts';
 import { COPY, FIT, SHOW } from './filters.ts';
 import { MOST, OVER, image, layoutOf, list, numbers, sampler, vertices } from './layouts.ts';
 import { LINES, STAMPS } from './marks.ts';
@@ -289,7 +288,7 @@ export class Gpu extends Passes {
       pass.draw(3);
     });
   }
-  openCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): GPUCanvasContext {
+  openCanvas(canvas: OffscreenCanvas): GPUCanvasContext {
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     this.configure(context, false);
     return context;
@@ -306,23 +305,10 @@ export class Gpu extends Passes {
     else this.wide.delete(context);
   }
   /**
-   * The same for a canvas that shows the result: it follows the screen that its window is on, which can start or stop
-   * to show HDR.
-   */
-  openScreen(canvas: HTMLCanvasElement, view: Window = window) {
-    const context = canvas.getContext('webgpu') as GPUCanvasContext;
-    const media = hdrOf(view);
-    const set = () => this.configure(context, media.matches);
-    set();
-    media.addEventListener('change', set);
-    return { canvas, context, close: () => media.removeEventListener('change', set) };
-  }
-
-  /**
    * Makes whoever draws on this canvas with this device draw into a texture of ours. Copying from a
    * canvas makes the browser wait for the graphics card, about 10 ms each time.
    */
-  drawInto(canvas: HTMLCanvasElement, width: number, height: number): number {
+  drawInto(canvas: OffscreenCanvas, width: number, height: number): number {
     const number = this.makeTexture(width, height, this.canvasFormat);
     const context = canvas.getContext('webgpu') as GPUCanvasContext;
     context.getCurrentTexture = () => this.kept[number]!.texture!;

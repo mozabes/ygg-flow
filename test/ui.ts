@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { openApp } from '../scripts/browser.ts';
+import { engineOf, openApp } from '../scripts/browser.ts';
+import type { Summary } from '../src/engine/engine.ts';
 
 const { browser, page, problems } = await openApp('/?example=night-city');
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -15,6 +16,12 @@ const flow = () =>
     const { store } = (window as any).flow;
     return { ...store.flow, files: Object.keys(store.flow.files), selected: [...store.selected], within: store.within };
   });
+/** Runs this in the worker, where `flow` is the engine's half of the session. */
+const inEngine = async <A extends unknown[], R>(run: (...args: A) => R, ...args: A) =>
+  (await (await engineOf(page)).evaluate(run as (...args: unknown[]) => R, ...args)) as Awaited<R>;
+const summary = (id: number): Promise<Summary & { last: number[] }> =>
+  inEngine((id) => (self as any).flow.engine.summary(id), id);
+const wrong = (): Promise<[number, string][]> => inEngine(() => [...(self as any).flow.engine.problems]);
 const count = async () => (await flow()).nodes.length;
 const middleOf = async (selector: string): Promise<[number, number]> => {
   const it = await page.waitForSelector(selector, { timeout: 4000 });
@@ -279,7 +286,7 @@ const steps: [string, () => Promise<void>][] = [
       const made = await nodeOf('table');
       assert.equal(it.nodes.length, n + 1);
       assert.deepEqual(it.files, ['mine.csv']);
-      assert.deepEqual(await page.evaluate((id) => (window as any).flow.engine.summary(id), made.id), {
+      assert.deepEqual(await summary(made.id), {
         type: 'table',
         rows: 2,
         columns: 2,
@@ -327,15 +334,13 @@ const steps: [string, () => Promise<void>][] = [
     async () => {
       const it = await page.evaluate(async () => {
         const session = (window as any).flow;
-        const path = '/src/engine/record.ts';
-        const { record } = await import(path);
         const project = await (await fetch('/examples/night-city.yggf')).json();
         Object.assign(project, { width: 640, height: 360, length: 2 });
-        session.isPaused = true;
+        session.pause(true);
         session.store.open(project);
         const node = project.nodes.find((n: any) => n.kind === 'record');
-        const blob: Blob = await record(session.engine, project, node, () => {}, new AbortController().signal);
-        session.isPaused = false;
+        const blob: Blob = await session.engine.record(node.id, () => {}, new AbortController().signal);
+        session.pause(false);
         const video = document.createElement('video');
         video.src = URL.createObjectURL(blob);
         await new Promise((done, fail) => {
@@ -397,17 +402,49 @@ steps.push([
   },
 ]);
 steps.push([
+  'the picture and the sound go on while the page is busy',
+  async () => {
+    const frames = () => inEngine(() => (self as any).flow.count as number);
+    const before = await frames();
+    const gaps = await page.evaluate(async () => {
+      const { sound } = (window as any).flow.engine;
+      const [speaker] = sound.speakers.values();
+      const code =
+        `registerProcessor('gaps', class extends AudioWorkletProcessor { constructor() { super(); ` +
+        `[this.run, this.gaps] = [0, 0]; this.port.onmessage = () => this.port.postMessage(this.gaps); } ` +
+        `process([i]) { for (const v of i[0] ?? []) if (v) this.run = 0; else if (++this.run === 32) this.gaps++; ` +
+        `return true; } })`;
+      const { context } = sound;
+      await context.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+      const count = new AudioWorkletNode(context, 'gaps');
+      speaker.connect(count);
+      await new Promise((done) => setTimeout(done, 200));
+      const until = performance.now() + 1000;
+      while (performance.now() < until);
+      const gaps = await new Promise<number>((done) => {
+        count.port.onmessage = (e) => done(e.data);
+        count.port.postMessage(null);
+      });
+      count.disconnect();
+      return gaps;
+    });
+    const ran = (await frames()) - before;
+    assert.ok(ran > 50 && gaps === 0, `${ran} frames, ${gaps} gaps`);
+  },
+]);
+steps.push([
   'sound has no seams, and Record is silent until it records',
   async () => {
-    const it = await page.evaluate(async () => {
-      const flow = (window as any).flow;
-      const { sound, sources } = flow.engine;
-      const { nodes } = flow.store.flow;
+    await page.evaluate(() => (window as any).flow.seek(25));
+    await wait(50);
+    const it = await inEngine(async () => {
+      const { flow, engine } = (self as any).flow;
+      const { sound, sources } = engine;
+      const { nodes } = flow;
       const id = (kind: string) => nodes.find((n: any) => n.kind === kind).id;
       const parts: Float32Array[] = [];
       const ids = new Set<number>();
       const speak = sound.speak;
-      flow.seek(25);
       sound.speak = function (node: number, left: Float32Array, right: Float32Array, volume: number) {
         ids.add(node);
         parts.push(left);
@@ -416,7 +453,7 @@ steps.push([
       await new Promise((done) => setTimeout(done, 2500));
       sound.speak = speak;
       const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
-      const file = sources.soundOf(id('audio')).getChannelData(0);
+      const file = sources.soundOf(id('audio')).channels[0];
       const gain = nodes.find((n: any) => n.kind === 'audio').settings.gain ?? 1;
       let at = 0;
       for (const p of parts) {
@@ -450,7 +487,13 @@ steps.push([
       const out = context.createMediaStreamDestination();
       tone.connect(out);
       tone.start();
-      const ear = sound.ear(out.stream);
+      // Both halves of it, on one side.
+      const { Ear, Sound } = await import('/src/engine/sound.ts' as string);
+      const { port1, port2 } = new MessageChannel();
+      await sound.listenToTab(-1, -1, out.stream, port2);
+      const ear = new Ear(port1);
+      const speaking = new Sound({ tell: (what: string, ...it: unknown[]) => sound[what](...it) }, () => {});
+      speaking.isAllowed = true;
       const heard: number[] = [];
       await rest(600);
       // Frames of uneven length, as they come.
@@ -458,10 +501,10 @@ steps.push([
       for (let i = 0; i < 60; i++) {
         await rest(8 + (i % 3) * 8);
         const now = performance.now();
-        heard.push(...sound.hear(ear, 1, Math.round((now - last) * 48), 1, true));
+        heard.push(...ear.hear(1, Math.round((now - last) * 48), 1, true));
         last = now;
       }
-      ear.source.disconnect();
+      sound.endTab(-1);
       /** The largest corner in a tone. A click has one far above that of the tone itself. */
       const corner = (list: number[]) => {
         let most = 0;
@@ -476,7 +519,7 @@ steps.push([
       let place = 0;
       const give = (n: number) => {
         const p = Float32Array.from({ length: n }, () => Math.sin((place++ * 2 * Math.PI * 200) / 48000) * 0.5);
-        sound.speak(-7, p, p, 1);
+        speaking.speak(-7, p, p, 1);
       };
       give(800);
       const tap = new AudioWorkletNode(context, 'tap2');
@@ -495,8 +538,7 @@ steps.push([
         give(n);
         given = now;
       }
-      sound.speakers.get(-7).disconnect();
-      sound.speakers.delete(-7);
+      sound.endSpeaker(-7);
       return {
         heard: corner(heard),
         loud: Math.max(...heard),
@@ -512,9 +554,9 @@ steps.push([
 steps.push([
   'pictures, videos, models and animations from files',
   async () => {
-    const kinds = (await page.evaluate(async () => {
+    const { samples, model } = await page.evaluate(async () => {
       const session = (window as any).flow;
-      const { store, engine } = session;
+      const { store } = session;
       const path = '/src/ui/files.ts';
       const edits = await import('/src/flow/edits.ts' as string);
       const { dropFiles } = await import(path);
@@ -573,7 +615,6 @@ steps.push([
         ],
         [0, 0],
       );
-      const answer: Record<string, unknown> = {};
       const samples: [string, number][] = [];
       for (const it of store.flow.nodes)
         if (it.kind !== 'model')
@@ -582,23 +623,31 @@ steps.push([
             samples.push([it.kind, id]);
             return edits.connect(next, { node: it.id, output: 0 }, id, 0);
           });
-      session.isPaused = true;
-      for (let i = 0; i < 90; i++) {
-        engine.run(
-          [...samples.map((it) => it[1]), store.flow.nodes.find((n: any) => n.kind === 'model').id],
-          i / 60,
-          1 / 60,
-        );
-        engine.gpu.submit();
-        await new Promise((done) => setTimeout(done, 16));
-      }
-      for (const [kind, id] of samples)
-        answer[kind] = engine.summary(id).last?.map((v: number) => Math.round(v * 10) / 10);
-      answer.model = engine.summary(store.flow.nodes.find((n: any) => n.kind === 'model').id).triangles;
-      answer.problems = [...engine.problems.values()];
-      session.isPaused = false;
-      return answer;
-    })) as any;
+      return { samples, model: store.flow.nodes.find((n: any) => n.kind === 'model').id as number };
+    });
+    await wait(100);
+    const kinds = (await inEngine(
+      async (samples, model) => {
+        const session = (self as any).flow;
+        const { engine } = session;
+        session.isPaused = true;
+        for (let i = 0; i < 90; i++) {
+          engine.run([...samples.map((it) => it[1]), model], i / 60, 1 / 60);
+          engine.gpu.submit();
+          await new Promise((done) => setTimeout(done, 16));
+        }
+        const answer: Record<string, unknown> = {
+          model: engine.summary(model).triangles,
+          problems: [...engine.problems.values()],
+        };
+        for (const [kind, id] of samples)
+          answer[kind] = engine.summary(id).last?.map((v: number) => Math.round(v * 10) / 10);
+        session.isPaused = false;
+        return answer;
+      },
+      samples,
+      model,
+    )) as any;
     assert.deepEqual(kinds.problems, []);
     assert.equal(kinds.model, 1);
     assert.deepEqual(kinds.picture.slice(0, 3), [1, 0.5, 0]);
@@ -802,7 +851,7 @@ steps.push([
       await page.mouse.click(bx, by);
       await wait(100);
     }
-    assert.equal(await page.evaluate(() => (window as any).flow.engine.summary(5).last[0]), 2);
+    assert.equal((await summary(5)).last[0], 2);
     const was = (await of(4)).settings.steps;
     await page.mouse.click(...(await middleOf('[data-step="0.1"]')));
     await wait(60);
@@ -813,9 +862,8 @@ steps.push([
 steps.push([
   'a skipped node passes on what it gets',
   async () => {
-    const seen = await page.evaluate(async () => {
-      const session = (window as any).flow;
-      const { store, engine } = session;
+    await page.evaluate(async () => {
+      const { store } = (window as any).flow;
       const edits = await import('/src/flow/edits.ts' as string);
       const { emptyFlow } = await import('/src/flow/types.ts' as string);
       let it = emptyFlow();
@@ -823,18 +871,13 @@ steps.push([
       it = edits.set(edits.set(it, 1, 'value', 0.5), 2, 'b', 10);
       it = edits.connect(edits.connect(it, { node: 1, output: 0 }, 2, 0), { node: 2, output: 0 }, 3, 0);
       store.open(it);
-      const now = async () => {
-        await new Promise((done) => setTimeout(done, 150));
-        return engine.summary(3).last[0];
-      };
-      const before = await now();
       store.select([2]);
-      return before;
     });
-    assert.equal(seen, 5);
+    await wait(150);
+    assert.equal((await summary(3)).last[0], 5);
     await press('x');
     await wait(150);
-    assert.equal(await page.evaluate(() => (window as any).flow.engine.summary(3).last[0]), 0.5);
+    assert.equal((await summary(3)).last[0], 0.5);
   },
 ]);
 
@@ -856,7 +899,7 @@ steps.push([
     });
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
     try {
-      const seen = await page.evaluate(
+      const hour = await page.evaluate(
         async (port) => {
           const { store, engine } = (window as any).flow;
           const edits = await import('/src/flow/edits.ts' as string);
@@ -894,34 +937,27 @@ steps.push([
           await new Promise((done) => setTimeout(done, 100));
           // What can't be seen doesn't run.
           [...document.querySelectorAll('button')].find((it) => it.textContent === 'Fit' && !it.ariaLabel)!.click();
-          await engine.sources.chooseWindow(5);
+          await engine.films.choose(5);
           const speaker = new AudioContext();
           const tone = new OscillatorNode(speaker);
           const out = speaker.createMediaStreamDestination();
           tone.connect(out);
           tone.start();
           navigator.mediaDevices.getDisplayMedia = async () => out.stream;
-          await engine.sources.chooseTab(7);
+          await engine.chooseTab(7);
           await new Promise((done) => setTimeout(done, 1500));
           clearInterval(timer);
-          return {
-            messages: engine.summary(1).last,
-            count: engine.summary(2).last[0],
-            pad: engine.summary(3).last,
-            clock: engine.summary(4).last,
-            hour: new Date().getHours(),
-            window: engine.summary(6).last,
-            tab: engine.summary(8).last[0],
-            problems: [...engine.problems],
-          };
+          return new Date().getHours();
         },
         (server.address() as { port: number }).port,
       );
-      assert.deepEqual(seen.problems, []);
-      assert.deepEqual(seen.messages, [0.25, 1, 2]);
+      const [messages, many, pad, clock, , sample, , tab] = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(summary));
+      const seen = { count: many.last[0], tab: tab.last[0], window: sample.last };
+      assert.deepEqual(await wrong(), []);
+      assert.deepEqual(messages.last, [0.25, 1, 2]);
       assert.ok(seen.count >= 4 && seen.count <= 10, `${seen.count} messages`);
-      assert.deepEqual(seen.pad, [0.5, 1, 0, 0, 0, 0.75].slice(0, seen.pad.length));
-      assert.equal(seen.clock[0], seen.hour);
+      assert.deepEqual(pad.last, [0.5, 1, 0, 0, 0, 0.75].slice(0, pad.last.length));
+      assert.equal(clock.last[0], hour);
       assert.ok(seen.tab > 0.5, `the tab is ${seen.tab} loud`);
       assert.ok(seen.window[1] > 0.8 && seen.window[0] < 0.3, JSON.stringify(seen.window));
     } finally {
@@ -945,20 +981,20 @@ steps.push([
       store.select([1, 2]);
     });
     /** How many shapes are drawn while the star turns, and how high the second node is. */
-    const look = () =>
-      page.evaluate(async () => {
-        const { store, engine } = (window as any).flow;
+    const drawn = () => inEngine(() => (self as any).flow.engine.sources.shapes.drawn as number);
+    const look = async () => {
+      const from = await drawn();
+      const height = await page.evaluate(async () => {
+        const { store } = (window as any).flow;
         const edits = await import('/src/flow/edits.ts' as string);
-        const from = engine.sources.shapes.drawn;
         for (let i = 1; i <= 6; i++) {
           store.edit((flow: any) => edits.set(flow, 1, 'turn', i * 7 + Math.random()));
           await new Promise((done) => setTimeout(done, 60));
         }
-        return {
-          drawn: engine.sources.shapes.drawn - from,
-          height: document.querySelector('[data-node="2"]')!.getBoundingClientRect().height,
-        };
+        return document.querySelector('[data-node="2"]')!.getBoundingClientRect().height;
       });
+      return { drawn: (await drawn()) - from, height };
+    };
     const before = await look();
     await press('v');
     await new Promise((done) => setTimeout(done, 200));
@@ -1257,17 +1293,20 @@ steps.push([
     );
     await wait(700);
     const seen = await page.evaluate(() => {
-      const { store, engine } = (window as any).flow;
+      const { store } = (window as any).flow;
       const it = store.flow.nodes.find((n: any) => n.kind === 'repeat');
-      const at = engine.outputOf({ node: it.shows.outputs[0].node, output: 0 }, it.id);
       return {
-        summary: engine.summary(at.node),
         title: document.querySelector(`[data-node="${it.id}"]`)!.textContent,
         panel: document.querySelector('aside')!.textContent,
         inside: store.flow.nodes.length,
       };
     });
-    assert.deepEqual([seen.summary.type, seen.summary.count, seen.inside], ['shape', 6, 3]);
+    const made = await inEngine(() => {
+      const { engine, flow } = (self as any).flow;
+      const it = flow.nodes.find((n: any) => n.kind === 'repeat');
+      return engine.summary(engine.outputOf({ node: it.shows.outputs[0].node, output: 0 }, it.id).node);
+    });
+    assert.deepEqual([made.type, made.count, seen.inside], ['shape', 6, 3]);
     assert.ok(
       seen.title!.includes('6 times') && seen.panel!.includes('Later, each') && !seen.panel!.includes('Side by side'),
       JSON.stringify(seen),
@@ -1342,7 +1381,7 @@ steps.push([
       store.open(flow);
     });
     await wait(500);
-    const now = () => page.evaluate(() => (window as any).flow.engine.recall(3, 1));
+    const now = () => inEngine(() => (self as any).flow.engine.recall(3, 1) as number);
     const button = await page.evaluateHandle(() =>
       [...document.querySelectorAll('aside button')].find((it) => it.textContent === '2  Cells'),
     );
@@ -1376,30 +1415,38 @@ steps.push([
       );
       store.open(flow);
     });
-    await page.waitForFunction(
-      () => [2, 3].every((id) => (window as any).flow.engine.sources.keeper.find(id)?.looker?.done > 2),
-      { timeout: 20_000 },
-    );
-    assert.equal(
-      await page.evaluate(() => [2, 3].map((id) => (window as any).flow.engine.problemOf(id) || '').join('')),
-      '',
-    );
-    assert.equal(page.workers().length, 2);
-    for (const worker of page.workers()) {
-      const answer = await worker.evaluate(() =>
-        fetch('https://odml.pa.googleapis.com/v1/log', { method: 'POST' }).then(
-          () => 'It got out.',
-          (error) => error.message,
-        ),
-      );
-      assert.equal(answer, 'Nothing leaves this computer.');
+    const isLooking = () =>
+      inEngine(() => [2, 3].every((id) => (self as any).flow.engine.sources.keeper.find(id)?.looker?.done > 2));
+    for (let i = 0; i < 200 && !(await isLooking()); i++) await wait(100);
+    assert.ok(await isLooking());
+    assert.deepEqual(await wrong(), []);
+    // The workers that the engine's worker started, which only the browser's own protocol gets to.
+    const { client } = await engineOf(page);
+    const inside: string[] = [];
+    client.on('Target.attachedToTarget', (it) => inside.push(it.sessionId));
+    client.on('Target.detachedFromTarget', (it) => inside.splice(inside.indexOf(it.sessionId), 1));
+    for (const autoAttach of [false, true])
+      await client.send('Target.setAutoAttach', { autoAttach, waitForDebuggerOnStart: false, flatten: true });
+    await wait(200);
+    assert.equal(inside.length, 2);
+    for (const it of inside) {
+      const { result } = await client
+        .connection()!
+        .session(it)!
+        .send('Runtime.evaluate', {
+          expression:
+            `fetch('https://odml.pa.googleapis.com/v1/log', { method: 'POST' })` +
+            `.then(() => 'It got out.', (error) => error.message)`,
+          awaitPromise: true,
+        });
+      assert.equal(result.value, 'Nothing leaves this computer.');
     }
     await page.evaluate(async () => {
       const { emptyFlow } = await import('/src/flow/types.ts' as string);
       (window as any).flow.store.open(emptyFlow('Empty'));
     });
     await wait(300);
-    assert.equal(page.workers().length, 0);
+    assert.equal(inside.length, 0);
   },
 ]);
 steps.push([
@@ -1441,28 +1488,40 @@ steps.push([
 steps.push([
   'words follow a signal, and an SVG file keeps its colors',
   async () => {
-    const seen = await page.evaluate(async () => {
-      const { store, engine } = (window as any).flow;
+    const counts = await inEngine(async () => {
+      const session = (self as any).flow;
+      const { shapes } = session.engine.sources;
       const edits = await import('/src/flow/edits.ts' as string);
       const { emptyFlow } = await import('/src/flow/types.ts' as string);
       const { readShape } = await import('/src/flow/shape.ts' as string);
-      const { svgAsDrawing } = await import('/src/engine/drawings.ts' as string);
       let it = emptyFlow();
       for (const [i, kind] of ['slider', 'words'].entries()) [it] = edits.add(it, kind, i * 300, 0);
       it = edits.set(edits.connect(it, { node: 1, output: 0 }, 2, 0), 2, 'text', '{1}');
-      const shapes: any[] = [];
-      const real = engine.sources.shapes.draw.bind(engine.sources.shapes);
-      engine.sources.shapes.draw = (node: number, numbers: Float32Array, isSmall: boolean) => {
-        shapes.push(readShape(numbers));
-        return real(node, numbers, isSmall);
-      };
       const look = async (value: number) => {
-        store.open(edits.set(it, 1, 'value', value));
-        await new Promise((done) => setTimeout(done, 900));
-        return shapes.at(-1).source[5];
+        session.isPaused = true;
+        session.open(edits.set(it, 1, 'value', value));
+        let last: any;
+        const real = shapes.draw;
+        shapes.draw = (node: number, numbers: Float32Array, isSmall: boolean) => {
+          last = readShape(numbers);
+          return real.call(shapes, node, numbers, isSmall);
+        };
+        // The font has to come first.
+        for (let i = 0; i < 30; i++) {
+          session.engine.run([2], i / 60, 1 / 60);
+          session.engine.smallView(2);
+          session.engine.gpu.submit();
+          await new Promise((done) => setTimeout(done, 30));
+        }
+        shapes.draw = real;
+        return last.source[5] as number;
       };
       const counts = [await look(1), await look(8)];
-      engine.sources.shapes.draw = real;
+      session.isPaused = false;
+      return counts;
+    });
+    const seen = await page.evaluate(async () => {
+      const { svgAsDrawing } = await import('/src/engine/drawings.ts' as string);
       const drawing = svgAsDrawing(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
         <style>.a{fill:#f00}</style>
         <defs><path id="p" d="M0 0h1v1z"/></defs>
@@ -1470,24 +1529,24 @@ steps.push([
         <use xlink:href="#p" x="5" style="fill:none;stroke:currentColor;stroke-width:2"/>
         <circle r="3" display="none"/>
         <script>window.wasRun = 1</script></svg>`);
-      return { counts, rows: drawing.split('\n'), wasRun: !!(window as any).wasRun };
+      return { rows: drawing.split('\n'), wasRun: !!(window as any).wasRun };
     });
     assert.deepEqual(
       seen,
       {
-        counts: [1, 3],
         rows: ['fitted', '2 0 0 2 1 2|1 0 0 0.5 0||M0 0h4v2h-4z', '1 0 0 1 5 0||1 1 1 1 2 0 0|M0 0h1v1z'],
         wasRun: false,
       },
       JSON.stringify(seen),
     );
+    assert.deepEqual(counts, [1, 3]);
   },
 ]);
 steps.push([
   'a chart of a table, drawn from left to right',
   async () => {
-    const seen = await page.evaluate(async () => {
-      const { store, engine } = (window as any).flow;
+    await page.evaluate(async () => {
+      const { store } = (window as any).flow;
       const edits = await import('/src/flow/edits.ts' as string);
       const { emptyFlow } = await import('/src/flow/types.ts' as string);
       let it = emptyFlow();
@@ -1502,15 +1561,17 @@ steps.push([
       // In the middle of the second bar.
       it = edits.set(it, 3, 'x', 0.5);
       store.open(it);
-      const wait = () => new Promise((done) => setTimeout(done, 500));
-      await wait();
-      const whole = engine.summary(3).last;
-      store.edit((flow: any) => edits.set(flow, 2, 'share', 0.5));
-      await wait();
-      return { whole, half: engine.summary(3).last, problems: [...engine.problems] };
     });
-    assert.deepEqual(seen.problems, []);
-    assert.ok(seen.whole[2] > 0.5 && seen.half[2] < 0.05, JSON.stringify(seen));
+    await wait(500);
+    const whole = (await summary(3)).last;
+    await page.evaluate(async () => {
+      const edits = await import('/src/flow/edits.ts' as string);
+      (window as any).flow.store.edit((flow: any) => edits.set(flow, 2, 'share', 0.5));
+    });
+    await wait(500);
+    const half = (await summary(3)).last;
+    assert.deepEqual(await wrong(), []);
+    assert.ok(whole[2] > 0.5 && half[2] < 0.05, JSON.stringify({ whole, half }));
   },
 ]);
 steps.push([
@@ -1573,14 +1634,12 @@ steps.push([
     assert.equal(broken, 0);
     await page.keyboard.press('Escape');
     for (const it of titles) {
-      const found = await page.evaluate(async (file) => {
-        const { store, engine } = (window as any).flow;
+      await page.evaluate(async (file) => {
         const { openExample } = await import('/src/ui/files.ts' as string);
-        store.open(await openExample(file));
-        await new Promise((done) => setTimeout(done, 500));
-        return [...engine.problems.values()];
+        (window as any).flow.store.open(await openExample(file));
       }, it.file);
-      assert.deepEqual(found, [], it.name);
+      await wait(500);
+      assert.deepEqual(await wrong(), [], it.name);
     }
   },
 ]);
@@ -1588,8 +1647,9 @@ steps.push([
 steps.push([
   'another project starts with nothing of the one before, though its nodes have the same ids',
   async () => {
-    const [kept, swapped] = await page.evaluate(async () => {
-      const { store, engine } = (window as any).flow;
+    const [kept, swapped] = await inEngine(async () => {
+      const session = (self as any).flow;
+      const { engine } = session;
       const { emptyFlow, newNode } = await import('/src/flow/types.ts' as string);
       const edits = await import('/src/flow/edits.ts' as string);
       // A Shader's color goes around in a loop that never fades.
@@ -1625,13 +1685,14 @@ steps.push([
         flat.drawImage(whole, 0, 0);
         return flat.getImageData(4, 4, 1, 1).data[0];
       };
-      store.open(loop('1.0, 0.0, 0.0'));
+      session.open(loop('1.0, 0.0, 0.0'));
       await wait();
       // A change of the same project keeps what goes around.
-      store.edit(() => loop('0.0, 0.0, 0.1'));
+      session.flow = loop('0.0, 0.0, 0.1');
+      engine.setFlow(session.flow);
       await wait();
       const kept = await red();
-      store.open(loop('0.0, 0.1, 0.0'));
+      session.open(loop('0.0, 0.1, 0.0'));
       await wait();
       return [kept, await red()];
     });
@@ -1722,7 +1783,7 @@ steps.push([
     await other.close();
     await wait(500);
     // The one beside the graph, and the backdrop.
-    assert.equal(await page.evaluate(() => (window as any).flow.screens.size), 2);
+    assert.equal(await inEngine(() => (self as any).flow.screens.size as number), 2);
     const time = await nodeOf('time');
     await page.mouse.click(...(await middleOf(`[data-node="${time.id}"] header`)));
     await wait(100);
@@ -1794,13 +1855,12 @@ steps.push([
 steps.push([
   'a recording has the first frame of a clip, and a small SVG can’t be endless',
   async () => {
-    const seen = await page.evaluate(async () => {
-      const session = (window as any).flow;
-      const { engine, store } = session;
+    const seen = await inEngine(async () => {
+      const session = (self as any).flow;
+      const { engine } = session;
       const edits = await import('/src/flow/edits.ts' as string);
       const { emptyFlow } = await import('/src/flow/types.ts' as string);
       const { record } = await import('/src/engine/record.ts' as string);
-      const { svgAsDrawing } = await import('/src/engine/drawings.ts' as string);
       const white = new OffscreenCanvas(16, 16);
       const context = white.getContext('2d')!;
       context.fillStyle = '#fff';
@@ -1817,7 +1877,7 @@ steps.push([
       it = edits.connect(edits.set(edits.set(it, 1, 'file', 'white.png'), 1, 'fit', 2), { node: 1, output: 0 }, 2, 0);
       it = edits.change(it, 1, { clip: [0.2, 0.5] });
       session.isPaused = true;
-      store.open(it);
+      session.open(it);
       const shown: boolean[] = [];
       const real = engine.gpu.show;
       engine.gpu.show = (texture: number, to: any) => {
@@ -1828,6 +1888,15 @@ steps.push([
       engine.gpu.show = real;
       session.isPaused = false;
       const fps = shown.length / 0.5;
+      return {
+        early: shown[Math.round(0.2 * fps) - 1],
+        first: shown[Math.round(0.2 * fps)],
+        last: shown.at(-1),
+      };
+    });
+    assert.deepEqual([seen.early, seen.first, seen.last], [false, true, true]);
+    const spent = await page.evaluate(async () => {
+      const { svgAsDrawing } = await import('/src/engine/drawings.ts' as string);
       const from = performance.now();
       // Each part uses the next one ten times.
       const parts = Array.from(
@@ -1839,15 +1908,9 @@ steps.push([
       } catch {
         /* There are no shapes in it. */
       }
-      return {
-        early: shown[Math.round(0.2 * fps) - 1],
-        first: shown[Math.round(0.2 * fps)],
-        last: shown.at(-1),
-        svg: performance.now() - from,
-      };
+      return performance.now() - from;
     });
-    assert.deepEqual([seen.early, seen.first, seen.last], [false, true, true]);
-    assert.ok(seen.svg < 3000, `${seen.svg} ms`);
+    assert.ok(spent < 3000, `${spent} ms`);
   },
 ]);
 

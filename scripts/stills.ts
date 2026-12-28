@@ -46,12 +46,7 @@ for (const { file, settle } of SHOWN) {
     const { flow } = window as any;
     flow.pause(true);
     await flow.settle(seconds);
-    const { store, engine } = flow;
-    const canvas = new OffscreenCanvas(store.flow.width, store.flow.height);
-    const screen = store.flow.nodes.find((it: any) => it.kind === 'screen');
-    engine.gpu.show(engine.imageInto(screen.id), engine.gpu.openCanvas(canvas));
-    engine.gpu.submit();
-    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    const bytes = new Uint8Array(await (await flow.engine.worker.ask('picture')).arrayBuffer());
     return Array.from(bytes, (it) => String.fromCharCode(it)).join('');
   }, settle);
   // WebP takes the color out of fine grains, which then jumps at the cut.

@@ -4,23 +4,25 @@
  */
 import { writeFileSync } from 'node:fs';
 import { convert, dropsOf } from '../scripts/drops.ts';
-import { openApp } from '../scripts/browser.ts';
+import { engineOf, openApp } from '../scripts/browser.ts';
 
 const [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number);
 const { browser, page, problems } = await openApp('/?example=swarm');
+const worker = await engineOf(page);
 let bad = 0;
 let count = 0;
-await page.evaluate(() => {
-  (window as any).flow.isPaused = true;
+await worker.evaluate(() => {
+  (self as any).flow.isPaused = true;
 });
 for (const [i, { pack, name }] of dropsOf().entries()) {
   if (i % parts !== part - 1) continue;
   count++;
-  const { problem, bright, picture, ms } = await page.evaluate(
+  const { problem, bright, picture, ms } = await worker.evaluate(
     async (flow) => {
-      const { engine, store } = (window as any).flow;
+      const session = (self as any).flow;
+      const { engine } = session;
       const { gpu } = engine;
-      store.open(flow);
+      session.open(flow);
       const screen = flow.nodes.find((it: any) => it.kind === 'screen').id;
       engine.run([screen], 0, 0);
       gpu.submit();

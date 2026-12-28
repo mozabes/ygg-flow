@@ -138,18 +138,9 @@ export class Pictures {
     const { width, height } = flow;
     const read = async (file: Blob, it: Thing & { player?: YggPlayer }) => {
       const animation = await decode(new Uint8Array(await file.arrayBuffer()));
-      const canvas = document.createElement('canvas');
-      // The player measures its canvas, so it has to be in the page, where nobody sees it.
-      const box = document.createElement('div');
-      box.style.cssText = `position:fixed;left:-99999px;top:0;width:${width}px;height:${height}px;visibility:hidden`;
-      canvas.style.cssText = `width:${width}px;height:${height}px`;
-      box.append(canvas);
-      document.body.append(box);
-      it.onEnd(() => box.remove());
-      // A project may come from anyone, and expressions are JavaScript, so they stay off.
-      canvas.width = width;
-      canvas.height = height;
+      const canvas = new OffscreenCanvas(width, height);
       it.texture = gpu.drawInto(canvas, width, height);
+      // A project may come from anyone, and expressions are JavaScript, so they stay off.
       const player = createPlayerFromAnimation(canvas, animation, {
         gpuDevice: gpu.device as never,
         autoplay: false,
@@ -167,7 +158,11 @@ export class Pictures {
     const player = it.player as (YggPlayer & { frameRate?: number }) | undefined;
     if (!player) return 0;
     if (picture && player.imageIds.length) player.setTexture(player.imageIds[0], gpu.textureOf(picture));
-    const info = player as unknown as { inPoint: number; outPoint: number; frameRate: number };
+    const info = player as unknown as {
+      inPoint: number;
+      outPoint: number;
+      frameRate: number;
+    };
     const first = info.inPoint ?? 0;
     const rate = info.frameRate || 60;
     const frame = first + placeIn(time, speed, (info.outPoint - first) / rate, loop > 0.5) * rate;

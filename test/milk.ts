@@ -4,17 +4,18 @@
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { openApp } from '../scripts/browser.ts';
+import { engineOf, openApp } from '../scripts/browser.ts';
 import { readMilk, readMilks } from '../src/flow/milk.ts';
 
 const folder = process.env.FOLDER ?? 'test/milk';
 const [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number);
 const show = process.env.CODE;
 const { browser, page, problems } = await openApp('/?example=swarm');
+const worker = await engineOf(page);
 let bad = 0;
 let count = 0;
-await page.evaluate(() => {
-  (window as any).flow.isPaused = true;
+await worker.evaluate(() => {
+  (self as any).flow.isPaused = true;
 });
 for (const [i, name] of (readdirSync(folder, { recursive: true }) as string[])
   .filter((it) => it.toLowerCase().endsWith('.milk'))
@@ -31,10 +32,11 @@ for (const [i, name] of (readdirSync(folder, { recursive: true }) as string[])
     continue;
   }
   if (show) for (const it of opened.flow.nodes) if (it.settings.code) console.log(`── ${it.name}\n${it.settings.code}`);
-  const { problem, bright, moves, picture, ms } = await page.evaluate(async (flow) => {
-    const { engine, store } = (window as any).flow;
+  const { problem, bright, moves, picture, ms } = await worker.evaluate(async (flow) => {
+    const session = (self as any).flow;
+    const { engine } = session;
     const { gpu } = engine;
-    store.open(flow);
+    session.open(flow);
     const screen = flow.nodes.find((it: any) => it.kind === 'screen').id;
     const small = new OffscreenCanvas(320, 180);
     const whole = new OffscreenCanvas(flow.width, flow.height);
@@ -102,11 +104,12 @@ if (part === 1) {
     .sort()
     .slice(0, 4)
     .map((name) => ({ name, text: readFileSync(join(folder, name), 'latin1') }));
-  const { problem, seen } = await page.evaluate(
+  const { problem, seen } = await worker.evaluate(
     async (flow) => {
-      const { engine, store } = (window as any).flow;
+      const session = (self as any).flow;
+      const { engine } = session;
       const { gpu } = engine;
-      store.open(flow);
+      session.open(flow);
       const screen = flow.nodes.find((it: any) => it.kind === 'screen').id;
       const small = new OffscreenCanvas(64, 36);
       const context = small.getContext('2d', { willReadFrequently: true })!;

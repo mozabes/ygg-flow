@@ -1,5 +1,7 @@
 import { Button, Icon, Range, Stack, Tooltip } from '@mozabes/ygg-ui';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { BLOCK } from '../../engine/page/sound.ts';
+import { RATE } from '../../engine/sound.ts';
 import { keepVolume } from '../files.ts';
 import { useSession, useSlow } from '../session.ts';
 import styles from './Timeline.module.css';
@@ -61,23 +63,21 @@ export const Waveform = memo(function Waveform({
 }) {
   const session = useSession();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const isThere = useSlow(useCallback((it) => it.engine.sources.soundOf(node)?.length ?? 0, [node]));
+  const isThere = useSlow(useCallback((it) => it.engine.sound.drawingOf(node)?.length ?? 0, [node]));
   useEffect(() => {
     const it = canvas.current!;
-    const sound = session.engine.sources.soundOf(node);
+    const sound = session.engine.sound.drawingOf(node);
     const w = (it.width = Math.min(4000, Math.max(1, Math.round(width))));
     const h = (it.height = 26);
     const context = it.getContext('2d')!;
     context.clearRect(0, 0, w, h);
     if (!sound) return;
     context.fillStyle = getComputedStyle(it).color;
-    const data = sound.getChannelData(0);
-    const per = (seconds * sound.sampleRate) / w;
-    const skip = Math.max(1, Math.floor(per / 60));
+    const { loudest } = sound;
+    const per = (seconds * RATE) / BLOCK / w;
     for (let x = 0; x < w; x++) {
       let most = 0;
-      for (let i = Math.floor(x * per); i < (x + 1) * per; i += skip)
-        most = Math.max(most, Math.abs(data[i % data.length]));
+      for (let i = Math.floor(x * per); i < (x + 1) * per; i++) most = Math.max(most, loudest[i % loudest.length]);
       const tall = Math.max(1, Math.min(1, most) * h);
       context.fillRect(x, (h - tall) / 2, 1, tall);
     }

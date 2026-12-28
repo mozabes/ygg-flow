@@ -1,5 +1,6 @@
 import {
-  AudioBufferSource,
+  AudioSample,
+  AudioSampleSource,
   BufferTarget,
   CanvasSource,
   Mp4OutputFormat,
@@ -48,10 +49,10 @@ export async function record(
     : new CanvasSource(canvas, { codec, bitrate });
   const frames10 = wide && new HdrFrames(engine.gpu.device, width, height);
   output.addVideoTrack(video, { frameRate: fps });
-  let audio: AudioBufferSource | null = null;
+  let audio: AudioSampleSource | null = null;
   if (node.inputs[1]) {
     const audioCodec = await getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: RATE });
-    if (audioCodec) output.addAudioTrack((audio = new AudioBufferSource({ codec: audioCodec, bitrate: QUALITY_HIGH })));
+    if (audioCodec) output.addAudioTrack((audio = new AudioSampleSource({ codec: audioCodec, bitrate: QUALITY_HIGH })));
   }
   const { sound, sources, gpu } = engine;
   const captured = (sound.captured = { left: [], right: [] } as NonNullable<typeof sound.captured>);
@@ -68,6 +69,8 @@ export async function record(
     await gpu.device.queue.onSubmittedWorkDone();
     engine.restart();
     const frames = Math.max(1, Math.round(flow.length * fps));
+    /** How many samples of sound are in it. */
+    let written = 0;
     for (let i = 0; i < frames; i++) {
       if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
       const time = i / fps;
@@ -88,18 +91,29 @@ export async function record(
       }
       if (audio && (captured.left.length >= fps || i === frames - 1) && captured.left.length) {
         const size = captured.left.reduce((n, it) => n + it.length, 0);
-        const buffer = new AudioBuffer({ length: size, numberOfChannels: 2, sampleRate: RATE });
+        // All of the left side, and then all of the right.
+        const data = new Float32Array(size * 2);
         [captured.left, captured.right].forEach((list, c) => {
-          let at = 0;
+          let at = c * size;
           for (const it of list.splice(0)) {
-            buffer.copyToChannel(it as Float32Array<ArrayBuffer>, c, at);
+            data.set(it, at);
             at += it.length;
           }
         });
-        await audio.add(buffer);
+        const timestamp = written / RATE;
+        const sample = new AudioSample({
+          data,
+          format: 'f32-planar',
+          numberOfChannels: 2,
+          sampleRate: RATE,
+          timestamp,
+        });
+        written += size;
+        await audio.add(sample);
+        sample.close();
       }
       onShare((i + 1) / frames);
-      // Lets the page draw, and hear a click on Stop.
+      // Lets a click on Stop come in.
       if (i % 4 === 0) await new Promise((done) => setTimeout(done));
     }
     await output.finalize();

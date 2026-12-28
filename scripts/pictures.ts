@@ -3,7 +3,7 @@
  * the pictures.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { openApp } from './browser.ts';
+import { engineOf, hearMusic, openApp } from './browser.ts';
 
 const only = process.argv.slice(2);
 const list: { file: string }[] = JSON.parse(readFileSync('public/examples/list.json', 'utf8'));
@@ -17,29 +17,20 @@ const { browser, page } = await openApp('/');
 for (const name of names) {
   await page.goto(new URL(`/editor/?example=${name}`, page.url()).href);
   await page.waitForFunction('window.flow');
-  // There is no other tab here, so the examples' own music stands in for one.
-  await page.evaluate(async () => {
-    const { store, engine } = (window as any).flow;
-    const tab = store.flow.nodes.find((it: any) => it.kind === 'tabSound');
-    if (!tab) return;
-    const context = new AudioContext();
-    const out = context.createMediaStreamDestination();
-    const buffer = await context.decodeAudioData(await (await fetch('./examples/night-loop.ogg')).arrayBuffer());
-    const music = new AudioBufferSourceNode(context, { buffer, loop: true });
-    music.connect(out);
-    music.start();
-    navigator.mediaDevices.getDisplayMedia = async () => out.stream;
-    await engine.sources.chooseTab(tab.id);
-  });
+  const worker = await engineOf(page);
+  const tab = await page.evaluate(
+    () => (window as any).flow.store.flow.nodes.find((it: any) => it.kind === 'tabSound')?.id as number | undefined,
+  );
+  if (tab !== undefined) await hearMusic(page, tab);
   if (LOOKS[name]) {
     // Once it is open, and before the music goes on to the next look.
     await new Promise((done) => setTimeout(done, 1000));
     await page.keyboard.press(LOOKS[name]);
   }
   await new Promise((done) => setTimeout(done, LOOKS[name] ? 1500 : 7000));
-  const picture = await page.evaluate(async () => {
-    const { store, engine } = (window as any).flow;
-    const { width, height, nodes } = store.flow;
+  const picture = await worker.evaluate(async () => {
+    const { flow, engine } = (self as any).flow;
+    const { width, height, nodes } = flow;
     const whole = new OffscreenCanvas(width, height);
     const small = new OffscreenCanvas(480, Math.round((480 * height) / width));
     engine.gpu.show(engine.imageInto(nodes.find((it: any) => it.kind === 'screen').id), engine.gpu.openCanvas(whole));

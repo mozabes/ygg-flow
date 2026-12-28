@@ -70,31 +70,22 @@ export async function look({ flow, times, nodes, size }: Look): Promise<Seen> {
   );
   const close = await server();
   try {
-    const { openApp } = await import('./browser.ts');
+    const { engineOf, hearMusic, openApp } = await import('./browser.ts');
     const { browser, page, problems } = await openApp('/?example=swarm');
     try {
-      const got = await page.evaluate(
+      const worker = await engineOf(page);
+      await worker.evaluate((flow) => {
+        const session = (self as any).flow;
+        session.isPaused = true;
+        session.open(flow);
+        session.engine.problems.clear();
+      }, flow);
+      const tab = flow.nodes.find((it) => it.kind === 'tabSound');
+      if (tab) await hearMusic(page, tab.id);
+      const got = await worker.evaluate(
         async ({ flow, times, cells, signals, size, FPS, end }) => {
-          const session = (window as any).flow;
-          const { engine, store } = session;
+          const { engine } = (self as any).flow;
           const { gpu, sources } = engine;
-          session.isPaused = true;
-          store.open(flow);
-          engine.problems.clear();
-          const tab = flow.nodes.find((it) => it.kind === 'tabSound');
-          if (tab) {
-            // There is no other tab here, so the examples' own music stands in for one.
-            const context = new AudioContext();
-            const out = context.createMediaStreamDestination();
-            const buffer = await context.decodeAudioData(
-              await (await fetch('./examples/night-loop.ogg')).arrayBuffer(),
-            );
-            const music = new AudioBufferSourceNode(context, { buffer, loop: true });
-            music.connect(out);
-            music.start();
-            navigator.mediaDevices.getDisplayMedia = async () => out.stream;
-            await sources.chooseTab(tab.id);
-          }
           const run = [
             ...new Set([
               ...cells.map((it) => it.id),

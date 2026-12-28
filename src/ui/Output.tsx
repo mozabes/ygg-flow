@@ -24,13 +24,8 @@ export function Output({
   const [size, setSize] = useState([0, 0]);
 
   useEffect(() => {
-    const it = engine.gpu.openScreen(canvas.current!);
-    session.screens.add(it);
-    return () => {
-      it.close();
-      session.screens.delete(it);
-    };
-  }, [session, engine]);
+    return engine.screen(canvas.current!);
+  }, [engine]);
   useEffect(() => {
     const watch = new ResizeObserver(([it]) => {
       const { width: w, height: h } = it.contentRect;
@@ -43,9 +38,11 @@ export function Output({
 
   const move = (e: React.PointerEvent) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    engine.sources.inputs.mouse.point(e, [left + width / 2, top + height / 2], [width, height]);
+    engine.point(e, [left + width / 2, top + height / 2], [width, height]);
   };
   const dpr = Math.min(2, devicePixelRatio);
+  const [w, h] = [Math.max(1, Math.min(width, size[0] * dpr)), Math.max(1, Math.min(height, size[1] * dpr))];
+  useEffect(() => engine.resize(canvas.current!, w, h), [engine, w, h]);
   return (
     <div ref={box} className={styles.output}>
       <canvas
@@ -53,15 +50,13 @@ export function Output({
         aria-label="Output"
         aria-hidden={isBackdrop}
         style={{ width: size[0], height: size[1] }}
-        width={Math.max(1, Math.min(width, size[0] * dpr))}
-        height={Math.max(1, Math.min(height, size[1] * dpr))}
         onPointerMove={move}
         onPointerDown={(e) => {
           move(e);
           e.currentTarget.setPointerCapture(e.pointerId);
-          engine.sources.inputs.mouse.press();
+          engine.worker.tell('press', true);
         }}
-        onLostPointerCapture={() => engine.sources.inputs.mouse.release()}
+        onLostPointerCapture={() => engine.worker.tell('press', false)}
         onDoubleClick={onShow}
       />
       {!hasScreen && !isBackdrop && (

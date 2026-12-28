@@ -3,21 +3,23 @@
  * card. The dev server has to run.
  */
 import assert from 'node:assert/strict';
-import { openApp } from '../scripts/browser.ts';
+import { engineOf, openApp } from '../scripts/browser.ts';
 import type { Flow } from '../src/flow/types.ts';
 import { flowOf } from './fake.ts';
 
 const { browser, page, problems } = await openApp('/?example=swarm');
-await page.evaluate(() => {
-  (window as any).flow.isPaused = true;
+const worker = await engineOf(page);
+await worker.evaluate(() => {
+  (self as any).flow.isPaused = true;
 });
 /** Runs a project, and gives the points or the colors that `node` has, and what is wrong. */
 const run = (flow: Flow, node: number, frames = 6, dt = 0.1) =>
-  page.evaluate(
+  worker.evaluate(
     async (flow, node, frames, dt) => {
-      const { engine, store } = (window as any).flow;
+      const session = (self as any).flow;
+      const { engine } = session;
       const { gpu } = engine;
-      store.open(flow);
+      session.open(flow);
       const ids = flow.nodes.map((it: any) => it.id);
       // The browser first has to look at the code.
       engine.run(ids, 0, 0);

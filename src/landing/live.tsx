@@ -1,6 +1,6 @@
 /** What the page has running: projects on the real engine, which stop while nobody sees them. */
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
-import { Engine } from '../engine/engine.ts';
+import { PageEngine } from '../engine/page/engine.ts';
 import * as edits from '../flow/edits.ts';
 import { Store, useStore } from '../flow/store.ts';
 import type { Flow } from '../flow/types.ts';
@@ -48,16 +48,16 @@ export function useLive(region: RefObject<HTMLElement | null>, load: () => Promi
     let isGone = false;
     void (async () => {
       const flow = withVolume(await loadFirst(), false);
-      const engine = await Engine.open(flow, './engine.wasm');
-      if (isGone) return;
+      const engine = await PageEngine.open(flow, './engine.wasm');
+      if (isGone) return engine?.close();
       if (!engine) return setLive('none');
       const store = new Store();
       store.open(flow);
       session = new Session(store, engine);
-      void engine.gpu.device.lost.then(() => {
+      engine.onLost = () => {
         session?.close();
         if (!isGone) setLive('none');
-      });
+      };
       setLive(session);
     })().catch((error) => {
       console.error(error);
@@ -84,7 +84,7 @@ export function useLive(region: RefObject<HTMLElement | null>, load: () => Promi
         store.edit((it) => withVolume(it, isHeard), 'volume');
     };
     set();
-    if (!isHeard) session.engine.sound.hush();
+    if (!isHeard) session.engine.worker.tell('hush');
     // Another project, or another step, starts silent.
     return session.store.subscribe(set);
   }, [session, isHeard]);
@@ -98,22 +98,20 @@ export function Picture({ session, className }: { session: Session; className?: 
   const height = useStore(session.store, (it) => it.flow.height);
   useEffect(() => {
     const element = canvas.current!;
-    const it = session.engine.gpu.openScreen(element);
-    session.screens.add(it);
+    const stop = session.engine.screen(element);
+    session.engine.resize(element, width, height);
     const move = (e: PointerEvent) => {
       const at = element.getBoundingClientRect();
       const k = Math.max(at.width / width, at.height / height);
-      const { mouse } = session.engine.sources.inputs;
-      mouse.point(e, [at.left + at.width / 2, at.top + at.height / 2], [width * k, height * k]);
+      session.engine.point(e, [at.left + at.width / 2, at.top + at.height / 2], [width * k, height * k]);
     };
     addEventListener('pointermove', move);
     return () => {
-      it.close();
-      session.screens.delete(it);
+      stop();
       removeEventListener('pointermove', move);
     };
   }, [session, width, height]);
-  return <canvas ref={canvas} width={width} height={height} className={className} aria-hidden="true" />;
+  return <canvas ref={canvas} className={className} aria-hidden="true" />;
 }
 
 export interface Extent {
