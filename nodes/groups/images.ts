@@ -16,7 +16,7 @@ export const IMAGES: Kinds = [
   {
     kind: 'color',
     label: 'Color',
-    about: 'Brightness, contrast, hue and tint.',
+    about: 'Brightness, contrast, hue, and tint.',
     inputs: [{ name: 'Image', type: 'image' }],
     outputs: [{ name: 'Image', type: 'image' }],
     settings: [
@@ -63,7 +63,7 @@ export const IMAGES: Kinds = [
   {
     kind: 'transform',
     label: 'Transform',
-    about: 'Moves, turns and scales an image.',
+    about: 'Moves, turns, and scales an image.',
     inputs: [{ name: 'Image', type: 'image' }],
     outputs: [{ name: 'Image', type: 'image' }],
     settings: [
@@ -104,7 +104,7 @@ export const IMAGES: Kinds = [
   {
     kind: 'style',
     label: 'Style',
-    about: 'Pixels, dots, scan lines and other looks.',
+    about: 'Pixels, dots, scan lines, and other looks.',
     inputs: [{ name: 'Image', type: 'image' }],
     outputs: [{ name: 'Image', type: 'image' }],
     settings: [
@@ -193,7 +193,7 @@ export const IMAGES: Kinds = [
     kind: 'formulaMove',
     label: 'Move by formula',
     about:
-      'Moves each place of an image by your own math. In a loop with Feedback, it makes currents, tunnels and swirls.',
+      'Moves each place of an image by your own math. In a loop with Feedback, it makes currents, tunnels, and swirls.',
     inputs: [
       { name: 'Image', type: 'image' },
       { name: 'A', type: 'signal', optional: true },
@@ -205,7 +205,7 @@ export const IMAGES: Kinds = [
         'code',
         'Formula',
         MOVE_FORMULA,
-        'Lines called zoom, turn, across, up, wide, high and light say what happens at each place. x and ' +
+        'Lines called zoom, turn, across, up, wide, high, and light say what happens at each place. x and ' +
           'y go from -1 to 1, far is how far it is from the middle, and angle goes around it. a and b are ' +
           'the inputs, a2 is the second channel of a, and t is the time. from_x and from_y say outright ' +
           'which place is seen here.',
@@ -223,7 +223,7 @@ export const IMAGES: Kinds = [
   {
     kind: 'distance',
     label: 'Distance',
-    about: 'How far each place is from what is bright: for glows, outlines and rings around any shape.',
+    about: 'How far each place is from what is bright: for glows, outlines, and rings around any shape.',
     inputs: [{ name: 'Image', type: 'image' }],
     outputs: [{ name: 'Image', type: 'image' }],
     settings: [
@@ -469,7 +469,7 @@ export const IMAGES: Kinds = [
   {
     kind: 'grow',
     label: 'Grow',
-    about: 'Two liquids that react, and grow into corals, mazes and spots.',
+    about: 'Two liquids that react, and grow into corals, mazes, and spots.',
     inputs: [
       { name: 'Feed', type: 'image', optional: true },
       { name: 'Restart', type: 'event', optional: true },

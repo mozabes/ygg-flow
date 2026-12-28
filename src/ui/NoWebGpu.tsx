@@ -6,7 +6,7 @@ import styles from './NoWebGpu.module.css';
 
 const BROWSERS: [name: string, where: string][] = [
   ['Chrome and Edge', 'Version 113 or newer on Windows and Mac, and Chrome 121 or newer on Android 12 and up.'],
-  ['Safari', 'Version 26 or newer, on a Mac, an iPhone or an iPad.'],
+  ['Safari', 'Version 26 or newer, on a Mac, an iPhone, or an iPad.'],
   ['Firefox', 'Version 141 or newer on Windows, and 145 or newer on a Mac with Apple’s own chip.'],
   ['On Linux', 'A recent Chrome. It may need chrome://flags/#enable-unsafe-webgpu turned on.'],
 ];
@@ -20,7 +20,7 @@ export function NoWebGpu() {
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
-        <img src="./stills/opal.webp" alt="" />
+        <img src="./stills/opal.avif" alt="" />
         <Stack gap="xLarge" className={styles.words}>
           <Heading level={1} size="3xLarge">
             ygg-flow can’t draw in this browser

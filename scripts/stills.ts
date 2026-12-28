@@ -2,7 +2,7 @@
  * Takes the pictures that the landing page shows in a browser without WebGPU, from the page itself. The dev server has
  * to run. Do it again after a change to how the graph, the previews or the page's own project look.
  */
-import { writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import type { ElementHandle } from 'puppeteer-core';
 import { SHOWN } from '../src/landing/shown.ts';
 import { SHARP, STEPS } from '../src/landing/story.ts';
@@ -51,12 +51,15 @@ for (const { file, settle } of SHOWN) {
     const screen = store.flow.nodes.find((it: any) => it.kind === 'screen');
     engine.gpu.show(engine.imageInto(screen.id), engine.gpu.openCanvas(canvas));
     engine.gpu.submit();
-    const bytes = new Uint8Array(
-      await (await canvas.convertToBlob({ type: 'image/webp', quality: 0.86 })).arrayBuffer(),
-    );
+    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
     return Array.from(bytes, (it) => String.fromCharCode(it)).join('');
   }, settle);
-  writeFileSync(`public/stills/${file}.webp`, Buffer.from(picture, 'latin1'));
+  // WebP takes the color out of fine grains, which then jumps at the cut.
+  execFileSync(
+    'magick',
+    ['png:-', '-define', 'heic:chroma=444', '-define', 'heic:speed=2', '-quality', '80', `public/stills/${file}.avif`],
+    { input: Buffer.from(picture, 'latin1') },
+  );
   console.log(file);
 }
 

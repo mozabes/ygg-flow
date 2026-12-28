@@ -6,7 +6,7 @@ This is a personal project that I build for myself, on my own timeline. Issues a
 
 ## Issues
 
-The most useful report is the `.yggf` file, what you did, and your browser, graphics card and system. With WebGPU that is often the whole story.
+The most useful report is the `.yggf` file, what you did, and your browser, graphics card, and system. With WebGPU that is often the whole story.
 
 ## Pull requests
 
@@ -19,7 +19,7 @@ The most useful report is the `.yggf` file, what you did, and your browser, grap
 
 ## Checks
 
-CI runs the types, the linter, the tests and the build. It has no graphics card and no Rattle, so run the rest yourself, with `npm start` in another terminal:
+CI runs the types, the linter, the tests, and the build. It has no graphics card and no Rattle, so run the rest yourself, with `npm start` in another terminal:
 
 ```bash
 npm run check:all

@@ -135,7 +135,7 @@ export const POINTS: Kinds = [
   {
     kind: 'shapes',
     label: 'Simple mesh',
-    about: 'A box, a ball and other simple meshes.',
+    about: 'A box, a ball, and other simple meshes.',
     inputs: [],
     outputs: [{ name: 'Mesh', type: 'mesh' }],
     settings: [
@@ -168,7 +168,7 @@ export const POINTS: Kinds = [
   {
     kind: 'emit',
     label: 'Emit',
-    about: 'Points that are born, fly and fade, like sparks and smoke.',
+    about: 'Points that are born, fly, and fade, like sparks and smoke.',
     inputs: [
       { name: 'From', type: 'points', optional: true },
       { name: 'Burst', type: 'event', optional: true },
@@ -193,7 +193,7 @@ export const POINTS: Kinds = [
   {
     kind: 'movePoints',
     label: 'Move points',
-    about: 'Moves, turns and scales points.',
+    about: 'Moves, turns, and scales points.',
     inputs: [{ name: 'Points', type: 'points' }],
     outputs: [{ name: 'Points', type: 'points' }],
     settings: [
@@ -223,7 +223,7 @@ export const POINTS: Kinds = [
         'code',
         'Formula',
         'x = i * 4 - 2\ny = sin(i * 6 + t) * 0.5',
-        'Lines called x, y, z, size, r, g, b and opacity set those of a point, and dx, dy and dz the way ' +
+        'Lines called x, y, z, size, r, g, b, and opacity set those of a point, and dx, dy, and dz the way ' +
           'it goes. i goes from 0 to 1 over all points, n is the number of the point, random is its own ' +
           'number, a and b are the signals, and t is the time. Of a sound, a is the sample that is at the ' +
           'place of the point. A line can use its own name, which is what it was at the point before.',
@@ -250,7 +250,7 @@ export const POINTS: Kinds = [
         'code',
         'WGSL',
         POINT_SHADER,
-        'A Point has at, size, color, speed and random. coming(i) is a point of the input, before(i) is ' +
+        'A Point has at, size, color, speed, and random. coming(i) is a point of the input, before(i) is ' +
           'any of these a frame ago, and count is how many there are. num(0), band(0.5), wave(0.5) and ' +
           'image(uv) read the other inputs, and event is above 0 when there is one. random(i, 1u), ' +
           'noise(at) and curl(at) help.',
@@ -392,7 +392,7 @@ export const POINTS: Kinds = [
   {
     kind: 'sweep',
     label: 'Sweep',
-    about: 'Draws a shape along points: a canyon, a road or a tunnel. The size of each point is its width there.',
+    about: 'Draws a shape along points: a canyon, a road, or a tunnel. The size of each point is its width there.',
     inputs: [
       { name: 'Shape', type: 'shape' },
       { name: 'Along', type: 'points' },
@@ -503,7 +503,7 @@ export const POINTS: Kinds = [
         'code',
         'WGSL',
         SURFACE_SHADER,
-        'A Surface has color, opacity, rough, metal, glow, normal and lit, which you can change. lit goes ' +
+        'A Surface has color, opacity, rough, metal, glow, normal, and lit, which you can change. lit goes ' +
           'from 1 to 0, where it has its color without any light. It also has at, its place on the mesh, ' +
           'place, where that is in the scene, uv, to_eye, and copy, the number of the copy. a(uv) and b(uv) ' +
           'read the images, and num(0), band(0.5) and wave(0.5) the signals. noise(at) and curl(at) help.',
@@ -557,7 +557,7 @@ export const POINTS: Kinds = [
   {
     kind: 'moveMesh',
     label: 'Move mesh',
-    about: 'Moves, turns and scales a mesh.',
+    about: 'Moves, turns, and scales a mesh.',
     inputs: [{ name: 'Mesh', type: 'mesh' }],
     outputs: [{ name: 'Mesh', type: 'mesh' }],
     settings: [

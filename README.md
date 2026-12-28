@@ -1,6 +1,6 @@
 # ygg-flow
 
-A node editor with a timeline, for visuals made from music, data, video and code. Every node shows what it makes. Projects are `.yggf` files, and it opens MilkDrop presets too.
+A node editor with a timeline, for visuals made from music, data, video, and code. Every node shows what it makes. Projects are `.yggf` files, and it opens MilkDrop presets too.
 
 **[Try it at ygg-flow.mikeobrien.io](https://ygg-flow.mikeobrien.io)**, or go straight to [the editor](https://ygg-flow.mikeobrien.io/editor/). It needs a browser with WebGPU.
 
@@ -11,7 +11,7 @@ A node editor with a timeline, for visuals made from music, data, video and code
 
 ## Why
 
-I had a design system ([ygg-ui](https://github.com/mozabes/ygg-ui)), an animation format ([ygg-animation](https://github.com/mozabes/ygg-animation)) and a chart library ([ygg-charts](https://github.com/mozabes/ygg-charts)), and wanted one product that ties them together. This is it: the editor is ygg-ui, shapes and `.ygga` files are drawn by the ygg-animation player, and Chart nodes are ygg-charts, all into the same picture.
+I had a design system ([ygg-ui](https://github.com/mozabes/ygg-ui)), an animation format ([ygg-animation](https://github.com/mozabes/ygg-animation)), and a chart library ([ygg-charts](https://github.com/mozabes/ygg-charts)), and wanted one product that ties them together. This is it: the editor is ygg-ui, shapes and `.ygga` files are drawn by the ygg-animation player, and Chart nodes are ygg-charts, all into the same picture.
 
 It is a take on [TouchDesigner](https://derivative.ca), with plainer words. I develop on Linux, which TouchDesigner doesn't support, and I wanted something that runs in the browser first and works with the rest of my software.
 
@@ -53,19 +53,19 @@ bin/yggf look my.yggf --at 1,4,8
 | Scenes | Up to eight looks in one project, and a way from one to the other |
 | Extrude, Material, Light | Shapes and words with a depth, what they are made of, and lamps that go along with meshes into Render. Render also has shadows, and an image of what is around for reflections |
 | Points by shader | Up to a million points that your own WGSL moves on the graphics card. Each one remembers where it was |
-| Music levels | Bass, middle and treble beside what is usual for the song: 1 is usual, however loud it plays |
+| Music levels | Bass, middle, and treble beside what is usual for the song: 1 is usual, however loud it plays |
 | Steady wave | The shape of the sound, moved in each frame so that it holds still |
 | Signal line | A sound or a spectrum as a line, a ring, bars, or left against right |
 | Move by formula | Your own math for where each place of an image comes from. In a loop with Feedback, that is what MilkDrop does |
 | Line through points, Stamps | Flat drawings of points: a line from one to the next, or a shape at each |
-| Distance | How far each place is from what is bright, for outlines, glows and rings |
+| Distance | How far each place is from what is bright, for outlines, glows, and rings |
 | Drift | Up to a million points that a Fluid or any image carries along. Fluid can have walls |
 | Material by shader | Your own WGSL for what a mesh looks like and for its shape, lit by the same lights as all else |
-| Points by formula | A line of math for the place, size and color of each point: a wing, a feather, a ribbon |
-| Route, Sweep, Relief | A winding way that never ends, a shape drawn along it, and an image that raises a mesh. Together they are a canyon, a road or a tunnel. Render has fog for what is far away |
+| Points by formula | A line of math for the place, size, and color of each point: a wing, a feather, a ribbon |
+| Route, Sweep, Relief | A winding way that never ends, a shape drawn along it, and an image that raises a mesh. Together they are a canyon, a road, or a tunnel. Render has fog for what is far away |
 | Reflect | Makes a mesh a mirror, such as water, of what a second Render films |
 | Hands, Body, Cut out people | Find people in an image, with Google's MediaPipe and its models (Apache 2.0) in `public/models`. All of it runs on your computer |
-| Group | Nodes folded into one. It can show any of their inputs, outputs and settings, and be kept in the library |
+| Group | Nodes folded into one. It can show any of their inputs, outputs, and settings, and be kept in the library |
 | Run | What a node does in a frame |
 | Show | The result on the whole screen |
 
@@ -83,18 +83,18 @@ flowchart LR
   gpu --> screen["Screen, previews, video"]
 ```
 
-1. **One list of nodes.** `nodes/` says what each of the 143 kinds takes, gives and can be set to. The editor draws them from it, and `scripts/generate.ts` writes the engine's half, so the two can't disagree.
+1. **One list of nodes.** `nodes/` says what each of the 143 kinds takes, gives, and can be set to. The editor draws them from it, and `scripts/generate.ts` writes the engine's half, so the two can't disagree.
 2. **Only what is needed runs.** A frame starts from what can be seen: Screen, Speaker, Record, and the previews in view. The engine runs those and whatever leads to them, and nothing else. A filter whose numbers and images didn't change isn't drawn again.
 3. **The engine decides, and the page draws.** The engine is wasm, and handles numbers: signals, points, meshes, and which passes to draw. The page has what only a browser can do. All WebGPU passes of a frame go into one command list.
-4. **Images stay on the graphics card.** A video, a camera and the `.ygga` player go straight into its textures, never over a 2D canvas.
-5. **A project is plain data.** An edit makes a new project out of the old one, which is how undo works, and the same edits serve the editor, the scripts and the text form.
+4. **Images stay on the graphics card.** A video, a camera, and the `.ygga` player go straight into its textures, never over a 2D canvas.
+5. **A project is plain data.** An edit makes a new project out of the old one, which is how undo works, and the same edits serve the editor, the scripts, and the text form.
 
 | | |
 |---|---|
 | `nodes/` | The kinds of nodes, a file for each group |
 | `order/` | What runs when, with its proof |
 | `engine/` | Runs a frame. `graph.rt` walks the graph, and `nodes/` has what each group does |
-| `src/engine/` | The browser's side: `gpu/` draws, `sources/` brings in sound, pictures and hands, `record.ts` makes videos |
+| `src/engine/` | The browser's side: `gpu/` draws, `sources/` brings in sound, pictures, and hands, `record.ts` makes videos |
 | `src/flow/` | The project: its edits, undo, text form, and MilkDrop presets |
 | `src/ui/` | The editor: `graph/`, `timeline/`, `inspector/` |
 | `src/landing/` | The front page, which runs the real engine and shows the editor's own graph |
@@ -102,7 +102,7 @@ flowchart LR
 
 ### Why Rattle
 
-[Rattle](https://github.com/anthropics/rattle) is a language much like Rust, in which you can also prove things about your code. It only targets x86-64 Linux, so I made [ygg-rattle-wasm](https://github.com/mozabes/ygg-rattle-wasm), which compiles it to wasm. I wanted to know how far that goes in something real, with music, 3D and a million points, and not in a demo.
+[Rattle](https://github.com/anthropics/rattle) is a language much like Rust, in which you can also prove things about your code. It only targets x86-64 Linux, so I made [ygg-rattle-wasm](https://github.com/mozabes/ygg-rattle-wasm), which compiles it to wasm. I wanted to know how far that goes in something real, with music, 3D, and a million points, and not in a demo.
 
 **What is proved:** the order in which nodes run. For any graph, a node that gets a place in the order comes after everything that is wired into it (`npm run prove`).
 
@@ -114,7 +114,7 @@ Most of the examples take 3 to 8 ms a frame at 1280 × 720 on an AMD RDNA 1 card
 
 ### Other things it does
 
-On a monitor that is in HDR, what is brighter than white shines. Screen says how bright it can get, and if the monitor shows HDR now. Record can make an HDR10 video too: PQ and BT.2020 with 10 bits, in the first of HEVC, AV1 and VP9 that the browser makes.
+On a monitor that is in HDR, what is brighter than white shines. Screen says how bright it can get, and if the monitor shows HDR now. Record can make an HDR10 video too: PQ and BT.2020 with 10 bits, in the first of HEVC, AV1, and VP9 that the browser makes.
 
 Open or drop a MilkDrop preset (`.milk`), and it becomes a project of nodes that you can take apart: its equations are Formulas, its loop is a Feedback, its waves and shapes are points and lines, and its shaders are Shaders. Drop up to eight, and they are one project that goes from one to the next on a beat. If a preset has something that doesn't work here, such as `megabuf` or a picture of its own, a message says so.
 
@@ -135,7 +135,7 @@ With coding agents, from the first commit on 2026-12-23. I decide what it is: th
 ## Changing it
 
 ```sh
-npm start              # all that you need for the page, the editor and the shaders
+npm start              # all that you need for the page, the editor, and the shaders
 npm test               # the engine with a pretend graphics card, the edits, and damaged projects
 npm run lint           # oxlint, oxfmt, and no line over 120 characters. `npm run format` fixes most of it
 npm run check:all      # all checks, also on the real graphics card. Needs `npm start` in another terminal
@@ -145,7 +145,7 @@ npm run stills         # takes the front page's pictures for browsers without We
 npm run bench          # how long frames take. Needs `npm start`
 ```
 
-The compiled engine, `public/engine.wasm`, is in the repo. After a change to `engine/`, `order/` or `nodes/`, it has to be made again, and the checks say so when it is old. That needs three repos beside this folder: a built `rattle`, `ygg-rattle-wasm`, and `ygg-animation-rattle`.
+The compiled engine, `public/engine.wasm`, is in the repo. After a change to `engine/`, `order/`, or `nodes/`, it has to be made again, and the checks say so when it is old. That needs three repos beside this folder: a built `rattle`, `ygg-rattle-wasm`, and `ygg-animation-rattle`.
 
 ```sh
 npm run engine         # makes it again
@@ -165,7 +165,7 @@ npm run vendor         # packs my libraries again, from the repos beside this fo
 
 ## Projects from others
 
-A `.yggf` file is data. Opening one doesn't run JavaScript: expressions in `.ygga` files are off, and SVG files are only read. Its shaders do run on your graphics card, and a Table or Messages node connects to the address in it. The browser asks before a project gets your camera, microphone or screen.
+A `.yggf` file is data. Opening one doesn't run JavaScript: expressions in `.ygga` files are off, and SVG files are only read. Its shaders do run on your graphics card, and a Table or Messages node connects to the address in it. The browser asks before a project gets your camera, microphone, or screen.
 
 ## License
 

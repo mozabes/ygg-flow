@@ -20,7 +20,7 @@
  {
   "file": "earthquakes.yggf",
   "name": "Earthquakes today",
-  "about": "Live data from the USGS: how strong, how deep and where.",
+  "about": "Live data from the USGS: how strong, how deep, and where.",
   "picture": "earthquakes.webp"
  },
  {
@@ -38,7 +38,7 @@
  {
   "file": "beat-machine.yggf",
   "name": "Beat machine",
-  "about": "Drums, bass and melody, all made of nodes. Click the steps to change them.",
+  "about": "Drums, bass, and melody, all made of nodes. Click the steps to change them.",
   "picture": "beat-machine.webp"
  },
  {
@@ -68,7 +68,7 @@
  {
   "file": "stained-glass.yggf",
   "name": "Stained glass",
-  "about": "A pad, sliders and a button to play it by hand.",
+  "about": "A pad, sliders, and a button to play it by hand.",
   "picture": "stained-glass.webp"
  },
  {
@@ -97,7 +97,7 @@
  {
   "file": "shape-shift.yggf",
   "name": "Shape shift",
-  "about": "One word turns into another. Made of words, a cut out disc, copies and a mask.",
+  "about": "One word turns into another. Made of words, a cut out disc, copies, and a mask.",
   "picture": "shape-shift.webp"
  },
  {

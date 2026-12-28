@@ -121,7 +121,7 @@ export const SIGNALS: Kinds = [
     kind: 'levels',
     label: 'Music levels',
     about:
-      'How strong the bass, the middle and the treble are for this song: 1 is usual, and 2 is twice ' +
+      'How strong the bass, the middle, and the treble are for this song: 1 is usual, and 2 is twice ' +
       'that. Quiet songs move as much as loud ones.',
     inputs: [{ name: 'Sound', type: 'signal' }],
     outputs: [
@@ -316,7 +316,7 @@ export const SIGNALS: Kinds = [
   {
     kind: 'overTime',
     label: 'Over time',
-    about: 'The average, highest or lowest of the last seconds.',
+    about: 'The average, highest, or lowest of the last seconds.',
     inputs: [{ name: 'Signal', type: 'signal' }],
     outputs: [{ name: 'Signal', type: 'signal' }],
     settings: [
@@ -341,7 +341,7 @@ export const SIGNALS: Kinds = [
   {
     kind: 'soundFilter',
     label: 'Sound filter',
-    about: 'Keeps the low, the high or the middle of a sound.',
+    about: 'Keeps the low, the high, or the middle of a sound.',
     inputs: [{ name: 'Sound', type: 'signal' }],
     outputs: [{ name: 'Sound', type: 'signal' }],
     settings: [

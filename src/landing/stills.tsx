@@ -6,14 +6,16 @@
 import { useState } from 'react';
 import { SHARP } from './story.ts';
 
-export const Still = ({ name, className }: { name: string; className?: string }) => (
-  <img src={`./stills/${name}.webp`} alt="" className={className} />
-);
+export const Still = ({ name }: { name: string }) => <img src={`./stills/${name}.webp`} alt="" />;
+
+const coverOf = (name: string) => `./stills/${name}.avif`;
+/** What covers a project of the first screen. */
+export const Cover = ({ name }: { name: string }) => <img src={coverOf(name)} alt="" className="film-still" />;
 
 /** Gets one ready, so that it is there at once. */
-export function loadStill(name: string) {
+export function loadCover(name: string) {
   const it = new Image();
-  it.src = `./stills/${name}.webp`;
+  it.src = coverOf(name);
   return it.decode();
 }
 

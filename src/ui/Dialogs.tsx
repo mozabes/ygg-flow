@@ -53,7 +53,7 @@ const KEYS = [
   ['Home', 'Back to the start'],
   ['F', 'Show on the whole screen'],
   ['H', 'Fit the graph'],
-  ['[   ]   T', 'Open or close the library, the settings and the timeline'],
+  ['[   ]   T', 'Open or close the library, the settings, and the timeline'],
   ['B', 'Show the output behind the graph'],
   ['X', 'Skip what is selected'],
   ['V', 'Hide or show the previews of what is selected'],

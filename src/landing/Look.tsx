@@ -5,7 +5,7 @@ import { openExample } from '../ui/files.ts';
 import { SessionProvider, type Session } from '../ui/session.ts';
 import { Picture, StillGraph, extentOf, sessionOf, useLive } from './live.tsx';
 import { SHOWN } from './shown.ts';
-import { AlongStill, Still, loadStill } from './stills.tsx';
+import { AlongStill, Cover, loadCover } from './stills.tsx';
 
 const SECONDS = 24;
 /** How long the picture of the next one takes to cover this one, in ms. The style sheet has it too. */
@@ -33,7 +33,7 @@ export function Look({ isLoud, onLoud }: Sound) {
 
   // Each one runs behind its picture up to that same moment, and then the page cuts to it.
   useEffect(() => {
-    void session?.settle(SHOWN[0].settle).then((isThere) => isThere && setStill(null));
+    void session?.settle(SHOWN[0].settle, () => setStill(null));
   }, [session]);
 
   const go = useCallback(
@@ -41,14 +41,14 @@ export function Look({ isLoud, onLoud }: Sound) {
       if (!session) return;
       const mine = ++change.current;
       const next = (at + by + SHOWN.length) % SHOWN.length;
-      const [flow] = await Promise.all([openExample(`${SHOWN[next].file}.yggf`), loadStill(SHOWN[next].file)]);
+      const [flow] = await Promise.all([openExample(`${SHOWN[next].file}.yggf`), loadCover(SHOWN[next].file)]);
       if (mine !== change.current) return;
       setStill(next);
       await new Promise((done) => setTimeout(done, COVER));
       if (mine !== change.current) return;
       session.store.open(flow);
       setAt(next);
-      if (await session.settle(SHOWN[next].settle)) setStill(null);
+      await session.settle(SHOWN[next].settle, () => setStill(null));
     },
     [session, at],
   );
@@ -89,9 +89,7 @@ export function Look({ isLoud, onLoud }: Sound) {
     <div ref={region} className="look">
       <div ref={film} className="film" data-inside={isInside || undefined}>
         {session && <Picture session={session} className="film-picture" />}
-        {(live === 'none' || still !== null) && (
-          <Still key={still} name={SHOWN[still ?? at].file} className="film-still" />
-        )}
+        {(live === 'none' || still !== null) && <Cover key={still} name={SHOWN[still ?? at].file} />}
         <div className="film-shade" />
         {session && isInside && <Along session={session} />}
         {live === 'none' && <AlongStill />}
@@ -129,11 +127,11 @@ export function Look({ isLoud, onLoud }: Sound) {
           ygg-flow
         </Heading>
         <Text size="2xLarge" tone="strong" className="hero-lede">
-          Pictures that move, made by wiring small pieces together.
+          Make art that moves, reacts, and inspires.
         </Text>
         <Text size="large" className="hero-sub">
-          Connect music, a camera, data or your mouse to anything on the screen, and see what every piece is doing while
-          it does it.
+          A node graph editor for composing many simple ideas into one beautiful one. Connect music, a camera, data, or
+          your mouse, and see what every part of it is doing.
         </Text>
         <div className="actions">
           <Button href="/editor/" variant="primary" size="large" pill>

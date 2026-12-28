@@ -123,8 +123,8 @@ export const WIRES: { type: Wire; name: string; about: string; node: number }[] 
     about: 'A drawing or words, sharp at any size, that you can still change.',
     node: flower,
   },
-  { type: 'points', name: 'Points', about: 'Thousands of dots that fly, flock, swirl and burst.', node: butterfly },
-  { type: 'mesh', name: 'Mesh', about: 'Things in 3D, with light, shadow and what they are made of.', node: bent },
+  { type: 'points', name: 'Points', about: 'Thousands of dots that fly, flock, swirl, and burst.', node: butterfly },
+  { type: 'mesh', name: 'Mesh', about: 'Things in 3D, with light, shadow, and what they are made of.', node: bent },
   {
     type: 'table',
     name: 'Table',

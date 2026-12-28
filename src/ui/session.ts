@@ -145,9 +145,10 @@ export class Session {
 
   /**
    * Starts the project over and runs its first seconds at once, in even steps and without the mouse, so that it always
-   * comes to the same picture. Resolves with whether it got there: something later may have taken its place.
+   * comes to the same picture. `show` is called once it is there, and it only moves on after what that changed is on
+   * the screen. Without that call, something later has taken its place.
    */
-  async settle(seconds: number): Promise<boolean> {
+  async settle(seconds: number, show = () => {}) {
     const mine = (this.settling = ++this.asked);
     const { sound, sources, gpu } = this.engine;
     const { mouse } = sources.inputs;
@@ -162,7 +163,7 @@ export class Session {
       still();
       this.frame(0);
       await Promise.all([sources.loaded(), gpu.compiled()]);
-      if (mine !== this.settling) return false;
+      if (mine !== this.settling) return;
       this.engine.restart();
       this.time = 0;
       const frames = Math.round(seconds * STEPS);
@@ -171,12 +172,14 @@ export class Session {
         await gpu.settled();
         // Not more at a time than the graphics card can do, and the page has to stay quick.
         if (i % 4 === 0) await gpu.device.queue.onSubmittedWorkDone();
-        if (mine !== this.settling) return false;
+        if (mine !== this.settling) return;
         still();
         this.frame(1 / STEPS);
       }
       await gpu.device.queue.onSubmittedWorkDone();
-      return mine === this.settling;
+      if (mine !== this.settling) return;
+      show();
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
     } finally {
       if (mine === this.settling) {
         this.settling = 0;

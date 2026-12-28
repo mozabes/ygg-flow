@@ -196,7 +196,7 @@ export const SOURCES: Kinds = [
   {
     kind: 'table',
     label: 'Table',
-    about: 'Rows from a CSV or JSON file, a web address or typed in.',
+    about: 'Rows from a CSV or JSON file, a web address, or typed in.',
     inputs: [],
     outputs: [{ name: 'Table', type: 'table' }],
     settings: [
@@ -299,7 +299,7 @@ export const SOURCES: Kinds = [
   {
     kind: 'flat',
     label: 'Flat shape',
-    about: 'A circle, a box, a polygon or a star, with nothing around it.',
+    about: 'A circle, a box, a polygon, or a star, with nothing around it.',
     inputs: [],
     outputs: [{ name: 'Image', type: 'image' }],
     settings: [
@@ -318,7 +318,7 @@ export const SOURCES: Kinds = [
   {
     kind: 'pattern',
     label: 'Pattern',
-    about: 'Stripes, checks, dots, rings and lines.',
+    about: 'Stripes, checks, dots, rings, and lines.',
     inputs: [],
     outputs: [{ name: 'Image', type: 'image' }],
     settings: [

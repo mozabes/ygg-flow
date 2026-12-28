@@ -1,6 +1,6 @@
 # ygg-flow: guide for agents who make projects
 
-A project (`.yggf`) is a graph of nodes that makes moving pictures from music, data, video and code. Don't write or read its JSON: use `yggf`, which shows a project as short text and checks what you write.
+A project (`.yggf`) is a graph of nodes that makes moving pictures from music, data, video, and code. Don't write or read its JSON: use `yggf`, which shows a project as short text and checks what you write.
 
 Run it as `bin/yggf` in this repo, or as `yggf` anywhere after `npm link`.
 
@@ -9,7 +9,7 @@ Run it as `bin/yggf` in this repo, or as `yggf` anywhere after `npm link`.
 | Step | Command |
 |---|---|
 | Pick nodes | `yggf nodes`: all of them, a line each. `yggf nodes --find glow` for some |
-| Learn them | `yggf nodes spectrum render`: inputs, settings and ranges. Don't guess them |
+| Learn them | `yggf nodes spectrum render`: inputs, settings, and ranges. Don't guess them |
 | Make it | `yggf write rings.yggf rings.txt`, or through stdin |
 | **See it** | `yggf look rings.yggf`, then open the picture that it names |
 | See why | `yggf look rings.yggf --nodes`: what each node makes. `--signals`: how far each signal goes |
@@ -65,8 +65,8 @@ An `edit` has the same lines, and three more:
 ## Making it look good
 
 - **Look, change, look again.** The first version is a sketch. Say what is weak in the picture before you change it, and change one thing at a time.
-- **Judge how it moves, not one still.** `--at 4..5:6` shows a second in six steps. Motion is smooth and calm: nothing jumps, appears or flashes.
-- **Beauty comes before reacting to music.** Let the sound change color, light and size a little. Send it through `smooth`, `envelope` or a part first, and check with `--signals` that it uses its range.
+- **Judge how it moves, not one still.** `--at 4..5:6` shows a second in six steps. Motion is smooth and calm: nothing jumps, appears, or flashes.
+- **Beauty comes before reacting to music.** Let the sound change color, light, and size a little. Send it through `smooth`, `envelope`, or a part first, and check with `--signals` that it uses its range.
 - **Compose nodes.** Many small nodes that each do one thing, not one big shader. Each step can then be seen and changed.
 - **Few colors, chosen.** A dark or a pale ground, one main color and one against it. Leave black black: much plain white means that too much light adds up.
 - **Give 3D light and depth**: a `material`, `shadows`, something `around` for its reflections, and enough detail that no edges show.
@@ -77,7 +77,7 @@ An `edit` has the same lines, and three more:
 
 ## What `look` can't tell
 
-It runs from the start to the last moment, so late moments take longer. A camera is a test picture there, the mouse stays still, and nobody presses keys: say so when a project needs them, and let a person try it. It has no opinion on beauty, and warns only of black, flat, white and still pictures.
+It runs from the start to the last moment, so late moments take longer. A camera is a test picture there, the mouse stays still, and nobody presses keys: say so when a project needs them, and let a person try it. It has no opinion on beauty, and warns only of black, flat, white, and still pictures.
 
 ## In code
 

@@ -28,7 +28,7 @@ const IN: [string, string][] = [
     'Your mouse, keys, a game controller, a MIDI keyboard. Or a camera that follows your hands. What ' +
       'it sees stays on your computer.',
   ],
-  ['Pictures', 'Images, videos, drawings, 3D models and ygga animations.'],
+  ['Pictures', 'Images, videos, drawings, 3D models, and ygga animations.'],
   ['Data', 'Tables from a file or a web address, and numbers sent live from another program.'],
   ['Code', 'Only if you want it: a line of math, or a shader of your own.'],
 ];
@@ -36,7 +36,7 @@ const OUT: [string, string][] = [
   ['A show', 'The result on the whole screen, or in a window of its own for a projector.'],
   ['A video', 'An MP4, drawn frame by frame, so nothing is skipped.'],
   ['A picture', 'Any moment, saved as an image.'],
-  ['A project', 'One file with everything in it, to keep, change or hand to someone.'],
+  ['A project', 'One file with everything in it, to keep, change, or hand to someone.'],
 ];
 
 export function Landing() {

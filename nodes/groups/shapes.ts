@@ -62,7 +62,7 @@ export const SHAPES: Kinds = [
   {
     kind: 'words',
     label: 'Text shape',
-    about: 'Words as outlines, to fill, trim, morph and cut with. {1} shows the first channel of the signal.',
+    about: 'Words as outlines, to fill, trim, morph, and cut with. {1} shows the first channel of the signal.',
     inputs: [{ name: 'Numbers', type: 'signal', optional: true }],
     outputs: [{ name: 'Shape', type: 'shape' }],
     settings: [
@@ -80,7 +80,7 @@ export const SHAPES: Kinds = [
     kind: 'svg',
     label: 'SVG file',
     about:
-      'The shapes in an SVG file, in their own colors. Text, pictures and clips in it are left out, and ' +
+      'The shapes in an SVG file, in their own colors. Text, pictures, and clips in it are left out, and ' +
       'a gradient becomes one color.',
     inputs: [],
     outputs: [{ name: 'Shape', type: 'shape' }],
@@ -111,7 +111,7 @@ export const SHAPES: Kinds = [
   {
     kind: 'shapeCopies',
     label: 'Shape copies',
-    about: 'The same shape many times, in a line, a grid or a circle.',
+    about: 'The same shape many times, in a line, a grid, or a circle.',
     inputs: [{ name: 'Shape', type: 'shape' }],
     outputs: [{ name: 'Shape', type: 'shape' }],
     settings: [

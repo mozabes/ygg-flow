@@ -204,7 +204,7 @@ mkdirSync('public/examples', { recursive: true });
   );
   const both = it.add('blend', {}, [film, words]);
   it.add('screen', {}, [both]);
-  write('earthquakes', 'Live data from the USGS: how strong, how deep and where.', it);
+  write('earthquakes', 'Live data from the USGS: how strong, how deep, and where.', it);
 }
 {
   // orbits.yggab is one of the samples of ygg-animation.
@@ -332,7 +332,7 @@ mkdirSync('public/examples', { recursive: true });
   const light = it.add('rays', { length: 0.5, strength: 0.9, cut: 0.45 }, [picture]);
   it.add('screen', {}, [light]);
   it.add('record', {}, [light, all]);
-  write('beat-machine', 'Drums, bass and melody, all made of nodes. Click the steps to change them.', it);
+  write('beat-machine', 'Drums, bass, and melody, all made of nodes. Click the steps to change them.', it);
 }
 {
   const it = new Build('Coral', { length: 60 });
@@ -449,7 +449,7 @@ mkdirSync('public/examples', { recursive: true });
   it.drive(light, 'x', move, 1.78, 0);
   it.drive(light, 'y', move, 1, 1);
   it.add('screen', {}, [it.add('style', { how: 'Dark corners', amount: 0.8 }, [light])]);
-  write('stained-glass', 'A pad, sliders and a button to play it by hand.', it);
+  write('stained-glass', 'A pad, sliders, and a button to play it by hand.', it);
 }
 {
   const it = new Build('Your camera', { length: 60 });
@@ -709,7 +709,7 @@ mkdirSync('public/examples', { recursive: true });
     'Behind',
   );
   it.add('screen', {}, [it.add('blend', { mode: 'Over' }, [back, all])]);
-  write('shape-shift', 'One word turns into another. Made of words, a cut out disc, copies and a mask.', it);
+  write('shape-shift', 'One word turns into another. Made of words, a cut out disc, copies, and a mask.', it);
 }
 {
   const it = new Build('Paper flower', { length: 16 });

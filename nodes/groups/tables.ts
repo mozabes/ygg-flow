@@ -74,7 +74,7 @@ export const TABLES: Kinds = [
       color('two', 'Other color', '#ff5f8f'),
       color('ink', 'Text color', '#dfe6f5'),
       num('text', 'Text size', 0.036, 0.01, 0.15, 0.001, 'Lines and dots grow with it.'),
-      toggle('words', 'Names, numbers and grid', true),
+      toggle('words', 'Names, numbers, and grid', true),
       num('share', 'Shown', 1, 0, 1, 0.01, 'From left to right. Keys on it draw the chart over time.'),
       num('turn', 'Turn', -35, -360, 360, 1),
       num('tilt', 'Tilt', 30, 0, 90, 1),
