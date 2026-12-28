@@ -24,6 +24,8 @@ export interface Preview {
 }
 /** Charts and tables may take this many ms of a frame. With very many of them, each one is drawn less often. */
 const FOR_CHARTS = 4;
+/** How many frames `settle` makes of a second. */
+const STEPS = 60;
 const [HDR, BRIGHT] = ['hdr', 'bright'].map((key) => slotOf(KINDS.get('screen')!, key));
 
 /** Runs the project: the clock, the frames, and what is drawn where. */
@@ -38,6 +40,9 @@ export class Session {
   /** While only the output is seen, nothing runs for the previews. */
   isShow = false;
   stats = { frames: 0, engine: 0 };
+  /** Counts what `settle` was asked for, and is 0 while there is nothing to do. */
+  private settling = 0;
+  private asked = 0;
   private request = 0;
   private last = performance.now();
   /** The part of a sample that the last frame left. */
@@ -74,7 +79,7 @@ export class Session {
     this.request = requestAnimationFrame(this.turn);
     const passed = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    if (this.isPaused || passed <= 0) return;
+    if (this.isPaused || this.settling || passed <= 0) return;
     const from = performance.now();
     // A whole number of samples, so that the sound of one frame ends where the next one starts. The rest is for the
     // next frame.
@@ -136,6 +141,49 @@ export class Session {
     }
     this.frameListeners.forEach((it) => it());
     if (this.count % 10 === 0) this.slowListeners.forEach((it) => it());
+  }
+
+  /**
+   * Starts the project over and runs its first seconds at once, in even steps and without the mouse, so that it always
+   * comes to the same picture. Resolves with whether it got there: something later may have taken its place.
+   */
+  async settle(seconds: number): Promise<boolean> {
+    const mine = (this.settling = ++this.asked);
+    const { sound, sources, gpu } = this.engine;
+    const { mouse } = sources.inputs;
+    let { x, y } = mouse;
+    const still = () => {
+      if (mouse.x || mouse.y) ({ x, y } = mouse);
+      [mouse.x, mouse.y] = [0, 0];
+    };
+    // Nobody should hear it.
+    sound.captured = { left: [], right: [] };
+    try {
+      still();
+      this.frame(0);
+      await Promise.all([sources.loaded(), gpu.compiled()]);
+      if (mine !== this.settling) return false;
+      this.engine.restart();
+      this.time = 0;
+      const frames = Math.round(seconds * STEPS);
+      for (let i = 0; i < frames; i++) {
+        await sources.prepare(this.time);
+        await gpu.settled();
+        // Not more at a time than the graphics card can do, and the page has to stay quick.
+        if (i % 4 === 0) await gpu.device.queue.onSubmittedWorkDone();
+        if (mine !== this.settling) return false;
+        still();
+        this.frame(1 / STEPS);
+      }
+      await gpu.device.queue.onSubmittedWorkDone();
+      return mine === this.settling;
+    } finally {
+      if (mine === this.settling) {
+        this.settling = 0;
+        sound.captured = null;
+        [mouse.x, mouse.y] = [x, y];
+      }
+    }
   }
 
   pause(isPaused: boolean) {

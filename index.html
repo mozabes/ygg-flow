@@ -21,13 +21,29 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Opal, a picture of folded paint made in ygg-flow" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" href="/stills/opal.webp" fetchpriority="high" />
+    <style>
+      body {
+        margin: 0;
+        background: #121115;
+      }
+      /* As .film and .film-shade in src/landing/landing.css. */
+      .first {
+        height: 100vh;
+        background:
+          linear-gradient(to top, rgb(18 17 21 / 88%), transparent 55%),
+          linear-gradient(to right, rgb(18 17 21 / 82%), transparent 65%),
+          url('/stills/opal.webp') center / cover;
+      }
+    </style>
     <!-- The editor was here before, so old links to an example go on to it. -->
     <script>
       if (new URLSearchParams(location.search).has('example')) location.replace('/editor/' + location.search);
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The first picture is there before the page is. src/landing/Look.tsx goes on from it. -->
+    <div id="root"><div class="first"></div></div>
     <script type="module" src="/src/landing/main.tsx"></script>
   </body>
 </html>

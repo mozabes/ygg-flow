@@ -4,27 +4,12 @@ import { useStore } from '../flow/store.ts';
 import { openExample } from '../ui/files.ts';
 import { SessionProvider, type Session } from '../ui/session.ts';
 import { Picture, StillGraph, extentOf, sessionOf, useLive } from './live.tsx';
-import { AlongStill, Still } from './stills.tsx';
+import { SHOWN } from './shown.ts';
+import { AlongStill, Still, loadStill } from './stills.tsx';
 
-/** What runs behind the title, and where its wires start. */
-const SHOWN = [
-  {
-    file: 'opal',
-    name: 'Opal',
-    path: 'It starts with your mouse, which stirs the paint, and ends with the light on top.',
-  },
-  {
-    file: 'veil',
-    name: 'Veil',
-    path: 'It starts with your mouse, which moves the water, and ends with sheets of light.',
-  },
-  {
-    file: 'tremor',
-    name: 'Tremor',
-    path: 'It starts with a song, listens for its drums and notes, and ends with sand that shakes.',
-  },
-];
 const SECONDS = 24;
+/** How long the picture of the next one takes to cover this one, in ms. The style sheet has it too. */
+const COVER = 500;
 
 interface Sound {
   isLoud: boolean;
@@ -39,36 +24,31 @@ export function Look({ isLoud, onLoud }: Sound) {
   const live = useLive(region, () => openExample(`${SHOWN[0].file}.yggf`), isLoud);
   const session = sessionOf(live);
   const [at, setAt] = useState(0);
-  const [isChanging, setIsChanging] = useState(true);
+  /** The picture that is over what runs, until that has come to the same one. */
+  const [still, setStill] = useState<number | null>(0);
   const [isInside, setIsInside] = useState(false);
   const isPicked = useRef(false);
   const change = useRef(0);
   const shown = SHOWN[at];
 
-  // The first frames of a project are still finding their shape.
+  // Each one runs behind its picture up to that same moment, and then the page cuts to it.
   useEffect(() => {
-    if (!session) return;
-    const timer = setTimeout(() => setIsChanging(false), 900);
-    return () => clearTimeout(timer);
-  }, [live, session]);
+    void session?.settle(SHOWN[0].settle).then((isThere) => isThere && setStill(null));
+  }, [session]);
 
   const go = useCallback(
     async (by: number) => {
       if (!session) return;
       const mine = ++change.current;
       const next = (at + by + SHOWN.length) % SHOWN.length;
-      setIsChanging(true);
-      const [flow] = await Promise.all([
-        openExample(`${SHOWN[next].file}.yggf`),
-        new Promise((done) => setTimeout(done, 500)),
-      ]);
+      const [flow] = await Promise.all([openExample(`${SHOWN[next].file}.yggf`), loadStill(SHOWN[next].file)]);
+      if (mine !== change.current) return;
+      setStill(next);
+      await new Promise((done) => setTimeout(done, COVER));
       if (mine !== change.current) return;
       session.store.open(flow);
-      session.seek(0);
       setAt(next);
-      setTimeout(() => {
-        if (mine === change.current) setIsChanging(false);
-      }, 900);
+      if (await session.settle(SHOWN[next].settle)) setStill(null);
     },
     [session, at],
   );
@@ -82,7 +62,7 @@ export function Look({ isLoud, onLoud }: Sound) {
   }, [session, isInside, go]);
   const pick = (by: number) => {
     isPicked.current = true;
-    void go(by).catch(() => setIsChanging(false));
+    void go(by).catch(() => setStill(null));
   };
 
   // How far the reader is, for the style sheet: 0 to 1 while the graph comes in, and 0 to 1 along its wires.
@@ -107,16 +87,10 @@ export function Look({ isLoud, onLoud }: Sound) {
 
   return (
     <div ref={region} className="look">
-      <div
-        ref={film}
-        className="film"
-        data-changing={(isChanging && live !== 'none') || undefined}
-        data-inside={isInside || undefined}
-      >
-        {live === 'none' ? (
-          <Still name="opal" className="film-picture" />
-        ) : (
-          session && <Picture session={session} className="film-picture" />
+      <div ref={film} className="film" data-inside={isInside || undefined}>
+        {session && <Picture session={session} className="film-picture" />}
+        {(live === 'none' || still !== null) && (
+          <Still key={still} name={SHOWN[still ?? at].file} className="film-still" />
         )}
         <div className="film-shade" />
         {session && isInside && <Along session={session} />}

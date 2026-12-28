@@ -2,7 +2,9 @@
  * Takes the pictures that the landing page shows in a browser without WebGPU, from the page itself. The dev server has
  * to run. Do it again after a change to how the graph, the previews or the page's own project look.
  */
+import { writeFileSync } from 'node:fs';
 import type { ElementHandle } from 'puppeteer-core';
+import { SHOWN } from '../src/landing/shown.ts';
 import { SHARP, STEPS } from '../src/landing/story.ts';
 import { ADDRESS, openApp } from './browser.ts';
 
@@ -36,10 +38,29 @@ async function take(selector: string | ElementHandle<Element>, name: string) {
 const step = (i: number) =>
   page.evaluate((i) => document.querySelector(`[data-step="${i}"]`)!.scrollIntoView({ block: 'center' }), i);
 
-// The first picture, and the graph behind it. What can't be seen doesn't run, so the window has room for all of it.
-await open(1600, 900, 1, '');
-await wait(7000);
-await take('.film-picture', 'opal');
+// What the first screen shows, each at the moment when the page cuts from the picture to it.
+for (const { file, settle } of SHOWN) {
+  await page.goto(`${ADDRESS}/editor/?example=${file}`);
+  await page.waitForFunction('window.flow');
+  const picture = await page.evaluate(async (seconds) => {
+    const { flow } = window as any;
+    flow.pause(true);
+    await flow.settle(seconds);
+    const { store, engine } = flow;
+    const canvas = new OffscreenCanvas(store.flow.width, store.flow.height);
+    const screen = store.flow.nodes.find((it: any) => it.kind === 'screen');
+    engine.gpu.show(engine.imageInto(screen.id), engine.gpu.openCanvas(canvas));
+    engine.gpu.submit();
+    const bytes = new Uint8Array(
+      await (await canvas.convertToBlob({ type: 'image/webp', quality: 0.86 })).arrayBuffer(),
+    );
+    return Array.from(bytes, (it) => String.fromCharCode(it)).join('');
+  }, settle);
+  writeFileSync(`public/stills/${file}.webp`, Buffer.from(picture, 'latin1'));
+  console.log(file);
+}
+
+// The graph behind Opal. What can't be seen doesn't run, so the window has room for all of it.
 await open(
   4800,
   2400,
