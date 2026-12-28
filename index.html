@@ -1,19 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" class="ygg-theme-dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/icon.svg" />
     <title>ygg-flow</title>
-    <meta name="description" content="Make moving pictures from music, data and your own hands, by wiring small pieces together." />
+    <meta name="description" content="A node graph editor for composing many simple ideas into one beautiful one." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ygg-flow.mikeobrien.io/" />
+    <meta property="og:title" content="ygg-flow: make art that moves, reacts, and inspires" />
+    <meta
+      property="og:description"
+      content="A node graph editor for composing many simple ideas into one beautiful one."
+    />
+    <meta property="og:image" content="https://ygg-flow.mikeobrien.io/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Opal, a picture of folded paint made in ygg-flow" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" href="/stills/opal.avif" fetchpriority="high" />
+    <style>
+      body {
+        margin: 0;
+        background: #121115;
+      }
+      /* As .film and .film-shade in src/landing/landing.css. */
+      .first {
+        height: 100vh;
+        background:
+          linear-gradient(to top, rgb(18 17 21 / 88%), transparent 55%),
+          linear-gradient(to right, rgb(18 17 21 / 82%), transparent 65%),
+          url('/stills/opal.avif') center / cover;
+      }
+    </style>
     <!-- The editor was here before, so old links to an example go on to it. -->
-    <script>if (new URLSearchParams(location.search).has('example')) location.replace('/editor/' + location.search);</script>
-    <script type="module" crossorigin src="/assets/landing-CKOzHOFD.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/Timeline-s8-A4eng.js">
-    <link rel="stylesheet" crossorigin href="/assets/Timeline-BswTeLgB.css">
-    <link rel="stylesheet" crossorigin href="/assets/landing-BS-XhRFc.css">
+    <script>
+      if (new URLSearchParams(location.search).has('example')) location.replace('/editor/' + location.search);
+    </script>
+    <script type="module" crossorigin src="/assets/landing-C136Y69c.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/Credits-DdVs9AcO.js">
+    <link rel="stylesheet" crossorigin href="/assets/Credits-DabTyN-P.css">
+    <link rel="stylesheet" crossorigin href="/assets/landing-B-xoGWeS.css">
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The first picture is there before the page is. src/landing/Look.tsx goes on from it. -->
+    <div id="root"><div class="first"></div></div>
   </body>
 </html>
