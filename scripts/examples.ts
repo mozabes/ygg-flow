@@ -1370,6 +1370,13 @@ const OTHERS: [file: string, name: string, about: string][] = [
   ['kaleido', 'Kaleido', 'A loop of paint, seen in a kaleidoscope.'],
   ['tube', 'Tube', 'A ring of sound that sinks into a tunnel.'],
 ];
+{
+  // What the landing page's last button opens. It isn't in the list of examples.
+  const it = new Build('A star', { length: 32 });
+  const star = it.add('flat', { shape: 'Star', size: 0.5, sides: 5, line: 0.03, color: '#ffffff' }, [], 'Star');
+  it.add('screen', {}, [star], 'Screen');
+  writeFileSync('public/examples/star.yggf', it.toString());
+}
 OTHERS.forEach((it) => tell(...it));
 writeFileSync('public/examples/list.json', `${JSON.stringify(list, null, 1)}\n`);
 console.log(`${list.length} examples`);

@@ -1,10 +1,11 @@
 import { Button, Heading, Text } from '@mozabes/ygg-ui';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Preview } from '../ui/Preview.tsx';
 import { SessionProvider, type Session } from '../ui/session.ts';
 import { Timeline } from '../ui/timeline/Timeline.tsx';
 import { COLORS } from '../ui/graph/wires.ts';
 import { Picture, StillGraph, extentOf, sessionOf, useLive } from './live.tsx';
+import { Still } from './stills.tsx';
 import { STEPS, WIRES } from './story.ts';
 
 const WHOLE = extentOf(STEPS.at(-1)!.flow);
@@ -31,11 +32,7 @@ export function Story({ isLoud, onLoud }: { isLoud: boolean; onLoud(): void }) {
     <div ref={region}>
       <section className="story" aria-labelledby="story-title">
         <div className="stage">
-          {session ? (
-            <Stage session={session} step={step} />
-          ) : (
-            live === 'none' && <img src="./examples/kaleidoscope.webp" alt="" className="stage-picture" />
-          )}
+          {session ? <Stage session={session} step={step} /> : live === 'none' && <StageStill step={step} />}
         </div>
         <ol ref={steps} className="steps">
           {STEPS.map((it, i) => (
@@ -72,8 +69,9 @@ export function Story({ isLoud, onLoud }: { isLoud: boolean; onLoud(): void }) {
         </div>
         <ul className="wire-list">
           {WIRES.map((it) => (
-            <li key={it.type} style={{ '--wire': COLORS[it.type] } as React.CSSProperties}>
+            <li key={it.type} data-type={it.type} style={{ '--wire': COLORS[it.type] } as React.CSSProperties}>
               <div className="wire-preview">
+                {live === 'none' && <Still name={`wire-${it.type}`} />}
                 {session && (
                   <SessionProvider value={session}>
                     <Preview node={it.node} type={it.type} label={`${it.name}, now`} />
@@ -95,13 +93,55 @@ export function Story({ isLoud, onLoud }: { isLoud: boolean; onLoud(): void }) {
 }
 
 function Stage({ session, step }: { session: Session; step: number }) {
-  const room = useRef<HTMLDivElement>(null);
-  const camera = useRef<HTMLDivElement>(null);
   // The graph finds its place with all of its nodes there, and only then goes back to the first.
   useEffect(() => {
     const isLast = session.store.flow === STEPS[step].flow;
     if (!isLast) session.store.edit(() => STEPS[step].flow, 'step');
   }, [session, step]);
+  return (
+    <SessionProvider value={session}>
+      <StageView
+        step={step}
+        picture={<Picture session={session} className="stage-picture" />}
+        graph={<StillGraph whole={WHOLE} />}
+        timeline={<Timeline onToggle={() => {}} />}
+      />
+    </SessionProvider>
+  );
+}
+
+/** The same in pictures. All of them are there from the start, so that a step doesn't wait for its own. */
+function StageStill({ step }: { step: number }) {
+  const each = (name: string) =>
+    STEPS.map((it, i) => (
+      <div key={it.title} className="stage-still" data-now={i === step || undefined}>
+        <Still name={`${name}-${i}`} />
+      </div>
+    ));
+  return (
+    <StageView
+      step={step}
+      picture={<div className="stage-picture">{each('picture')}</div>}
+      graph={<div style={{ width: WHOLE.width, height: WHOLE.height }}>{each('step')}</div>}
+      timeline={<Still name="timeline" />}
+    />
+  );
+}
+
+/** The picture, with the graph over it at the right, and the timeline below that in the last step. */
+function StageView({
+  step,
+  picture,
+  graph,
+  timeline,
+}: {
+  step: number;
+  picture: ReactNode;
+  graph: ReactNode;
+  timeline: ReactNode;
+}) {
+  const room = useRef<HTMLDivElement>(null);
+  const camera = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const look = () => {
       const { clientWidth: w, clientHeight: h } = room.current!;
@@ -119,19 +159,19 @@ function Stage({ session, step }: { session: Session; step: number }) {
   }, [step]);
   const isTimed = step === STEPS.length - 1;
   return (
-    <SessionProvider value={session}>
-      <Picture session={session} className="stage-picture" />
+    <>
+      {picture}
       <div className="stage-shade" />
       <div className="stage-room" data-timed={isTimed || undefined}>
         <div ref={room} className="stage-graph">
           <div ref={camera} className="stage-camera">
-            <StillGraph whole={WHOLE} />
+            {graph}
           </div>
         </div>
         <div className="stage-timeline" inert>
-          {isTimed && <Timeline onToggle={() => {}} />}
+          {isTimed && timeline}
         </div>
       </div>
-    </SessionProvider>
+    </>
   );
 }

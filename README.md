@@ -141,6 +141,7 @@ npm run lint           # oxlint, oxfmt, and no line over 120 characters. `npm ru
 npm run check:all      # all checks, also on the real graphics card. Needs `npm start` in another terminal
 npm run build          # the whole site, as files in dist/
 npm run examples       # writes the example projects, and `npm run pictures` their pictures
+npm run stills         # takes the front page's pictures for browsers without WebGPU. Needs `npm start`
 npm run bench          # how long frames take. Needs `npm start`
 ```
 

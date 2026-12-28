@@ -4,6 +4,7 @@ import { useStore } from '../flow/store.ts';
 import { openExample } from '../ui/files.ts';
 import { SessionProvider, type Session } from '../ui/session.ts';
 import { Picture, StillGraph, extentOf, sessionOf, useLive } from './live.tsx';
+import { AlongStill, Still } from './stills.tsx';
 
 /** What runs behind the title, and where its wires start. */
 const SHOWN = [
@@ -113,12 +114,13 @@ export function Look({ isLoud, onLoud }: Sound) {
         data-inside={isInside || undefined}
       >
         {live === 'none' ? (
-          <img src="./still.webp" alt="" className="film-picture" />
+          <Still name="opal" className="film-picture" />
         ) : (
           session && <Picture session={session} className="film-picture" />
         )}
         <div className="film-shade" />
         {session && isInside && <Along session={session} />}
+        {live === 'none' && <AlongStill />}
         {live === 'none' ? (
           <Text size="small" className="film-bar">
             This browser has no WebGPU, so nothing moves here. A recent Chrome or Edge has it.

@@ -1,0 +1,56 @@
+{
+ "format": "yggf",
+ "version": 1,
+ "name": "A star",
+ "width": 1280,
+ "height": 720,
+ "length": 32,
+ "nodes": [
+  {
+   "id": 1,
+   "kind": "flat",
+   "x": 0,
+   "y": 0,
+   "settings": {
+    "shape": 3,
+    "size": 0.5,
+    "wide": 1,
+    "sides": 5,
+    "turn": 0,
+    "line": 0.03,
+    "soft": 0,
+    "x": 0,
+    "y": 0,
+    "color": [
+     1,
+     1,
+     1
+    ]
+   },
+   "inputs": {},
+   "drives": [],
+   "keys": {},
+   "name": "Star"
+  },
+  {
+   "id": 2,
+   "kind": "screen",
+   "x": 280,
+   "y": 0,
+   "settings": {
+    "hdr": 1,
+    "bright": 4
+   },
+   "inputs": {
+    "0": {
+     "node": 1,
+     "output": 0
+    }
+   },
+   "drives": [],
+   "keys": {},
+   "name": "Screen"
+  }
+ ],
+ "files": {}
+}

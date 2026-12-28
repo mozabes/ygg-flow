@@ -20,7 +20,7 @@ export function NoWebGpu() {
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
-        <img src="./still.webp" alt="" />
+        <img src="./stills/opal.webp" alt="" />
         <Stack gap="xLarge" className={styles.words}>
           <Heading level={1} size="3xLarge">
             ygg-flow can’t draw in this browser

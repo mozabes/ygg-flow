@@ -6,6 +6,8 @@ import { emptyFlow, type Ease, type Flow, type SettingValue } from '../flow/type
 /** Nodes in here run, but the graph on the page doesn't show them. */
 const HIDDEN = 1e6;
 const LENGTH = 32;
+/** The stills of graphs have this many pixels for each of the graph's own. */
+export const SHARP = 1.5;
 
 let flow: Flow = { ...emptyFlow('A small one'), length: LENGTH };
 /** A color can be written as `#rrggbb`, and a choice as its words. */

@@ -86,8 +86,8 @@ export function Landing() {
         <Text size="large" className="words">
           {CATALOG.length} kinds of node are waiting. There is nothing to install, and your work stays on your computer.
         </Text>
-        <Button href="/editor/" variant="primary" size="large" pill>
-          Open the editor
+        <Button href="/editor/?example=star" variant="primary" size="large" pill>
+          Open a star
         </Button>
       </section>
 
