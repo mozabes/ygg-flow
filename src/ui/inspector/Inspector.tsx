@@ -1,4 +1,6 @@
-import { Button, EditableText, Heading, Stack, Switch, Text } from '@mozabes/ygg-ui';
+import { Button, EditableText, Heading, SearchInput, Stack, Switch, Text } from '@mozabes/ygg-ui';
+import { useState } from 'react';
+import type { Setting } from '../../../nodes/catalog.ts';
 import * as edits from '../../flow/edits.ts';
 import { useStore } from '../../flow/store.ts';
 import { REPEAT, isFold, kindOf, nameOf, outputType, type FlowNode } from '../../flow/types.ts';
@@ -7,9 +9,12 @@ import { Preview } from '../Preview.tsx';
 import { useProblem, useSession } from '../session.ts';
 import { ChooseTab, ClipSettings, HdrState, ShownOnGroup, TapTempo } from './Extras.tsx';
 import { ProjectSettings } from './ProjectSettings.tsx';
-import { Row } from './Row.tsx';
+import { groupOf, groupsOf } from './groups.ts';
+import { SettingGroup } from './panel/SettingGroup.tsx';
+import { Row, backOf } from './Row.tsx';
 import { isUsed } from './used.ts';
 import styles from './Inspector.module.css';
+import panel from './panel/Panel.module.css';
 
 /** The settings of the node that is selected. */
 export function Inspector({
@@ -100,12 +105,70 @@ function NodeSettings({
         <Button onClick={() => void session.engine.films.choose(node.id)}>Choose a window</Button>
       )}
       {node.kind === 'tabSound' && <ChooseTab node={node.id} />}
-      {seen.map((it) => (
-        <Row key={it.key} node={node} setting={it} />
-      ))}
+      {seen.length > 0 && <Settings node={node} settings={seen} />}
       {parent && <ShownOnGroup node={node} group={parent} />}
       <ClipSettings node={node} />
     </Stack>
+  );
+}
+
+/** A search box is only of use for a long list. */
+const MANY = 10;
+
+/** The settings of a node, in groups if it has many. */
+function Settings({ node, settings }: { node: FlowNode; settings: Setting[] }) {
+  const { store } = useSession();
+  const [asked, setAsked] = useState('');
+  const words = asked.trim().toLowerCase();
+  const row = (it: Setting) => <Row key={it.key} node={node} setting={it} />;
+  const inGroup = (group?: string) => settings.filter((it) => groupOf(node.kind, it.key) === group);
+  const found = settings.filter((it) =>
+    `${it.label} ${groupOf(node.kind, it.key) ?? ''}`.toLowerCase().includes(words),
+  );
+  const loose = inGroup();
+  return (
+    <div className={panel.rows}>
+      {settings.length > MANY && (
+        <SearchInput
+          size="small"
+          aria-label="Find a setting"
+          placeholder="Find a setting"
+          value={asked}
+          onChange={(e) => setAsked(e.target.value)}
+          className={styles.find}
+        />
+      )}
+      {words ? (
+        found.length > 0 ? (
+          found.map(row)
+        ) : (
+          <Text size="small" tone="muted">
+            No setting has that name.
+          </Text>
+        )
+      ) : (
+        <>
+          {loose.map(row)}
+          <div>
+            {groupsOf(node.kind).map((title) => {
+              const all = inGroup(title);
+              return (
+                all.length > 0 && (
+                  <SettingGroup
+                    key={title}
+                    id={`${node.kind}.${title}`}
+                    title={title}
+                    changed={all.filter((it) => backOf(node, it, store)).length}
+                  >
+                    {all.map(row)}
+                  </SettingGroup>
+                )
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -156,17 +219,20 @@ function GroupSettings({ node }: { node: FlowNode }) {
     key === 'blend' ? types.has('image') || types.has('shape') : key === 'signals' ? types.has('signal') : true;
   const differs =
     Number(node.settings.later) !== 0 || flow.nodes.some((it) => it.kind === 'whichCopy' && inside.has(it.id));
+  const own = kindOf(node).settings.filter((it) => isUsed(it.key));
   return (
     <Stack gap="xLarge" className={styles.panel}>
       <Title node={node} />
       <div>
         <Button onClick={() => store.enter(node.id)}>{repeats ? 'Open it' : 'Open the group'}</Button>
       </div>
-      {kindOf(node)
-        .settings.filter((it) => isUsed(it.key))
-        .map((it) => (
-          <Row key={it.key} node={node} setting={it} />
-        ))}
+      {own.length > 0 && (
+        <div className={panel.rows}>
+          {own.map((it) => (
+            <Row key={it.key} node={node} setting={it} />
+          ))}
+        </div>
+      )}
       {repeats && !differs && (
         <Stack gap="medium">
           <Text tone="muted" size="small">
@@ -184,17 +250,21 @@ function GroupSettings({ node }: { node: FlowNode }) {
           </div>
         </Stack>
       )}
-      {node.shows?.settings.map(({ node: id, key }) => {
-        const inner = nodes.get(id);
-        const setting = inner && kindOf(inner).settings.find((it) => it.key === key);
-        return inner && setting ? (
-          <Row
-            key={`${id}.${key}`}
-            node={inner}
-            setting={{ ...setting, label: `${nameOf(inner)}: ${setting.label}` }}
-          />
-        ) : null;
-      })}
+      {!!node.shows?.settings.length && (
+        <div className={panel.rows}>
+          {node.shows.settings.map(({ node: id, key }) => {
+            const inner = nodes.get(id);
+            const setting = inner && kindOf(inner).settings.find((it) => it.key === key);
+            return inner && setting ? (
+              <Row
+                key={`${id}.${key}`}
+                node={inner}
+                setting={{ ...setting, label: `${nameOf(inner)}: ${setting.label}` }}
+              />
+            ) : null;
+          })}
+        </div>
+      )}
       {!node.shows?.settings.length && (
         <Text tone="muted" size="small">
           Open the group and select a node to pick settings to show here too.

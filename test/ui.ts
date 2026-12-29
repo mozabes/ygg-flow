@@ -28,6 +28,13 @@ const middleOf = async (selector: string): Promise<[number, number]> => {
   const box = (await it!.boundingBox())!;
   return [box.x + box.width / 2, box.y + box.height / 2];
 };
+/** The number field of a setting on the side, by the name of its row. */
+const fieldOf = async (name: string): Promise<[number, number]> => {
+  const it = await page.waitForSelector(`aside ::-p-aria([name="${name}"][role="spinbutton"])`, { timeout: 4000 });
+  await it!.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+  const box = (await it!.boundingBox())!;
+  return [box.x + box.width / 2, box.y + box.height / 2];
+};
 /** The dot of a port, which is at the edge of the node. */
 const port = async (node: number, side: string, index: number): Promise<[number, number]> => {
   const all = await page.$$(`[data-node="${node}"] [data-side="${side}"]`);
@@ -130,16 +137,15 @@ const steps: [string, () => Promise<void>][] = [
     },
   ],
   [
-    'a slider, and a key on the timeline',
+    'a setting that is dragged, and a key on the timeline',
     async () => {
       await page.mouse.click(...(await middleOf('[data-node="1"] header')));
       await wait(80);
-      const slider = await page.waitForSelector('aside input[type=range]', { timeout: 4000 });
-      const box = (await slider!.boundingBox())!;
-      await page.mouse.click(box.x + box.width * 0.75, box.y + box.height / 2);
-      await wait(80);
+      const { scale: before } = (await flow()).nodes[0].settings;
+      const [x, y] = await fieldOf('Scale');
+      await drag([x, y], [x + 80, y]);
       const { scale } = (await flow()).nodes[0].settings;
-      assert.ok(scale > 15, `scale is ${scale}`);
+      assert.ok(scale > before + 1, `scale went from ${before} to ${scale}`);
       await button('Scale: add a key');
       assert.equal((await flow()).nodes[0].keys.scale.length, 1);
       assert.ok(await page.$('[aria-label="Timeline"] [aria-label^="Key at"]'));
@@ -1447,6 +1453,62 @@ steps.push([
     });
     await wait(300);
     assert.equal(inside.length, 0);
+  },
+]);
+steps.push([
+  'settings in groups: find one, put one back, and a group that stays closed',
+  async () => {
+    const before = await flow();
+    const id = await page.evaluate(async () => {
+      const edits = await import('/src/flow/edits.ts' as any);
+      const { store } = (window as any).flow;
+      let id = 0;
+      store.edit((it: any) => {
+        const [next, added] = edits.add(it, 'render', 0, 0, store.within);
+        id = added;
+        return next;
+      });
+      store.select([id]);
+      return id;
+    });
+    const at = async (key: string) => (await flow()).nodes.find((it: any) => it.id === id).settings[key];
+    const said = () => page.$eval('aside', (it) => (it as HTMLElement).innerText);
+    const first = await at('distance');
+    const [x, y] = await fieldOf('Camera distance');
+    await drag([x, y], [x + 40, y]);
+    assert.equal(await at('distance'), first + 2);
+    assert.match(await said(), /1 changed/);
+    await button(`Camera distance: back to ${first}`);
+    assert.equal(await at('distance'), first);
+    assert.doesNotMatch(await said(), /changed/);
+    await page.click('aside input[aria-label="Find a setting"]');
+    await page.keyboard.type('shadow');
+    await wait(80);
+    assert.match(await said(), /Light in shadows[^]*Shadows/);
+    assert.doesNotMatch(await said(), /Lens/);
+    await page.keyboard.press('Escape');
+    await page.$eval('aside input[aria-label="Find a setting"]', (it) => (it as HTMLInputElement).select());
+    await page.keyboard.press('Backspace');
+    await wait(80);
+    const toggle = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('aside h3 button')]
+          .find((it) => it.textContent!.startsWith('Camera'))!
+          .click(),
+      );
+    await toggle();
+    await wait(80);
+    assert.doesNotMatch(await said(), /Lens/);
+    await page.evaluate(() => (window as any).flow.store.select([]));
+    await wait(80);
+    await page.evaluate((id) => (window as any).flow.store.select([id]), id);
+    await wait(80);
+    assert.doesNotMatch(await said(), /Lens/);
+    await toggle();
+    await wait(80);
+    assert.match(await said(), /Lens/);
+    await page.evaluate(() => (window as any).flow.store.undo());
+    while ((await count()) > before.nodes.length) await page.evaluate(() => (window as any).flow.store.undo());
   },
 ]);
 steps.push([

@@ -1,0 +1,144 @@
+/* The names, the controls, and room for two small buttons. All rows of a panel have the same columns. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ygg-spacing-medium);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3.5rem;
+  column-gap: var(--ygg-spacing-small);
+  align-items: center;
+  min-height: 2rem;
+  font-size: var(--ygg-font-size-small);
+}
+.name {
+  position: relative;
+  line-height: 1.35;
+  color: var(--ygg-text-muted);
+}
+.row[data-changed] .name {
+  color: var(--ygg-text-strong);
+}
+.name button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.name .asks {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--ygg-text-faint);
+  text-underline-offset: 0.25em;
+}
+.asks:hover {
+  color: var(--ygg-text-strong);
+}
+/* In the margin of the panel, so that a change moves nothing. */
+.back {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(-1 * var(--ygg-spacing-large));
+  translate: 0 -50%;
+}
+.name .back button {
+  display: grid;
+  place-items: center;
+  width: var(--ygg-spacing-large);
+  height: 2rem;
+  color: var(--ygg-text-faint);
+  font-size: var(--ygg-font-size-x-small);
+}
+.name .back button:is(:hover, :focus-visible) {
+  color: var(--ygg-text-strong);
+}
+.control {
+  min-width: 0;
+}
+.control[data-wide] {
+  grid-column: 2 / -1;
+}
+.row[data-tall] .control {
+  grid-column: 1 / -1;
+  margin-block-start: var(--ygg-spacing-small);
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+}
+.actions button {
+  width: 1.625rem;
+  min-height: 1.625rem;
+  height: 1.625rem;
+}
+.help {
+  grid-column: 1 / -1;
+  margin: var(--ygg-spacing-x-small) 0 var(--ygg-spacing-small);
+  line-height: 1.5;
+  color: var(--ygg-text-muted);
+}
+
+/* A number: its field without the step buttons, as it is dragged. */
+.number {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ygg-input-border-radius-small);
+  background: var(--ygg-input-background-color);
+}
+.number > i {
+  position: absolute;
+  inset-block: 0;
+  background: color-mix(in srgb, var(--ygg-text-strong) 16%, transparent);
+  pointer-events: none;
+}
+.number [data-slot='number-input-control'] {
+  position: relative;
+  padding-inline: var(--ygg-spacing-small);
+  background: transparent;
+}
+.number [data-slot='number-input-input'] {
+  text-align: end;
+}
+.number :is([data-slot='number-input-decrease'], [data-slot='number-input-increase']) {
+  display: none;
+}
+
+.group {
+  border-block-start: 1px solid var(--ygg-panel-border-color);
+}
+.group h3 {
+  margin: 0;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--ygg-spacing-small);
+  width: 100%;
+  padding: var(--ygg-spacing-large) 0;
+  border: 0;
+  background: none;
+  color: var(--ygg-text-strong);
+  font: inherit;
+  font-size: var(--ygg-font-size-small);
+  font-weight: var(--ygg-font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+.heading small {
+  color: var(--ygg-text-muted);
+  font-size: var(--ygg-font-size-x-small);
+  font-weight: var(--ygg-font-weight-normal);
+}
+.heading svg {
+  margin-inline-start: auto;
+  color: var(--ygg-text-muted);
+}
+.heading[aria-expanded='false'] svg {
+  rotate: -90deg;
+}
+.group > .rows {
+  padding-block-end: var(--ygg-spacing-x-large);
+}

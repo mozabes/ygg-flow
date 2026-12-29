@@ -1,11 +1,13 @@
 /** What some nodes have above their settings, and what any node can have below them. */
-import { Button, Heading, NumberInput, Stack, Switch, Text } from '@mozabes/ygg-ui';
+import { Button, Heading, Stack, Switch, Text } from '@mozabes/ygg-ui';
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { hdrOf } from '../../engine/hdr.ts';
 import * as edits from '../../flow/edits.ts';
 import { useStore } from '../../flow/store.ts';
 import { kindOf, nameOf, type FlowNode } from '../../flow/types.ts';
 import { useSession, useSlow } from '../session.ts';
+import { NumberField } from './panel/NumberField.tsx';
+import { SettingRow } from './panel/SettingRow.tsx';
 
 /** If the monitor that this window is on shows HDR now. The system decides that, not this page. */
 export function HdrState() {
@@ -82,32 +84,30 @@ export function ClipSettings({ node }: { node: FlowNode }) {
       </div>
     );
   const [start, end] = node.clip;
+  const time = { first: 1, step: 0.1 };
   const set = (clip: [number, number]) => store.edit((it) => edits.change(it, node.id, { clip }), `${node.id}.clip`);
   return (
     <Stack gap="medium">
       <Heading level={3} size="small">
         Clip
       </Heading>
-      <NumberInput
-        size="small"
-        label="Starts at"
-        scrub
-        value={start}
-        min={0}
-        max={end}
-        step={0.1}
-        onChange={(to) => set([to, end])}
-      />
-      <NumberInput
-        size="small"
-        label="Ends at"
-        scrub
-        value={end}
-        min={start}
-        max={length}
-        step={0.1}
-        onChange={(to) => set([start, to])}
-      />
+      <SettingRow label="Starts at">
+        {(labelId) => (
+          <NumberField labelId={labelId} {...time} value={start} min={0} max={end} onChange={(to) => set([to, end])} />
+        )}
+      </SettingRow>
+      <SettingRow label="Ends at">
+        {(labelId) => (
+          <NumberField
+            labelId={labelId}
+            {...time}
+            value={end}
+            min={start}
+            max={length}
+            onChange={(to) => set([start, to])}
+          />
+        )}
+      </SettingRow>
       <div>
         <Button size="small" onClick={() => store.edit((it) => edits.change(it, node.id, { clip: undefined }))}>
           Always run
