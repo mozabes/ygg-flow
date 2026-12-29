@@ -174,7 +174,7 @@ fn color(uv: vec2f) -> vec4f {
   let q = (uv - 0.5) * vec2f(aspect, 1.0);
   let c = cos(z); let s = sin(z); let turn = mat2x2f(c, s, -s, c);
   let far = 1.0 / x; let eye = vec3f(turn * vec2f(0.0, sin(y)) * far, cos(y) * far);
-  let ahead = normalize(-eye); let across = vec3f(turn * vec2f(1.0, 0.0), 0.0); let down = cross(ahead, across);
+  let ahead = normalize(-eye); let across = vec3f(turn * vec2f(1.0, 0.0), 0.0); let down = cross(across, ahead);
   let way = normalize(ahead * 1.25 + across * q.x + down * q.y);
   var t = (eye.z - HIGH) / -way.z; let end = eye.z / -way.z; let jump = (end - t) / 48.0; var place = eye + way * t;
   for (var i = 0; i < 48; i++) { place = eye + way * t; if (place.z < high(place.xy)) { break; } t += jump; }
