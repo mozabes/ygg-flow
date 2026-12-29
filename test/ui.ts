@@ -1450,6 +1450,28 @@ steps.push([
   },
 ]);
 steps.push([
+  'a number changes as it is dragged, and one undo takes the drag back',
+  async () => {
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement).blur();
+      (window as any).flow.store.select([]);
+    });
+    await wait(200);
+    const { length } = await flow();
+    const id = await page.evaluate(() =>
+      [...document.querySelectorAll('aside label')]
+        .find((it) => it.textContent === 'Length, in seconds')!
+        .getAttribute('for'),
+    );
+    await page.$eval(`[id="${id}"]`, (it) => it.scrollIntoView({ block: 'center' }));
+    const [x, y] = await middleOf(`[id="${id}"]`);
+    await drag([x, y], [x + 40, y]);
+    assert.equal((await flow()).length, length + 10);
+    await page.evaluate(() => (window as any).flow.store.undo());
+    assert.equal((await flow()).length, length);
+  },
+]);
+steps.push([
   'a project gets its own size',
   async () => {
     await page.evaluate(() => (window as any).flow.store.select([]));

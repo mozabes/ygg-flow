@@ -82,7 +82,7 @@ export function ClipSettings({ node }: { node: FlowNode }) {
       </div>
     );
   const [start, end] = node.clip;
-  const set = (clip: [number, number]) => store.edit((it) => edits.change(it, node.id, { clip }));
+  const set = (clip: [number, number]) => store.edit((it) => edits.change(it, node.id, { clip }), `${node.id}.clip`);
   return (
     <Stack gap="medium">
       <Heading level={3} size="small">
@@ -91,6 +91,7 @@ export function ClipSettings({ node }: { node: FlowNode }) {
       <NumberInput
         size="small"
         label="Starts at"
+        scrub
         value={start}
         min={0}
         max={end}
@@ -100,6 +101,7 @@ export function ClipSettings({ node }: { node: FlowNode }) {
       <NumberInput
         size="small"
         label="Ends at"
+        scrub
         value={end}
         min={start}
         max={length}

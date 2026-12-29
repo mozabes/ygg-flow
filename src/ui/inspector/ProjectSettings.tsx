@@ -62,10 +62,11 @@ export function ProjectSettings() {
       )}
       <NumberInput
         label="Length, in seconds"
+        scrub
         value={flow.length}
         min={1}
         max={3600}
-        onChange={(length) => store.edit((it) => ({ ...it, length }))}
+        onChange={(length) => store.edit((it) => ({ ...it, length }), 'length')}
       />
       <Text tone="muted" size="small">
         Select a node to see its settings.

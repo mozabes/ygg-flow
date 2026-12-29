@@ -43,6 +43,7 @@ export function KeyEdit({
       <NumberInput
         size="small"
         aria-label="Value"
+        scrub
         value={now.value}
         step={0.01}
         onChange={(value) => change({ value })}
